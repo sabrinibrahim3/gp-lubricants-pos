@@ -24,3 +24,10 @@ Before each feature update, preserve the current live source in a uniquely versi
 - Verified v7.2 backup at backups/Lubricants-pos_v7.2.html.
 - Added visible version label and separate Print report / Save as PDF controls for both shops and admin. PDF uses browser print dialog, not direct PDF generation.
 - Source verified; browser testing and Pages deployment pending.
+
+## v7.4 — 2026-12-08
+- Verified v7.3 backup. Required dispatch employee, timestamp, shop and loading location; legacy missing fields remain unknown.
+- Admin petty expense detail in daily reports; required expense reason; exclude transfers from expense total.
+- Printable full filtered account statements and admin bank shortcuts.
+- Admin customer detail and ID-preserving edits, sales and payment history; legacy payments matched by exact name.
+- JavaScript syntax and committed source verified; browser and deployment testing pending.
