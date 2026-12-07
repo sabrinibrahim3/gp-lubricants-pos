@@ -13,3 +13,9 @@ Before each feature update, preserve the current live source in a uniquely versi
 - Walk-in customers must take goods now; registered customers may take now or load later.
 - Save customer type on new receipts. Existing credit payment rules remain unchanged.
 - Source verified after commit; browser acceptance testing pending.
+
+## v7.2 — 2026-12-07
+- Backup v7.1 verified before update.
+- Printable daily reports and date-specific petty cash closing balance.
+- Optional manually entered VAT and withholding rates default to zero; both calculated on pre-tax subtotal. VAT increases invoice total and withholding reduces net payable. Receipt and report tax breakdowns included.
+- No statutory tax rates assumed; browser testing and accounting approval pending.
