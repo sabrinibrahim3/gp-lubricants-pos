@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lubricants POS v7.2</title>
+<title>Lubricants POS v7.3</title>
 <style>
 *{box-sizing:border-box;font-family:system-ui,"Segoe UI",sans-serif}
 body{margin:0;background:#eef1f4;color:#17212b;font-size:15px}
@@ -90,7 +90,7 @@ var b=bals(),k=[];
 if(adm||user==='s1')k.push(['c','Shop 1 sales cash',b.s1Sales],['p','Shop 1 petty cash',b.s1Petty]);
 if(adm||user==='s2')k.push(['c','Shop 2 sales cash',b.s2Sales],['p','Shop 2 petty cash',b.s2Petty]);
 if(adm){k.push(['','Owner safe',b.safe]);BANKS.forEach(function(x){k.push(['b',x,b[x]])})}
-a.innerHTML='<div class="top"><div><b>🛢️ Lubricants POS</b> &nbsp;<span class="bdg w">'+USERN[user]+'</span></div><button class="btn bl" data-a="lock">🔒 Lock</button></div>'+
+a.innerHTML='<div class="top"><div><b>🛢️ Lubricants POS · v7.3</b> &nbsp;<span class="bdg w">'+USERN[user]+'</span></div><button class="btn bl" data-a="lock">🔒 Lock</button></div>'+
 (adm&&Date.now()-st.bk>6048e5?'<div class="warn">⚠️ No backup in the last 7 days. Go to <b>Admin → Download backup</b>.</div>':'')+
 '<div class="g5">'+k.map(function(x){return'<div class="kpi '+x[0]+'"><small>'+x[1]+'</small><b>'+F(x[2])+'</b></div>'}).join('')+'</div>'+
 '<div class="tabs">'+tabs.map(function(t){return'<button class="tab'+(ui.tab===t[0]?' on':'')+'" data-a="tab" data-t="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div><div id="view"></div>';
@@ -178,7 +178,7 @@ $('view').innerHTML='<div class="g2"><div class="card"><h3>🏢 Customers on acc
 
 /* reports */
 V.rep=function(){var adm=user==='admin';
-$('view').innerHTML='<div class="card"><h3>📊 Daily report</h3><div class="row"><div><label>Date</label><input type="date" id="pD" value="'+(ui.pd||today())+'"></div>'+(adm?'<div><label>Shop</label><select id="pS"><option value="">Both shops</option>'+locOpts(['s1','s2'])+'</select></div>':'')+'</div><button class="btn bp" data-a="printReport">🖨️ Print report</button><div id="rp"></div></div>';report()};
+$('view').innerHTML='<div class="card"><h3>📊 Daily report</h3><div class="row"><div><label>Date</label><input type="date" id="pD" value="'+(ui.pd||today())+'"></div>'+(adm?'<div><label>Shop</label><select id="pS"><option value="">Both shops</option>'+locOpts(['s1','s2'])+'</select></div>':'')+'</div><div class="row np"><button class="btn bp" data-a="printReport">🖨️ Print report</button><button class="btn bl" data-a="pdfReport">📄 Save as PDF</button></div><p class="muted">For PDF, choose Save as PDF in the browser print dialog.</p><div id="rp"></div></div>';report()};
 function report(){var d=$('pD').value,s=user==='admin'?$('pS').value:user;ui.pd=d;
 var l=st.rcps.filter(function(r){return r.dt===d&&(!s||r.sh===s)}),ok=l.filter(function(r){return!r.void}),by={},tot=0;
 ok.forEach(function(r){tot+=r.tot;r.pays.forEach(function(p){by[p.m]=(by[p.m]||0)+p.a})});
@@ -197,7 +197,7 @@ var A={
 tab:function(d){ui.tab=d.t;render()},
 lr:function(d){ui.lr=d.r;render()},
 lock:function(){log('Lock');save();user=null;ui.cart=[];modal('');render()},
-cls:function(){modal('')},print:function(){window.print()},printReport:function(){var d=$('pD').value,s=user==='admin'?$('pS').value:user;var copy=$('rp').cloneNode(true);copy.querySelectorAll('button').forEach(function(b){b.remove()});modal('<h3>Daily report — '+esc(s?LOC[s]:'Both shops')+' — '+esc(d)+'</h3>'+copy.innerHTML+'<div class="np"><button class="btn bp" data-a="print">Print / Save PDF</button> <button class="btn bl" data-a="cls">Close</button></div>')},
+cls:function(){modal('')},print:function(){window.print()},pdfReport:function(){A.printReport();window.print()},printReport:function(){var d=$('pD').value,s=user==='admin'?$('pS').value:user;var copy=$('rp').cloneNode(true);copy.querySelectorAll('button').forEach(function(b){b.remove()});modal('<h3>Daily report — '+esc(s?LOC[s]:'Both shops')+' — '+esc(d)+'</h3>'+copy.innerHTML+'<div class="np"><button class="btn bp" data-a="print">Print / Save PDF</button> <button class="btn bl" data-a="cls">Close</button></div>')},
 setup:function(){var v=[$('n0').value,$('n1').value,$('n2').value];if(!/^\d{6,12}$/.test(v[0]))return toast('Admin PIN needs 6–12 digits',1);if(!/^\d{4,12}$/.test(v[1])||!/^\d{4,12}$/.test(v[2]))return toast('Shop PINs need 4–12 digits',1);if(v[0]===v[1]||v[0]===v[2]||v[1]===v[2])return toast('Use a different PIN for each',1);
 Promise.all(v.map(mkAuth)).then(function(a){st.auth={admin:a[0],s1:a[1],s2:a[2]};save();render();toast('PINs saved. Please log in.')})},
 login:function(){var m=lockMsg();if(m)return toast(m,1);check(ui.lr,$('pin').value).then(function(ok){if(ok){st.fail=0;user=ui.lr;ui.tab='sell';log('Login');save();render()}else{st.fail++;if(st.fail>=5){st.until=Date.now()+3e5;st.fail=0}save();toast('Wrong PIN',1);render()}})},
