@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lubricants POS v7.1</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,"Segoe UI",sans-serif}
+body{margin:0;background:#eef1f4;color:#17212b;font-size:15px}
+#app{max-width:1200px;margin:0 auto;padding:10px}
+h3{margin:0 0 8px;font-size:1.02rem}
+.top{background:#1d2b3a;color:#fff;border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:8px 0}
+.tab{padding:10px 14px;border:0;border-radius:8px;background:#fff;font-weight:700;cursor:pointer;white-space:nowrap;color:#1d2b3a}
+.tab.on{background:#e8a317;color:#1d2b3a}
+.btn{padding:9px 13px;border:0;border-radius:7px;font-weight:700;cursor:pointer;font-size:.9rem}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.bp{background:#1d2b3a;color:#fff}.bs{background:#177a3c;color:#fff}.bd{background:#c62828;color:#fff}.bl{background:#fff;color:#1d2b3a;border:1px solid #c5ced8}.big{width:100%;padding:13px;font-size:1rem;margin-top:8px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px;margin-bottom:10px}
+.g5{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px}
+.card{background:#fff;border:1px solid #d3dae1;border-radius:10px;padding:12px;overflow-x:auto;margin-bottom:10px}
+.g2 .card{margin-bottom:0}
+.kpi{background:#fff;border-left:5px solid #1d2b3a;border-radius:8px;padding:8px 10px}
+.kpi.c{border-color:#177a3c}.kpi.p{border-color:#e8a317}.kpi.b{border-color:#1565c0}
+.kpi small{color:#5b6b7b;font-weight:700;display:block}.kpi b{font-size:1.05rem}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px}
+label{display:block;font-size:.76rem;font-weight:700;color:#4a5a6a;margin-bottom:2px}
+input,select{width:100%;padding:9px;border:1px solid #b9c4cf;border-radius:7px;font-size:.95rem;background:#fff}
+select:disabled{background:#e6eaee}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{padding:6px 5px;border-bottom:1px solid #dde3e9;text-align:left;vertical-align:top}
+th{background:#f4f6f8;color:#4a5a6a}
+.box{background:#f6f8fa;border:1px solid #d3dae1;border-radius:8px;padding:9px;margin-top:8px}
+.srow{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:5px;margin-bottom:5px}
+.red{color:#c62828}.grn{color:#177a3c}.mut{color:#5b6b7b}
+.bdg{padding:2px 7px;border-radius:5px;font-size:.75rem;font-weight:700;background:#e3ecf5;display:inline-block;margin:1px}
+.bdg.w{background:#fff0c9}.bdg.g{background:#d6f1de}.bdg.r{background:#fbdada}
+#toast{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2000;padding:11px 18px;border-radius:8px;color:#fff;font-weight:700;display:none;max-width:92vw}
+.modal{position:fixed;inset:0;background:rgba(15,23,32,.78);display:flex;justify-content:center;align-items:center;z-index:1000;padding:10px}
+.mbox{background:#fff;width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:12px;padding:16px}
+.login{max-width:380px;margin:8vh auto}
+.warn{background:#fff3cd;border:1px solid #e8a317;border-radius:8px;padding:8px 12px;margin-bottom:8px}
+.rc{font-family:ui-monospace,Consolas,monospace;font-size:.85rem}
+@media print{#app,#toast,.np{display:none!important}.modal{position:static;background:#fff;padding:0}.mbox{max-height:none;overflow:visible}}
+</style></head><body>
+<div id="app"></div><div id="modal"></div><div id="toast"></div>
+<script>
+(function(){'use strict';
+var KEY='lubPOS_v7',$=function(i){return document.getElementById(i)};
+var LOC={s1:'Shop 1',s2:'Shop 2',w1:'Warehouse 1',w2:'Warehouse 2',w3:'Warehouse 3'},LK=Object.keys(LOC);
+var BANKS=['CBE-1','CBE-2','CBE-BA','BOA','Awash'];
+var ACN={s1Sales:'Shop 1 Sales Cash',s1Petty:'Shop 1 Petty Cash',s2Sales:'Shop 2 Sales Cash',s2Petty:'Shop 2 Petty Cash',safe:'Owner Safe'};
+BANKS.forEach(function(b){ACN[b]=b});
+var PK={'4x4L ctn':[4,1,960000,245000],'12x1L ctn':[12,1,780000,67000],'4x5L ctn':[4,1,1160000,295000],'25L pail':[1,0,1420000,1420000],'208L drum':[1,0,11200000,11200000]};
+var NAMES=[['Engine Oil','15W40'],['Engine Oil','20W50'],['Engine Oil','Synthetic 5W30'],['Engine Oil','Synthetic 0W20'],['Gear Oil','SAE 140'],['Gear Oil','SAE 90'],['ATF','ATF Dexron III']];
+var USERN={admin:'Owner / Admin',s1:'Shop 1',s2:'Shop 2'};
+
+/* ---------- helpers ---------- */
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function p2(n){return(n<10?'0':'')+n}
+function today(){var d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function C(v){return Math.round((parseFloat(v)||0)*100)}
+function F(c){return(c/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' ETB'}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function pn(p){return p.name+' ('+p.pack+')'}
+function prod(id){return st.prods.find(function(p){return p.id===id})}
+function stk(p,n){if(!p||!p.c)return'<b>'+n+'</b>';var c=Math.floor(n/p.per),r=n%p.per;return'<b>'+c+'</b> ctn'+(r?' + '+r+' pcs':'')}
+function toast(m,bad){var t=$('toast');t.textContent=m;t.style.background=bad?'#c62828':'#177a3c';t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(function(){t.style.display='none'},bad?4500:2500)}
+function seed(){var P=[],n=0;NAMES.forEach(function(x){Object.keys(PK).forEach(function(k){var s=PK[k];P.push({id:'p'+(++n),cat:x[0],name:x[1],pack:k,per:s[0],c:s[1],cp:s[2],pp:s[3],stk:{s1:0,s2:0,w1:0,w2:0,w3:0}})})});return P}
+function fresh(){return{v:7,auth:null,prods:seed(),rcps:[],led:[],custs:[],audit:[],seq:{},bk:0,fail:0,until:0}}
+function load(){try{var r=JSON.parse(localStorage.getItem(KEY));if(r&&r.v===7)return r}catch(e){}return fresh()}
+var st=load(),user=null,last=Date.now(),ui={tab:'sell',cart:[],pays:[{m:'Cash',a:'',rf:'',t:0}],lr:'s1'};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){toast('Storage full – download a backup now',1)}}
+function log(m){st.audit.push({t:Date.now(),by:user||'-',m:m});if(st.audit.length>3000)st.audit.splice(0,500)}
+function L(acc,a,d,ref,dt){st.led.push({id:uid(),t:Date.now(),dt:dt||today(),acc:acc,a:a,d:d,ref:ref||'',by:user})}
+function bals(){var m={};Object.keys(ACN).forEach(function(k){m[k]=0});st.led.forEach(function(e){m[e.acc]=(m[e.acc]||0)+e.a});return m}
+function hash(pin,salt){var e=new TextEncoder(),s=window.crypto&&crypto.subtle;
+if(s)return s.importKey('raw',e.encode(pin),'PBKDF2',false,['deriveBits']).then(function(k){return s.deriveBits({name:'PBKDF2',salt:e.encode(salt),iterations:150000,hash:'SHA-256'},k,256)}).then(function(b){return Array.from(new Uint8Array(b),function(x){return('0'+x.toString(16)).slice(-2)}).join('')});
+var h=5381,t=salt+pin;for(var i=0;i<200000;i++)h=((h<<5)+h+t.charCodeAt(i%t.length))|0;return Promise.resolve('f'+h)}
+function check(r,pin){var a=st.auth[r];return hash(pin,a.s).then(function(h){return h===a.h})}
+function mkAuth(pin){var s=uid()+uid();return hash(pin,s).then(function(h){return{s:s,h:h}})}
+function lockMsg(){return Date.now()<st.until?'Too many wrong PINs. Try again in '+Math.ceil((st.until-Date.now())/60000)+' min.':''}
+function shopOf(){return user==='admin'?($('rShop')?$('rShop').value:'s1'):user}
+function modal(h){$('modal').innerHTML=h?'<div class="modal"><div class="mbox">'+h+'</div></div>':''}
+function confirmPin(msg,fn){modal('<h3>🔐 Admin PIN required</h3><p>'+esc(msg)+'</p><input type="password" id="cpin" inputmode="numeric" autocomplete="off"><div style="display:flex;gap:8px;margin-top:10px"><button class="btn bs" style="flex:1" data-a="cpok">Confirm</button><button class="btn bl" data-a="cls">Cancel</button></div>');confirmPin.fn=fn;$('cpin').focus()}
+
+/* ---------- screens ---------- */
+function render(){var a=$('app');
+if(!st.auth){a.innerHTML='<div class="card login"><h3>🛢️ First-time setup</h3><p class="mut">Create the PINs. Numbers only. Keep the Admin PIN private.</p><label>Admin PIN (6–12 digits)</label><input type="password" id="n0" inputmode="numeric"><label>Shop 1 PIN (4–12 digits)</label><input type="password" id="n1" inputmode="numeric"><label>Shop 2 PIN (4–12 digits)</label><input type="password" id="n2" inputmode="numeric"><button class="btn bs big" data-a="setup">Save and continue</button></div>';return}
+if(!user){var lk=lockMsg();a.innerHTML='<div class="card login"><h3>🛢️ Lubricants POS</h3><div class="row">'+['s1','s2','admin'].map(function(r){return'<button class="btn '+(ui.lr===r?'bp':'bl')+'" data-a="lr" data-r="'+r+'">'+USERN[r]+'</button>'}).join('')+'</div><label>PIN</label><input type="password" id="pin" inputmode="numeric" autocomplete="off"><button class="btn bs big" data-a="login">Unlock</button>'+(lk?'<p class="red">'+lk+'</p>':'')+'</div>';return}
+var adm=user==='admin',tabs=[['sell','🧾 Sell'],['tr','📦 Tranche'],['cash','💵 Cash'],['stock','🛢️ Stock'],['cust','🏢 Customers'],['rep','📊 Reports']];if(adm)tabs.push(['set','⚙️ Admin']);
+var b=bals(),k=[];
+if(adm||user==='s1')k.push(['c','Shop 1 sales cash',b.s1Sales],['p','Shop 1 petty cash',b.s1Petty]);
+if(adm||user==='s2')k.push(['c','Shop 2 sales cash',b.s2Sales],['p','Shop 2 petty cash',b.s2Petty]);
+if(adm){k.push(['','Owner safe',b.safe]);BANKS.forEach(function(x){k.push(['b',x,b[x]])})}
+a.innerHTML='<div class="top"><div><b>🛢️ Lubricants POS</b> &nbsp;<span class="bdg w">'+USERN[user]+'</span></div><button class="btn bl" data-a="lock">🔒 Lock</button></div>'+
+(adm&&Date.now()-st.bk>6048e5?'<div class="warn">⚠️ No backup in the last 7 days. Go to <b>Admin → Download backup</b>.</div>':'')+
+'<div class="g5">'+k.map(function(x){return'<div class="kpi '+x[0]+'"><small>'+x[1]+'</small><b>'+F(x[2])+'</b></div>'}).join('')+'</div>'+
+'<div class="tabs">'+tabs.map(function(t){return'<button class="tab'+(ui.tab===t[0]?' on':'')+'" data-a="tab" data-t="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div><div id="view"></div>';
+V[ui.tab]()}
+
+function prodOpts(sel){var g={};st.prods.forEach(function(p){(g[p.cat]=g[p.cat]||[]).push(p)});return Object.keys(g).map(function(c){return'<optgroup label="'+esc(c)+'">'+g[c].map(function(p){return'<option value="'+p.id+'"'+(p.id===sel?' selected':'')+'>'+esc(pn(p))+'</option>'}).join('')+'</optgroup>'}).join('')}
+function locOpts(a){return(a||LK).map(function(k){return'<option value="'+k+'">'+LOC[k]+'</option>'}).join('')}
+function custType(c){return c.type==='big'?'big':'credit'}
+ function custLabel(c){return custType(c)==='big'?'Big customer':'Credit customer'}
+ function custOpts(w){return(w?'<option value="">Walk-in customer</option>':'')+st.custs.map(function(c){return'<option value="'+c.id+'">'+esc(c.name)+' — '+custLabel(c)+' (owes '+F(c.due)+')</option>'}).join('')}
+function accOpts(list){return list.map(function(k){return'<option value="'+k+'">'+esc(ACN[k])+'</option>'}).join('')}
+function myAccs(){var a=user==='admin'?Object.keys(ACN):[user+'Sales',user+'Petty'];return a}
+function cartTot(){return ui.cart.reduce(function(s,i){return s+i.q*i.pr},0)}
+
+var V={};
+V.sell=function(){var adm=user==='admin';
+$('view').innerHTML='<div class="g2"><div class="card"><h3>New sale</h3><div class="row"><div><label>Date</label><input type="date" id="rDate" value="'+today()+'"></div><div><label>Shop</label><select id="rShop"'+(adm?'':' disabled')+'>'+locOpts(['s1','s2']).replace('value="'+(adm?'s1':user)+'"','value="'+(adm?'s1':user)+'" selected')+'</select></div><div><label>Pickup</label><select id="rMode" disabled><option value="NOW">Take now</option><option value="TR">Load later (tranche)</option></select></div></div>'+
+'<div class="row"><div><label>Customer</label><select id="rCust">'+custOpts(1)+'</select></div><div><label>Walk-in name (optional)</label><input id="rWalk"></div></div>'+
+'<div class="box"><div class="row"><div><label>Product</label><select id="pSel">'+prodOpts()+'</select></div><div><label>Unit</label><select id="uSel"></select></div><div><label>Qty</label><input type="number" id="pQty" value="1" min="1"></div><div><label>Price (ETB)</label><input type="number" id="pPr" step="0.01"></div></div><button class="btn bp" data-a="add">+ Add to sale</button> <small id="hint" class="mut"></small></div>'+
+'<div id="cart"></div><div id="pay"></div></div><div class="card"><h3>Recent sales</h3><div id="recent"></div></div></div>';
+syncPickup();fillUnits();cartView();payView();recent()};
+ function syncPickup(){var walk=!$('rCust').value;$('rMode').disabled=walk;if(walk)$('rMode').value='NOW';$('rWalk').disabled=!walk;}
+function fillUnits(){var p=prod($('pSel').value);if(!p)return;$('uSel').innerHTML=p.c?'<option value="CTN">Carton ('+p.per+' pcs)</option><option value="PCS">Single piece</option>':'<option value="UNIT">'+esc(p.pack)+'</option>';fillPrice()}
+function fillPrice(){var p=prod($('pSel').value);if(!p)return;$('pPr').value=($('uSel').value==='PCS'?p.pp:p.cp)/100;var s=shopOf();$('hint').innerHTML='In '+LOC[s]+': '+stk(p,p.stk[s])+' &nbsp;|&nbsp; Warehouses: '+['w1','w2','w3'].map(function(k){return stk(p,p.stk[k])}).join(' / ')}
+function addCart(){var p=prod($('pSel').value),u=$('uSel').value,q=parseInt($('pQty').value)||0,pr=C($('pPr').value);if(!p||q<=0||pr<=0)return toast('Enter a quantity and price',1);
+var pcs=u==='CTN'?q*p.per:q;if($('rMode').value==='NOW'){var s=shopOf(),have=p.stk[s]-ui.cart.filter(function(i){return i.pid===p.id}).reduce(function(t,i){return t+i.pcs},0);if(pcs>have)return toast('Only '+have+' available in '+LOC[s],1)}
+ui.cart.push({pid:p.id,name:pn(p),u:u==='CTN'?'ctn':(u==='PCS'?'pcs':p.pack),q:q,pcs:pcs,pr:pr,lp:u==='PCS'?p.pp:p.cp});$('pQty').value=1;cartView();payView()}
+function cartView(){$('cart').innerHTML='<table><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th><th></th></tr></thead><tbody>'+(ui.cart.length?ui.cart.map(function(i,x){return'<tr><td>'+esc(i.name)+'</td><td>'+i.q+' '+esc(i.u)+'</td><td>'+F(i.pr)+'</td><td><b>'+F(i.q*i.pr)+'</b></td><td><button class="btn bd" data-a="rm" data-i="'+x+'">✕</button></td></tr>'}).join(''):'<tr><td colspan="5" class="mut">Nothing added yet. Pick a product above.</td></tr>')+'</tbody></table>'}
+function payView(){var tot=cartTot();if(ui.pays.length===1&&!ui.pays[0].t)ui.pays[0].a=tot?(tot/100).toFixed(2):'';
+var opts=['Cash'].concat(BANKS,['Credit']);
+$('pay').innerHTML='<div class="box"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><b>Payment</b><button class="btn bl" data-a="addpay">+ Split</button></div>'+ui.pays.map(function(p,i){return'<div class="srow"><select class="pm" data-i="'+i+'">'+opts.map(function(o){return'<option'+(o===p.m?' selected':'')+'>'+o+'</option>'}).join('')+'</select><input type="number" step="0.01" class="pa" data-i="'+i+'" value="'+esc(p.a)+'" placeholder="ETB"><input class="pf" data-i="'+i+'" value="'+esc(p.rf)+'" placeholder="Ref #"><button class="btn bd" data-a="rmpay" data-i="'+i+'"'+(ui.pays.length>1?'':' disabled')+'>✕</button></div>'}).join('')+'<div style="display:flex;justify-content:space-between;margin-top:6px"><span>Total <b id="lt">'+F(tot)+'</b></span><span>Left to pay <b id="lr"></b></span></div><button class="btn bs big" id="done" data-a="sale">✅ Complete sale</button></div>';updPay()}
+function updPay(){var tot=cartTot(),paid=ui.pays.reduce(function(s,p){return s+C(p.a)},0),rem=tot-paid;$('lr').textContent=F(rem);$('lr').className=rem===0&&tot>0?'grn':'red';$('done').disabled=!(tot>0&&rem===0)}
+function recent(){var l=st.rcps.filter(function(r){return user==='admin'||r.sh===user}).slice(0,8);$('recent').innerHTML=l.length?'<table>'+l.map(function(r){return'<tr><td><b>'+r.id+'</b><br><small>'+r.dt+'</small></td><td>'+esc(r.cn)+(r.void?' <span class="bdg r">VOID</span>':'')+'</td><td><b>'+F(r.tot)+'</b></td><td><button class="btn bl" data-a="rcp" data-id="'+r.id+'">View</button></td></tr>'}).join('')+'</table>':'<p class="mut">No sales yet.</p>'}
+
+function doSale(){var sh=shopOf(),md=$('rMode').value,tot=cartTot(),dt=$('rDate').value||today(),cid=$('rCust').value,c=cid?st.custs.find(function(x){return x.id===cid}):null;
+var pays=ui.pays.map(function(p){return{m:p.m,a:C(p.a),rf:p.rf||''}}).filter(function(p){return p.a>0}),paid=pays.reduce(function(s,p){return s+p.a},0),cr=pays.filter(function(p){return p.m==='Credit'}).reduce(function(s,p){return s+p.a},0);
+if(!ui.cart.length||tot<=0||paid!==tot)return toast('Payments must equal the sale total',1);
+if(!c&&md!=='NOW')return toast('Walk-in customers must take goods now',1);
+ if(cr&&!c)return toast('Choose a registered customer for credit sales',1);
+if(cr&&c.due+cr>c.lim)return toast('Over credit limit. Limit '+F(c.lim)+', already owes '+F(c.due),1);
+if(md==='NOW'){var need={};ui.cart.forEach(function(i){need[i.pid]=(need[i.pid]||0)+i.pcs});for(var k in need){var p=prod(k);if(!p||p.stk[sh]<need[k])return toast('Not enough stock: '+(p?pn(p):k),1)}}
+var id=(sh==='s1'?'S1-':'S2-')+String(st.seq[sh]=(st.seq[sh]||0)+1).padStart(5,'0'),cn=c?c.name:($('rWalk').value.trim()||'Walk-in');
+var items=ui.cart.map(function(i){return{pid:i.pid,name:i.name,u:i.u,q:i.q,pcs:i.pcs,ld:md==='NOW'?i.pcs:0,pr:i.pr,lp:i.lp}});
+if(md==='NOW')items.forEach(function(i){prod(i.pid).stk[sh]-=i.pcs});
+pays.forEach(function(p){if(p.m==='Cash')L(sh+'Sales',p.a,'Sale '+id+' ('+cn+')',p.rf,dt);else if(p.m==='Credit'){c.cr+=p.a;c.due+=p.a}else L(p.m,p.a,'Sale '+id+' ('+cn+')',p.rf,dt)});
+var r={id:id,dt:dt,sh:sh,md:md,cid:cid,cn:cn,customerType:c?custType(c):'walk',items:items,pays:pays,tot:tot,by:user,void:0,logs:[]};st.rcps.unshift(r);
+var disc=items.filter(function(i){return i.pr!==i.lp}).length;log('Sale '+id+' '+F(tot)+(disc?' (price changed on '+disc+' line/s)':''));
+ui.cart=[];ui.pays=[{m:'Cash',a:'',rf:'',t:0}];save();render();showRcp(r)}
+function showRcp(r){modal('<div class="rc"><h3>Receipt '+r.id+(r.void?' (VOID)':'')+'</h3>'+r.dt+' · '+LOC[r.sh]+' · '+(r.md==='TR'?'Tranche':'Taken now')+'<br>Customer: '+esc(r.cn)+'<hr><table>'+r.items.map(function(i){return'<tr><td>'+esc(i.name)+'</td><td>'+i.q+' '+esc(i.u)+' × '+F(i.pr)+'</td><td><b>'+F(i.q*i.pr)+'</b></td></tr>'}).join('')+'</table><hr><b>TOTAL '+F(r.tot)+'</b><br>'+r.pays.map(function(p){return esc(p.m)+': '+F(p.a)+(p.rf?' ('+esc(p.rf)+')':'')}).join('<br>')+'</div><div class="np" style="display:flex;gap:8px;margin-top:12px"><button class="btn bp" style="flex:1" data-a="print">🖨️ Print</button><button class="btn bl" data-a="cls">Close</button></div>')}
+
+/* tranche */
+V.tr=function(){var l=st.rcps.filter(function(r){return r.md==='TR'&&!r.void&&(user==='admin'||r.sh===user)});
+$('view').innerHTML='<div class="card"><h3>Tranche orders (load goods in several visits)</h3><table><thead><tr><th>Receipt</th><th>Customer</th><th>Still to load</th><th>Dispatch history</th><th></th></tr></thead><tbody>'+(l.length?l.map(function(r){var done=r.items.every(function(i){return i.ld>=i.pcs});return'<tr><td><b>'+r.id+'</b><br><small>'+r.dt+'</small></td><td>'+esc(r.cn)+'</td><td>'+r.items.map(function(i){return esc(i.name)+': '+stk(prod(i.pid),i.pcs-i.ld)}).join('<br>')+'</td><td>'+(r.logs.length?r.logs.map(function(g){return'<div><b>'+g.dt+'</b> ['+esc(g.wh)+'] '+esc(g.sum)+(g.nt?' ('+esc(g.nt)+')':'')+'</div>'}).join(''):'<span class="mut">None yet</span>')+'</td><td>'+(done?'<span class="bdg g">Done</span>':'<button class="btn bs" data-a="ld" data-id="'+r.id+'">🚚 Load</button>')+'</td></tr>'}).join(''):'<tr><td colspan="5" class="mut">No tranche orders.</td></tr>')+'</tbody></table></div>'};
+function loadModal(){var r=st.rcps.find(function(x){return x.id===ui.trId}),wh=ui.trWh||'w1';
+modal('<h3>🚚 Load '+r.id+' – '+esc(r.cn)+'</h3><div class="row"><div><label>Take from</label><select id="trWh">'+locOpts().replace('value="'+wh+'"','value="'+wh+'" selected')+'</select></div><div><label>Date</label><input type="date" id="trDate" value="'+today()+'"></div><div><label>Plate / driver / waybill</label><input id="trNote"></div></div><table><thead><tr><th>Product</th><th>Left</th><th>In '+LOC[wh]+'</th><th>Load now</th></tr></thead><tbody>'+r.items.map(function(i,x){var p=prod(i.pid),rem=i.pcs-i.ld;return'<tr><td>'+esc(i.name)+'</td><td>'+stk(p,rem)+'</td><td>'+stk(p,p.stk[wh])+'</td><td>'+(rem<=0?'Done':(p.c?'<input type="number" min="0" class="tc" data-i="'+x+'" placeholder="cartons" style="width:90px"> <input type="number" min="0" class="tp" data-i="'+x+'" placeholder="loose pcs" style="width:90px">':'<input type="number" min="0" class="tc" data-i="'+x+'" placeholder="units" style="width:90px">'))+'</td></tr>'}).join('')+'</tbody></table><div style="display:flex;gap:8px;margin-top:10px"><button class="btn bs" style="flex:1" data-a="ldok">✅ Confirm dispatch</button><button class="btn bl" data-a="cls">Cancel</button></div>')}
+function doLoad(){var r=st.rcps.find(function(x){return x.id===ui.trId}),wh=$('trWh').value,q=[],sum={},bad=0;
+r.items.forEach(function(i,x){var c=document.querySelector('.tc[data-i="'+x+'"]'),pp=document.querySelector('.tp[data-i="'+x+'"]');if(!c)return;var p=prod(i.pid),n=(parseInt(c.value)||0)*(p.c?p.per:1)+(pp?parseInt(pp.value)||0:0);if(n<0)bad=1;if(n>0){if(n>i.pcs-i.ld||n>p.stk[wh])bad=1;q.push([i,p,n])}});
+if(bad)return toast('Too much: more than what is left, or more than the location holds',1);if(!q.length)return toast('Enter what you are loading',1);
+var txt=[];q.forEach(function(t){var m={};t[0].ld+=t[2];t[1].stk[wh]-=t[2];txt.push(t[0].name+': '+t[2]+' pcs')});
+r.logs.push({dt:$('trDate').value||today(),wh:LOC[wh],nt:$('trNote').value.trim(),sum:txt.join(', ')});log('Dispatch '+r.id+' from '+LOC[wh]);save();modal('');render();toast('Dispatch saved')}
+
+/* cash */
+V.cash=function(){var adm=user==='admin',accs=myAccs();
+$('view').innerHTML='<div class="g2"><div class="card"><h3>💸 Petty expense</h3><div class="row"><div><label>Shop</label><select id="eSh"'+(adm?'':' disabled')+'>'+locOpts(['s1','s2']).replace('value="'+(adm?'s1':user)+'"','value="'+(adm?'s1':user)+'" selected')+'</select></div><div><label>Reason</label><input id="eCat" placeholder="Tea, fuel, loading"></div><div><label>Amount</label><input type="number" id="eAmt" step="0.01"></div></div><button class="btn bp big" data-a="exp">Record expense</button><h3 style="margin-top:14px">🏦 Deposit sales cash to bank</h3><div class="row"><div><label>Shop</label><select id="dSh"'+(adm?'':' disabled')+'>'+locOpts(['s1','s2']).replace('value="'+(adm?'s1':user)+'"','value="'+(adm?'s1':user)+'" selected')+'</select></div><div><label>Bank</label><select id="dBk">'+accOpts(BANKS)+'</select></div><div><label>Amount</label><input type="number" id="dAmt" step="0.01"></div><div><label>Slip / ref</label><input id="dRf"></div></div><button class="btn bp big" data-a="dep">Record deposit</button></div>'+
+(adm?'<div class="card"><h3>👑 Move money (admin)</h3><div class="row"><div><label>From</label><select id="tFr">'+accOpts(Object.keys(ACN))+'</select></div><div><label>To</label><select id="tTo">'+accOpts(Object.keys(ACN)).replace('value="safe"','value="safe" selected')+'</select></div><div><label>Amount</label><input type="number" id="tAmt" step="0.01"></div><div><label>Note</label><input id="tNt"></div></div><button class="btn bp big" data-a="mv">Move money</button><h3 style="margin-top:14px">Opening balance / correction (+ or −)</h3><div class="row"><div><label>Account</label><select id="jAc">'+accOpts(Object.keys(ACN))+'</select></div><div><label>Amount (+/−)</label><input type="number" id="jAmt" step="0.01"></div><div><label>Reason (required)</label><input id="jNt"></div></div><button class="btn bw big" style="background:#e8a317;color:#1d2b3a" data-a="adj">Post entry (PIN)</button></div>':'')+'</div>'+
+'<div class="card"><h3>📒 Account statement</h3><div class="row"><div><label>Account</label><select id="sAc">'+accOpts(accs)+'</select></div><div><label>From</label><input type="date" id="sFr"></div><div><label>To</label><input type="date" id="sTo"></div></div><div id="stm"></div></div>';stmt()};
+function stmt(){var ac=$('sAc').value,f=$('sFr').value,t=$('sTo').value,run=0,rows=st.led.filter(function(e){return e.acc===ac}).map(function(e){run+=e.a;return{e:e,run:run}}).filter(function(x){return(!f||x.e.dt>=f)&&(!t||x.e.dt<=t)}).reverse();
+$('stm').innerHTML='<table><thead><tr><th>Date</th><th>Description</th><th>Ref</th><th>In/Out</th><th>Balance</th><th>By</th></tr></thead><tbody>'+(rows.length?rows.slice(0,150).map(function(x){return'<tr><td>'+x.e.dt+'</td><td>'+esc(x.e.d)+'</td><td>'+esc(x.e.ref)+'</td><td class="'+(x.e.a<0?'red':'grn')+'"><b>'+F(x.e.a)+'</b></td><td><b>'+F(x.run)+'</b></td><td>'+USERN[x.e.by]+'</td></tr>'}).join(''):'<tr><td colspan="6" class="mut">No entries.</td></tr>')+'</tbody></table>'+(rows.length>150?'<small class="mut">Showing newest 150. Use dates to narrow.</small>':'')}
+
+/* stock */
+V.stock=function(){var adm=user==='admin';
+$('view').innerHTML='<div class="card"><h3>🛢️ Stock</h3><table><thead><tr><th>Product</th>'+LK.map(function(k){return'<th>'+LOC[k]+'</th>'}).join('')+'</tr></thead><tbody>'+st.prods.map(function(p){return'<tr><td><b>'+esc(pn(p))+'</b><br><small class="mut">'+esc(p.cat)+' · ctn '+F(p.cp)+' · pc '+F(p.pp)+'</small></td>'+LK.map(function(k){return'<td'+(p.stk[k]<=0?' class="red"':'')+'>'+stk(p,p.stk[k])+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>'+
+(adm?'<div class="g2"><div class="card"><h3>➕ Receive stock</h3><label>Product</label><select id="rsP">'+prodOpts()+'</select><div class="row" style="margin-top:6px"><div><label>Into</label><select id="rsL">'+locOpts()+'</select></div><div><label>Cartons / units</label><input type="number" id="rsC" value="0"></div><div><label>Loose pcs</label><input type="number" id="rsX" value="0"></div></div><button class="btn bp big" data-a="rs">Add to stock</button><small class="mut">Negative numbers correct a count and need your PIN.</small></div>'+
+'<div class="card"><h3>🔁 Transfer between locations</h3><label>Product</label><select id="xfP">'+prodOpts()+'</select><div class="row" style="margin-top:6px"><div><label>From</label><select id="xfF">'+locOpts()+'</select></div><div><label>To</label><select id="xfT">'+locOpts().replace('value="s2"','value="s2" selected')+'</select></div><div><label>Cartons / units</label><input type="number" id="xfC" value="0"></div><div><label>Loose pcs</label><input type="number" id="xfX" value="0"></div></div><button class="btn bp big" data-a="xf">Transfer</button></div>'+
+'<div class="card"><h3>🏷️ New product / change price</h3><div class="row"><div><label>Category</label><select id="npC"><option>Engine Oil</option><option>Gear Oil</option><option>ATF</option></select></div><div><label>Name</label><input id="npN"></div><div><label>Pack</label><select id="npK">'+Object.keys(PK).map(function(k){return'<option>'+k+'</option>'}).join('')+'</select></div><div><label>Carton / unit price</label><input type="number" id="npP" step="0.01"></div><div><label>1 piece price</label><input type="number" id="npQ" step="0.01"></div></div><button class="btn bp big" data-a="np">Save product</button></div></div>':'')};
+function qtyPcs(p,c,x){return(parseInt(c)||0)*(p.c?p.per:1)+(parseInt(x)||0)}
+
+/* customers */
+V.cust=function(){var adm=user==='admin';
+$('view').innerHTML='<div class="g2"><div class="card"><h3>🏢 Customers on account</h3>'+(adm?'<div class="row"><div><label>Name</label><input id="cN"></div><div><label>Customer type</label><select id="cT"><option value="big">Big customer</option><option value="credit" selected>Credit customer</option></select></div><div><label>Credit limit (ETB)</label><input type="number" id="cL" step="0.01"></div></div><button class="btn bp" data-a="ac">Add / update customer</button>':'<p class="mut">Only the owner can add customers or set credit limits.</p>')+'<table><thead><tr><th>Name</th><th>Type</th><th>Limit</th><th>Owes</th></tr></thead><tbody>'+st.custs.map(function(c){return'<tr><td><b>'+esc(c.name)+'</b></td><td>'+custLabel(c)+'</td><td>'+F(c.lim)+'</td><td class="'+(c.due?'red':'')+'"><b>'+F(c.due)+'</b></td></tr>'}).join('')+'</tbody></table></div>'+
+'<div class="card"><h3>✅ Receive a payment</h3><div class="row"><div><label>Customer</label><select id="sC">'+custOpts()+'</select></div><div><label>Paid into</label><select id="sI">'+accOpts(adm?['s1Sales','s2Sales'].concat(BANKS):[user+'Sales'])+'</select></div><div><label>Amount</label><input type="number" id="sA" step="0.01"></div><div><label>Ref #</label><input id="sR"></div></div><button class="btn bs big" data-a="settle">Record payment</button></div></div>'};
+
+/* reports */
+V.rep=function(){var adm=user==='admin';
+$('view').innerHTML='<div class="card"><h3>📊 Daily report</h3><div class="row"><div><label>Date</label><input type="date" id="pD" value="'+(ui.pd||today())+'"></div>'+(adm?'<div><label>Shop</label><select id="pS"><option value="">Both shops</option>'+locOpts(['s1','s2'])+'</select></div>':'')+'</div><div id="rp"></div></div>';report()};
+function report(){var d=$('pD').value,s=user==='admin'?$('pS').value:user;ui.pd=d;
+var l=st.rcps.filter(function(r){return r.dt===d&&(!s||r.sh===s)}),ok=l.filter(function(r){return!r.void}),by={},tot=0;
+ok.forEach(function(r){tot+=r.tot;r.pays.forEach(function(p){by[p.m]=(by[p.m]||0)+p.a})});
+var ex=st.led.filter(function(e){return e.dt===d&&/Petty$/.test(e.acc)&&e.a<0&&(!s||e.acc===s+'Petty')}).reduce(function(t,e){return t-e.a},0);
+$('rp').innerHTML='<div class="g5"><div class="kpi c"><small>Sales ('+ok.length+')</small><b>'+F(tot)+'</b></div>'+Object.keys(by).map(function(k){return'<div class="kpi"><small>'+esc(k)+'</small><b>'+F(by[k])+'</b></div>'}).join('')+'<div class="kpi p"><small>Petty expenses</small><b>'+F(ex)+'</b></div></div><table><thead><tr><th>Receipt</th><th>Customer</th><th>Total</th><th></th></tr></thead><tbody>'+(l.length?l.map(function(r){return'<tr><td><b>'+r.id+'</b><br><small>'+LOC[r.sh]+' · '+USERN[r.by]+'</small></td><td>'+esc(r.cn)+(r.void?' <span class="bdg r">VOID</span>':'')+'</td><td><b>'+F(r.tot)+'</b></td><td><button class="btn bl" data-a="rcp" data-id="'+r.id+'">View</button> '+(user==='admin'&&!r.void?'<button class="btn bd" data-a="void" data-id="'+r.id+'">Void</button>':'')+'</td></tr>'}).join(''):'<tr><td colspan="4" class="mut">No sales on this date.</td></tr>')+'</tbody></table>'}
+
+/* admin */
+V.set=function(){var au=st.audit.slice(-80).reverse();
+$('view').innerHTML='<div class="g2"><div class="card"><h3>🔑 Change a PIN</h3><div class="row"><div><label>Whose PIN</label><select id="kR"><option value="admin">Admin</option><option value="s1">Shop 1</option><option value="s2">Shop 2</option></select></div><div><label>New PIN</label><input type="password" id="kP" inputmode="numeric"></div></div><button class="btn bp big" data-a="pin">Change PIN</button></div>'+
+'<div class="card"><h3>💾 Backup &amp; restore</h3><p class="mut">Last backup: '+(st.bk?new Date(st.bk).toLocaleString():'never')+'. Keep copies on a USB stick or your phone. Backups hold hashed PINs only.</p><button class="btn bs big" data-a="bk">Download backup</button><label style="margin-top:10px">Restore from file (replaces everything)</label><input type="file" id="rf" accept=".json"></div></div>'+
+'<div class="card"><h3>🧾 Activity log (latest 80)</h3><table><tbody>'+au.map(function(a){return'<tr><td>'+new Date(a.t).toLocaleString()+'</td><td>'+USERN[a.by]+'</td><td>'+esc(a.m)+'</td></tr>'}).join('')+'</tbody></table></div>'};
+
+/* ---------- actions ---------- */
+var A={
+tab:function(d){ui.tab=d.t;render()},
+lr:function(d){ui.lr=d.r;render()},
+lock:function(){log('Lock');save();user=null;ui.cart=[];modal('');render()},
+cls:function(){modal('')},print:function(){window.print()},
+setup:function(){var v=[$('n0').value,$('n1').value,$('n2').value];if(!/^\d{6,12}$/.test(v[0]))return toast('Admin PIN needs 6–12 digits',1);if(!/^\d{4,12}$/.test(v[1])||!/^\d{4,12}$/.test(v[2]))return toast('Shop PINs need 4–12 digits',1);if(v[0]===v[1]||v[0]===v[2]||v[1]===v[2])return toast('Use a different PIN for each',1);
+Promise.all(v.map(mkAuth)).then(function(a){st.auth={admin:a[0],s1:a[1],s2:a[2]};save();render();toast('PINs saved. Please log in.')})},
+login:function(){var m=lockMsg();if(m)return toast(m,1);check(ui.lr,$('pin').value).then(function(ok){if(ok){st.fail=0;user=ui.lr;ui.tab='sell';log('Login');save();render()}else{st.fail++;if(st.fail>=5){st.until=Date.now()+3e5;st.fail=0}save();toast('Wrong PIN',1);render()}})},
+cpok:function(){var m=lockMsg();if(m)return toast(m,1);var f=confirmPin.fn;check('admin',$('cpin').value).then(function(ok){if(ok){st.fail=0;modal('');f()}else{st.fail++;if(st.fail>=5){st.until=Date.now()+3e5;st.fail=0;user=null;modal('');render()}save();toast('Wrong PIN',1)}})},
+add:addCart,
+rm:function(d){ui.cart.splice(+d.i,1);cartView();payView()},
+addpay:function(){ui.pays.push({m:'Cash',a:'',rf:'',t:1});payView()},
+rmpay:function(d){ui.pays.splice(+d.i,1);payView()},
+sale:doSale,
+rcp:function(d){showRcp(st.rcps.find(function(r){return r.id===d.id}))},
+ld:function(d){ui.trId=d.id;ui.trWh='w1';loadModal()},ldok:doLoad,
+exp:function(){var sh=$('eSh').value,a=C($('eAmt').value),b=bals();if(a<=0)return toast('Enter an amount',1);if(b[sh+'Petty']<a)return toast('Not enough petty cash ('+F(b[sh+'Petty'])+'). Ask the owner for a top-up.',1);
+L(sh+'Petty',-a,'Expense: '+($('eCat').value.trim()||'General'));log('Petty expense '+LOC[sh]+' '+F(a));save();render();toast('Expense recorded')},
+dep:function(){var sh=$('dSh').value,a=C($('dAmt').value),bk=$('dBk').value,rf=$('dRf').value.trim();if(a<=0)return toast('Enter an amount',1);if(bals()[sh+'Sales']<a)return toast('Not enough sales cash',1);
+L(sh+'Sales',-a,'Deposit to '+bk,rf);L(bk,a,'Cash deposit from '+LOC[sh],rf);log('Deposit '+F(a)+' to '+bk);save();render();toast('Deposit recorded')},
+mv:function(){var f=$('tFr').value,t=$('tTo').value,a=C($('tAmt').value),n=$('tNt').value.trim();if(a<=0||f===t)return toast('Choose two different accounts and an amount',1);if(bals()[f]<a)return toast('Not enough in '+ACN[f],1);
+L(f,-a,'Moved to '+ACN[t],n);L(t,a,'Received from '+ACN[f],n);log('Move '+F(a)+' '+ACN[f]+' → '+ACN[t]);save();render();toast('Done')},
+adj:function(){var ac=$('jAc').value,a=C($('jAmt').value),n=$('jNt').value.trim();if(!a||!n)return toast('Enter amount and reason',1);confirmPin('Post '+F(a)+' to '+ACN[ac],function(){L(ac,a,'Admin entry: '+n);log('Admin entry '+F(a)+' '+ACN[ac]+': '+n);save();render();toast('Posted')})},
+rs:function(){var p=prod($('rsP').value),l=$('rsL').value,n=qtyPcs(p,$('rsC').value,$('rsX').value);if(!n)return toast('Enter a quantity',1);
+var go=function(){if(p.stk[l]+n<0)return toast('Would go below zero',1);p.stk[l]+=n;log('Stock '+(n>0?'+':'')+n+' pcs '+pn(p)+' @ '+LOC[l]);save();render();toast('Stock updated')};n<0?confirmPin('Reduce stock of '+pn(p),go):go()},
+xf:function(){var p=prod($('xfP').value),f=$('xfF').value,t=$('xfT').value,n=qtyPcs(p,$('xfC').value,$('xfX').value);if(n<=0||f===t)return toast('Choose two locations and a quantity',1);if(p.stk[f]<n)return toast('Not enough in '+LOC[f],1);
+p.stk[f]-=n;p.stk[t]+=n;log('Transfer '+n+' pcs '+pn(p)+' '+LOC[f]+' → '+LOC[t]);save();render();toast('Transferred')},
+np:function(){var nm=$('npN').value.trim(),pk=$('npK').value,cp=C($('npP').value),pp=C($('npQ').value),s=PK[pk];if(!nm||cp<=0)return toast('Enter a name and price',1);if(!s[1])pp=cp;else if(pp<=0)pp=Math.ceil(cp/s[0]);
+var ex=st.prods.find(function(p){return p.name.toLowerCase()===nm.toLowerCase()&&p.pack===pk});if(ex){ex.cp=cp;ex.pp=pp;log('Price change '+pn(ex)+' '+F(cp))}else{st.prods.push({id:'p'+uid(),cat:$('npC').value,name:nm,pack:pk,per:s[0],c:s[1],cp:cp,pp:pp,stk:{s1:0,s2:0,w1:0,w2:0,w3:0}});log('New product '+nm+' ('+pk+')')}save();render();toast('Saved')},
+ac:function(){var n=$('cN').value.trim(),l=C($('cL').value),ct=$('cT').value;if(!n)return toast('Enter a name',1);var c=st.custs.find(function(x){return x.name.toLowerCase()===n.toLowerCase()});if(c){c.lim=l;c.type=ct;log('Customer type '+n+' '+ct);log('Credit limit '+n+' '+F(l))}else{st.custs.push({id:uid(),name:n,type:ct,lim:l,cr:0,pd:0,due:0});log('New customer '+n)}save();render()},
+settle:function(){var c=st.custs.find(function(x){return x.id===$('sC').value}),a=C($('sA').value),acc=$('sI').value,rf=$('sR').value.trim();if(!c||a<=0||a>c.due)return toast('Amount must be more than 0 and no more than '+(c?F(c.due):'what is owed'),1);
+c.pd+=a;c.due-=a;L(acc,a,'Payment from '+c.name,rf);log('Payment '+F(a)+' from '+c.name+' → '+ACN[acc]);save();render();toast('Payment recorded')},
+void:function(d){var r=st.rcps.find(function(x){return x.id===d.id});if(r.logs.length)return toast('Goods were already dispatched. This receipt cannot be voided.',1);
+confirmPin('Void receipt '+r.id+' ('+F(r.tot)+')',function(){if(r.md==='NOW')r.items.forEach(function(i){prod(i.pid).stk[r.sh]+=i.pcs});
+r.pays.forEach(function(p){if(p.m==='Credit'){var c=st.custs.find(function(x){return x.id===r.cid});if(c){c.cr-=p.a;c.due=Math.max(0,c.due-p.a)}}else L(p.m==='Cash'?r.sh+'Sales':p.m,-p.a,'VOID '+r.id,p.rf)});r.void=1;log('VOID '+r.id+' '+F(r.tot));save();render();toast('Receipt voided')})},
+pin:function(){var r=$('kR').value,p=$('kP').value;if(!(r==='admin'?/^\d{6,12}$/:/^\d{4,12}$/).test(p))return toast(r==='admin'?'Admin PIN: 6–12 digits':'PIN: 4–12 digits',1);
+confirmPin('Change the '+USERN[r]+' PIN',function(){mkAuth(p).then(function(a){st.auth[r]=a;log('PIN changed: '+USERN[r]);save();render();toast('PIN changed')})})},
+bk:function(){st.bk=Date.now();log('Backup downloaded');save();var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(st)],{type:'application/json'}));a.download='lubricants-pos-backup-'+today()+'.json';a.click();render()}
+};
+
+/* ---------- events ---------- */
+document.addEventListener('click',function(e){last=Date.now();var b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b.dataset)});
+document.addEventListener('keydown',function(e){last=Date.now();if(e.key==='Enter'&&e.target.id==='pin')A.login();if(e.key==='Enter'&&e.target.id==='cpin')A.cpok()});
+document.addEventListener('input',function(e){var t=e.target,i=t.dataset.i;if(t.classList.contains('pa')){ui.pays[i].a=t.value;ui.pays[i].t=1;updPay()}else if(t.classList.contains('pf'))ui.pays[i].rf=t.value});
+document.addEventListener('change',function(e){var t=e.target,id=t.id;
+if(id==='pSel')fillUnits();else if(id==='uSel'||id==='rShop')fillPrice();
+else if(id==='rCust')syncPickup();
+ else if(id==='rMode')syncPickup();
+else if(t.classList.contains('pm'))ui.pays[t.dataset.i].m=t.value;
+else if(id==='trWh'){ui.trWh=t.value;loadModal()}
+else if(id==='sAc'||id==='sFr'||id==='sTo')stmt();
+else if(id==='pD'||id==='pS')report();
+else if(id==='rf'&&t.files[0]){var f=t.files[0],r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(d.v!==7||!d.auth||!Array.isArray(d.prods)||!Array.isArray(d.led)||!Array.isArray(d.rcps))throw 0;confirmPin('Restore this backup? Current data will be replaced.',function(){log('Restore from backup');st=d;st.audit.push({t:Date.now(),by:'admin',m:'Restored backup'});save();user=null;render();toast('Backup restored. Please log in.')})}catch(x){toast('That file is not a valid v7 backup',1)}t.value=''};r.readAsText(f)}});
+setInterval(function(){if(user&&Date.now()-last>3e5){A.lock();toast('Locked after 5 minutes of no activity')}},15000);
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+render();
+})();
+</script></body></html>
