@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lubricants POS v7.1</title>
+<title>Lubricants POS v7.2</title>
 <style>
 *{box-sizing:border-box;font-family:system-ui,"Segoe UI",sans-serif}
 body{margin:0;background:#eef1f4;color:#17212b;font-size:15px}
@@ -103,14 +103,16 @@ function custType(c){return c.type==='big'?'big':'credit'}
  function custOpts(w){return(w?'<option value="">Walk-in customer</option>':'')+st.custs.map(function(c){return'<option value="'+c.id+'">'+esc(c.name)+' — '+custLabel(c)+' (owes '+F(c.due)+')</option>'}).join('')}
 function accOpts(list){return list.map(function(k){return'<option value="'+k+'">'+esc(ACN[k])+'</option>'}).join('')}
 function myAccs(){var a=user==='admin'?Object.keys(ACN):[user+'Sales',user+'Petty'];return a}
-function cartTot(){return ui.cart.reduce(function(s,i){return s+i.q*i.pr},0)}
+function subtotal(){return ui.cart.reduce(function(s,i){return s+i.q*i.pr},0)}
+ function taxes(){var base=subtotal(),vr=$('vatRate')?Number($('vatRate').value):0,wr=$('whRate')?Number($('whRate').value):0;var valid=Number.isFinite(vr)&&Number.isFinite(wr)&&vr>=0&&vr<=100&&wr>=0&&wr<=100;var vat=valid?Math.round(base*vr/100):0,wh=valid?Math.round(base*wr/100):0;return{base:base,vat:vat,wh:wh,vr:vr,wr:wr,gross:base+vat,net:base+vat-wh,valid:valid}}
+ function cartTot(){return taxes().net}
 
 var V={};
 V.sell=function(){var adm=user==='admin';
 $('view').innerHTML='<div class="g2"><div class="card"><h3>New sale</h3><div class="row"><div><label>Date</label><input type="date" id="rDate" value="'+today()+'"></div><div><label>Shop</label><select id="rShop"'+(adm?'':' disabled')+'>'+locOpts(['s1','s2']).replace('value="'+(adm?'s1':user)+'"','value="'+(adm?'s1':user)+'" selected')+'</select></div><div><label>Pickup</label><select id="rMode" disabled><option value="NOW">Take now</option><option value="TR">Load later (tranche)</option></select></div></div>'+
 '<div class="row"><div><label>Customer</label><select id="rCust">'+custOpts(1)+'</select></div><div><label>Walk-in name (optional)</label><input id="rWalk"></div></div>'+
 '<div class="box"><div class="row"><div><label>Product</label><select id="pSel">'+prodOpts()+'</select></div><div><label>Unit</label><select id="uSel"></select></div><div><label>Qty</label><input type="number" id="pQty" value="1" min="1"></div><div><label>Price (ETB)</label><input type="number" id="pPr" step="0.01"></div></div><button class="btn bp" data-a="add">+ Add to sale</button> <small id="hint" class="mut"></small></div>'+
-'<div id="cart"></div><div id="pay"></div></div><div class="card"><h3>Recent sales</h3><div id="recent"></div></div></div>';
+'<div id="cart"></div><div class="box"><b>Optional taxes (prices before VAT)</b><div class="row"><div><label>VAT %</label><input id="vatRate" type="number" min="0" max="100" step="0.01" value="0"></div><div><label>Withholding %</label><input id="whRate" type="number" min="0" max="100" step="0.01" value="0"></div></div><small>Both rates apply to subtotal. Withholding reduces amount payable.</small><div id="taxSummary"></div></div><div id="pay"></div></div><div class="card"><h3>Recent sales</h3><div id="recent"></div></div></div>';
 syncPickup();fillUnits();cartView();payView();recent()};
  function syncPickup(){var walk=!$('rCust').value;$('rMode').disabled=walk;if(walk)$('rMode').value='NOW';$('rWalk').disabled=!walk;}
 function fillUnits(){var p=prod($('pSel').value);if(!p)return;$('uSel').innerHTML=p.c?'<option value="CTN">Carton ('+p.per+' pcs)</option><option value="PCS">Single piece</option>':'<option value="UNIT">'+esc(p.pack)+'</option>';fillPrice()}
@@ -119,15 +121,16 @@ function addCart(){var p=prod($('pSel').value),u=$('uSel').value,q=parseInt($('p
 var pcs=u==='CTN'?q*p.per:q;if($('rMode').value==='NOW'){var s=shopOf(),have=p.stk[s]-ui.cart.filter(function(i){return i.pid===p.id}).reduce(function(t,i){return t+i.pcs},0);if(pcs>have)return toast('Only '+have+' available in '+LOC[s],1)}
 ui.cart.push({pid:p.id,name:pn(p),u:u==='CTN'?'ctn':(u==='PCS'?'pcs':p.pack),q:q,pcs:pcs,pr:pr,lp:u==='PCS'?p.pp:p.cp});$('pQty').value=1;cartView();payView()}
 function cartView(){$('cart').innerHTML='<table><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th><th></th></tr></thead><tbody>'+(ui.cart.length?ui.cart.map(function(i,x){return'<tr><td>'+esc(i.name)+'</td><td>'+i.q+' '+esc(i.u)+'</td><td>'+F(i.pr)+'</td><td><b>'+F(i.q*i.pr)+'</b></td><td><button class="btn bd" data-a="rm" data-i="'+x+'">✕</button></td></tr>'}).join(''):'<tr><td colspan="5" class="mut">Nothing added yet. Pick a product above.</td></tr>')+'</tbody></table>'}
-function payView(){var tot=cartTot();if(ui.pays.length===1&&!ui.pays[0].t)ui.pays[0].a=tot?(tot/100).toFixed(2):'';
+function payView(){var tx=taxes(),tot=tx.net;if($('taxSummary'))$('taxSummary').textContent='Subtotal '+F(tx.base)+' | VAT '+F(tx.vat)+' | Invoice '+F(tx.gross)+' | Withholding '+F(tx.wh)+' | Net payable '+F(tx.net);if(ui.pays.length===1&&!ui.pays[0].t)ui.pays[0].a=tot?(tot/100).toFixed(2):'';
 var opts=['Cash'].concat(BANKS,['Credit']);
 $('pay').innerHTML='<div class="box"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><b>Payment</b><button class="btn bl" data-a="addpay">+ Split</button></div>'+ui.pays.map(function(p,i){return'<div class="srow"><select class="pm" data-i="'+i+'">'+opts.map(function(o){return'<option'+(o===p.m?' selected':'')+'>'+o+'</option>'}).join('')+'</select><input type="number" step="0.01" class="pa" data-i="'+i+'" value="'+esc(p.a)+'" placeholder="ETB"><input class="pf" data-i="'+i+'" value="'+esc(p.rf)+'" placeholder="Ref #"><button class="btn bd" data-a="rmpay" data-i="'+i+'"'+(ui.pays.length>1?'':' disabled')+'>✕</button></div>'}).join('')+'<div style="display:flex;justify-content:space-between;margin-top:6px"><span>Total <b id="lt">'+F(tot)+'</b></span><span>Left to pay <b id="lr"></b></span></div><button class="btn bs big" id="done" data-a="sale">✅ Complete sale</button></div>';updPay()}
-function updPay(){var tot=cartTot(),paid=ui.pays.reduce(function(s,p){return s+C(p.a)},0),rem=tot-paid;$('lr').textContent=F(rem);$('lr').className=rem===0&&tot>0?'grn':'red';$('done').disabled=!(tot>0&&rem===0)}
+function updPay(){var tot=cartTot(),paid=ui.pays.reduce(function(s,p){return s+C(p.a)},0),rem=tot-paid;$('lr').textContent=F(rem);$('lr').className=rem===0&&tot>0?'grn':'red';$('done').disabled=!(taxes().valid&&tot>0&&rem===0)}
 function recent(){var l=st.rcps.filter(function(r){return user==='admin'||r.sh===user}).slice(0,8);$('recent').innerHTML=l.length?'<table>'+l.map(function(r){return'<tr><td><b>'+r.id+'</b><br><small>'+r.dt+'</small></td><td>'+esc(r.cn)+(r.void?' <span class="bdg r">VOID</span>':'')+'</td><td><b>'+F(r.tot)+'</b></td><td><button class="btn bl" data-a="rcp" data-id="'+r.id+'">View</button></td></tr>'}).join('')+'</table>':'<p class="mut">No sales yet.</p>'}
 
 function doSale(){var sh=shopOf(),md=$('rMode').value,tot=cartTot(),dt=$('rDate').value||today(),cid=$('rCust').value,c=cid?st.custs.find(function(x){return x.id===cid}):null;
 var pays=ui.pays.map(function(p){return{m:p.m,a:C(p.a),rf:p.rf||''}}).filter(function(p){return p.a>0}),paid=pays.reduce(function(s,p){return s+p.a},0),cr=pays.filter(function(p){return p.m==='Credit'}).reduce(function(s,p){return s+p.a},0);
-if(!ui.cart.length||tot<=0||paid!==tot)return toast('Payments must equal the sale total',1);
+var tx=taxes();if(!tx.valid)return toast('Tax rates must be between 0 and 100',1);
+ if(!ui.cart.length||tot<=0||paid!==tot)return toast('Payments must equal the sale total',1);
 if(!c&&md!=='NOW')return toast('Walk-in customers must take goods now',1);
  if(cr&&!c)return toast('Choose a registered customer for credit sales',1);
 if(cr&&c.due+cr>c.lim)return toast('Over credit limit. Limit '+F(c.lim)+', already owes '+F(c.due),1);
@@ -136,10 +139,10 @@ var id=(sh==='s1'?'S1-':'S2-')+String(st.seq[sh]=(st.seq[sh]||0)+1).padStart(5,'
 var items=ui.cart.map(function(i){return{pid:i.pid,name:i.name,u:i.u,q:i.q,pcs:i.pcs,ld:md==='NOW'?i.pcs:0,pr:i.pr,lp:i.lp}});
 if(md==='NOW')items.forEach(function(i){prod(i.pid).stk[sh]-=i.pcs});
 pays.forEach(function(p){if(p.m==='Cash')L(sh+'Sales',p.a,'Sale '+id+' ('+cn+')',p.rf,dt);else if(p.m==='Credit'){c.cr+=p.a;c.due+=p.a}else L(p.m,p.a,'Sale '+id+' ('+cn+')',p.rf,dt)});
-var r={id:id,dt:dt,sh:sh,md:md,cid:cid,cn:cn,customerType:c?custType(c):'walk',items:items,pays:pays,tot:tot,by:user,void:0,logs:[]};st.rcps.unshift(r);
+var r={id:id,dt:dt,sh:sh,md:md,cid:cid,cn:cn,customerType:c?custType(c):'walk',items:items,pays:pays,tot:tot,subtotal:tx.base,vat:tx.vat,withholding:tx.wh,vatRate:tx.vr,withholdingRate:tx.wr,gross:tx.gross,by:user,void:0,logs:[]};st.rcps.unshift(r);
 var disc=items.filter(function(i){return i.pr!==i.lp}).length;log('Sale '+id+' '+F(tot)+(disc?' (price changed on '+disc+' line/s)':''));
 ui.cart=[];ui.pays=[{m:'Cash',a:'',rf:'',t:0}];save();render();showRcp(r)}
-function showRcp(r){modal('<div class="rc"><h3>Receipt '+r.id+(r.void?' (VOID)':'')+'</h3>'+r.dt+' · '+LOC[r.sh]+' · '+(r.md==='TR'?'Tranche':'Taken now')+'<br>Customer: '+esc(r.cn)+'<hr><table>'+r.items.map(function(i){return'<tr><td>'+esc(i.name)+'</td><td>'+i.q+' '+esc(i.u)+' × '+F(i.pr)+'</td><td><b>'+F(i.q*i.pr)+'</b></td></tr>'}).join('')+'</table><hr><b>TOTAL '+F(r.tot)+'</b><br>'+r.pays.map(function(p){return esc(p.m)+': '+F(p.a)+(p.rf?' ('+esc(p.rf)+')':'')}).join('<br>')+'</div><div class="np" style="display:flex;gap:8px;margin-top:12px"><button class="btn bp" style="flex:1" data-a="print">🖨️ Print</button><button class="btn bl" data-a="cls">Close</button></div>')}
+function showRcp(r){modal('<div class="rc"><h3>Receipt '+r.id+(r.void?' (VOID)':'')+'</h3>'+r.dt+' · '+LOC[r.sh]+' · '+(r.md==='TR'?'Tranche':'Taken now')+'<br>Customer: '+esc(r.cn)+'<hr><table>'+r.items.map(function(i){return'<tr><td>'+esc(i.name)+'</td><td>'+i.q+' '+esc(i.u)+' × '+F(i.pr)+'</td><td><b>'+F(i.q*i.pr)+'</b></td></tr>'}).join('')+'</table><hr>Subtotal: '+F(r.subtotal===undefined?r.tot:r.subtotal)+'<br>VAT: '+F(r.vat||0)+'<br>Invoice total: '+F(r.gross===undefined?r.tot:r.gross)+'<br>Withholding: '+F(r.withholding||0)+'<br><b>NET PAYABLE '+F(r.tot)+'</b><br>'+r.pays.map(function(p){return esc(p.m)+': '+F(p.a)+(p.rf?' ('+esc(p.rf)+')':'')}).join('<br>')+'</div><div class="np" style="display:flex;gap:8px;margin-top:12px"><button class="btn bp" style="flex:1" data-a="print">🖨️ Print</button><button class="btn bl" data-a="cls">Close</button></div>')}
 
 /* tranche */
 V.tr=function(){var l=st.rcps.filter(function(r){return r.md==='TR'&&!r.void&&(user==='admin'||r.sh===user)});
@@ -175,12 +178,13 @@ $('view').innerHTML='<div class="g2"><div class="card"><h3>🏢 Customers on acc
 
 /* reports */
 V.rep=function(){var adm=user==='admin';
-$('view').innerHTML='<div class="card"><h3>📊 Daily report</h3><div class="row"><div><label>Date</label><input type="date" id="pD" value="'+(ui.pd||today())+'"></div>'+(adm?'<div><label>Shop</label><select id="pS"><option value="">Both shops</option>'+locOpts(['s1','s2'])+'</select></div>':'')+'</div><div id="rp"></div></div>';report()};
+$('view').innerHTML='<div class="card"><h3>📊 Daily report</h3><div class="row"><div><label>Date</label><input type="date" id="pD" value="'+(ui.pd||today())+'"></div>'+(adm?'<div><label>Shop</label><select id="pS"><option value="">Both shops</option>'+locOpts(['s1','s2'])+'</select></div>':'')+'</div><button class="btn bp" data-a="printReport">🖨️ Print report</button><div id="rp"></div></div>';report()};
 function report(){var d=$('pD').value,s=user==='admin'?$('pS').value:user;ui.pd=d;
 var l=st.rcps.filter(function(r){return r.dt===d&&(!s||r.sh===s)}),ok=l.filter(function(r){return!r.void}),by={},tot=0;
 ok.forEach(function(r){tot+=r.tot;r.pays.forEach(function(p){by[p.m]=(by[p.m]||0)+p.a})});
-var ex=st.led.filter(function(e){return e.dt===d&&/Petty$/.test(e.acc)&&e.a<0&&(!s||e.acc===s+'Petty')}).reduce(function(t,e){return t-e.a},0);
-$('rp').innerHTML='<div class="g5"><div class="kpi c"><small>Sales ('+ok.length+')</small><b>'+F(tot)+'</b></div>'+Object.keys(by).map(function(k){return'<div class="kpi"><small>'+esc(k)+'</small><b>'+F(by[k])+'</b></div>'}).join('')+'<div class="kpi p"><small>Petty expenses</small><b>'+F(ex)+'</b></div></div><table><thead><tr><th>Receipt</th><th>Customer</th><th>Total</th><th></th></tr></thead><tbody>'+(l.length?l.map(function(r){return'<tr><td><b>'+r.id+'</b><br><small>'+LOC[r.sh]+' · '+USERN[r.by]+'</small></td><td>'+esc(r.cn)+(r.void?' <span class="bdg r">VOID</span>':'')+'</td><td><b>'+F(r.tot)+'</b></td><td><button class="btn bl" data-a="rcp" data-id="'+r.id+'">View</button> '+(user==='admin'&&!r.void?'<button class="btn bd" data-a="void" data-id="'+r.id+'">Void</button>':'')+'</td></tr>'}).join(''):'<tr><td colspan="4" class="mut">No sales on this date.</td></tr>')+'</tbody></table>'}
+var vat=ok.reduce(function(t,r){return t+(r.vat||0)},0),wh=ok.reduce(function(t,r){return t+(r.withholding||0)},0),gross=ok.reduce(function(t,r){return t+(r.gross===undefined?r.tot:r.gross)},0),pb=st.led.filter(function(e){return e.dt<=d&&/Petty$/.test(e.acc)&&(!s||e.acc===s+'Petty')}).reduce(function(t,e){return t+e.a},0);
+ var ex=st.led.filter(function(e){return e.dt===d&&/Petty$/.test(e.acc)&&e.a<0&&(!s||e.acc===s+'Petty')}).reduce(function(t,e){return t-e.a},0);
+$('rp').innerHTML='<div class="g5"><div class="kpi c"><small>Invoice sales ('+ok.length+')</small><b>'+F(gross)+'</b></div><div class="kpi"><small>VAT</small><b>'+F(vat)+'</b></div><div class="kpi"><small>Withholding</small><b>'+F(wh)+'</b></div><div class="kpi"><small>Net payable</small><b>'+F(tot)+'</b></div>'+Object.keys(by).map(function(k){return'<div class="kpi"><small>'+esc(k)+'</small><b>'+F(by[k])+'</b></div>'}).join('')+'<div class="kpi p"><small>Petty cash closing balance</small><b>'+F(pb)+'</b></div><div class="kpi p"><small>Petty expenses</small><b>'+F(ex)+'</b></div></div><table><thead><tr><th>Receipt</th><th>Customer</th><th>Total</th><th></th></tr></thead><tbody>'+(l.length?l.map(function(r){return'<tr><td><b>'+r.id+'</b><br><small>'+LOC[r.sh]+' · '+USERN[r.by]+'</small></td><td>'+esc(r.cn)+(r.void?' <span class="bdg r">VOID</span>':'')+'</td><td><b>'+F(r.tot)+'</b></td><td><button class="btn bl" data-a="rcp" data-id="'+r.id+'">View</button> '+(user==='admin'&&!r.void?'<button class="btn bd" data-a="void" data-id="'+r.id+'">Void</button>':'')+'</td></tr>'}).join(''):'<tr><td colspan="4" class="mut">No sales on this date.</td></tr>')+'</tbody></table>'}
 
 /* admin */
 V.set=function(){var au=st.audit.slice(-80).reverse();
@@ -193,7 +197,7 @@ var A={
 tab:function(d){ui.tab=d.t;render()},
 lr:function(d){ui.lr=d.r;render()},
 lock:function(){log('Lock');save();user=null;ui.cart=[];modal('');render()},
-cls:function(){modal('')},print:function(){window.print()},
+cls:function(){modal('')},print:function(){window.print()},printReport:function(){var d=$('pD').value,s=user==='admin'?$('pS').value:user;var copy=$('rp').cloneNode(true);copy.querySelectorAll('button').forEach(function(b){b.remove()});modal('<h3>Daily report — '+esc(s?LOC[s]:'Both shops')+' — '+esc(d)+'</h3>'+copy.innerHTML+'<div class="np"><button class="btn bp" data-a="print">Print / Save PDF</button> <button class="btn bl" data-a="cls">Close</button></div>')},
 setup:function(){var v=[$('n0').value,$('n1').value,$('n2').value];if(!/^\d{6,12}$/.test(v[0]))return toast('Admin PIN needs 6–12 digits',1);if(!/^\d{4,12}$/.test(v[1])||!/^\d{4,12}$/.test(v[2]))return toast('Shop PINs need 4–12 digits',1);if(v[0]===v[1]||v[0]===v[2]||v[1]===v[2])return toast('Use a different PIN for each',1);
 Promise.all(v.map(mkAuth)).then(function(a){st.auth={admin:a[0],s1:a[1],s2:a[2]};save();render();toast('PINs saved. Please log in.')})},
 login:function(){var m=lockMsg();if(m)return toast(m,1);check(ui.lr,$('pin').value).then(function(ok){if(ok){st.fail=0;user=ui.lr;ui.tab='sell';log('Login');save();render()}else{st.fail++;if(st.fail>=5){st.until=Date.now()+3e5;st.fail=0}save();toast('Wrong PIN',1);render()}})},
@@ -232,7 +236,7 @@ bk:function(){st.bk=Date.now();log('Backup downloaded');save();var a=document.cr
 /* ---------- events ---------- */
 document.addEventListener('click',function(e){last=Date.now();var b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b.dataset)});
 document.addEventListener('keydown',function(e){last=Date.now();if(e.key==='Enter'&&e.target.id==='pin')A.login();if(e.key==='Enter'&&e.target.id==='cpin')A.cpok()});
-document.addEventListener('input',function(e){var t=e.target,i=t.dataset.i;if(t.classList.contains('pa')){ui.pays[i].a=t.value;ui.pays[i].t=1;updPay()}else if(t.classList.contains('pf'))ui.pays[i].rf=t.value});
+document.addEventListener('input',function(e){var t=e.target,i=t.dataset.i;if(t.id==='vatRate'||t.id==='whRate'){payView();return}if(t.classList.contains('pa')){ui.pays[i].a=t.value;ui.pays[i].t=1;updPay()}else if(t.classList.contains('pf'))ui.pays[i].rf=t.value});
 document.addEventListener('change',function(e){var t=e.target,id=t.id;
 if(id==='pSel')fillUnits();else if(id==='uSel'||id==='rShop')fillPrice();
 else if(id==='rCust')syncPickup();
