@@ -19,3 +19,8 @@ Before each feature update, preserve the current live source in a uniquely versi
 - Printable daily reports and date-specific petty cash closing balance.
 - Optional manually entered VAT and withholding rates default to zero; both calculated on pre-tax subtotal. VAT increases invoice total and withholding reduces net payable. Receipt and report tax breakdowns included.
 - No statutory tax rates assumed; browser testing and accounting approval pending.
+
+## v7.3 — 2026-12-08
+- Verified v7.2 backup at backups/Lubricants-pos_v7.2.html.
+- Added visible version label and separate Print report / Save as PDF controls for both shops and admin. PDF uses browser print dialog, not direct PDF generation.
+- Source verified; browser testing and Pages deployment pending.
