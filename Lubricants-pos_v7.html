@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lubricants POS v7</title>
+<title>Lubricants POS v7.1</title>
 <style>
 *{box-sizing:border-box;font-family:system-ui,"Segoe UI",sans-serif}
 body{margin:0;background:#eef1f4;color:#17212b;font-size:15px}
@@ -98,18 +98,21 @@ V[ui.tab]()}
 
 function prodOpts(sel){var g={};st.prods.forEach(function(p){(g[p.cat]=g[p.cat]||[]).push(p)});return Object.keys(g).map(function(c){return'<optgroup label="'+esc(c)+'">'+g[c].map(function(p){return'<option value="'+p.id+'"'+(p.id===sel?' selected':'')+'>'+esc(pn(p))+'</option>'}).join('')+'</optgroup>'}).join('')}
 function locOpts(a){return(a||LK).map(function(k){return'<option value="'+k+'">'+LOC[k]+'</option>'}).join('')}
-function custOpts(w){return(w?'<option value="">Walk-in customer</option>':'')+st.custs.map(function(c){return'<option value="'+c.id+'">'+esc(c.name)+' (owes '+F(c.due)+')</option>'}).join('')}
+function custType(c){return c.type==='big'?'big':'credit'}
+ function custLabel(c){return custType(c)==='big'?'Big customer':'Credit customer'}
+ function custOpts(w){return(w?'<option value="">Walk-in customer</option>':'')+st.custs.map(function(c){return'<option value="'+c.id+'">'+esc(c.name)+' — '+custLabel(c)+' (owes '+F(c.due)+')</option>'}).join('')}
 function accOpts(list){return list.map(function(k){return'<option value="'+k+'">'+esc(ACN[k])+'</option>'}).join('')}
 function myAccs(){var a=user==='admin'?Object.keys(ACN):[user+'Sales',user+'Petty'];return a}
 function cartTot(){return ui.cart.reduce(function(s,i){return s+i.q*i.pr},0)}
 
 var V={};
 V.sell=function(){var adm=user==='admin';
-$('view').innerHTML='<div class="g2"><div class="card"><h3>New sale</h3><div class="row"><div><label>Date</label><input type="date" id="rDate" value="'+today()+'"></div><div><label>Shop</label><select id="rShop"'+(adm?'':' disabled')+'>'+locOpts(['s1','s2']).replace('value="'+(adm?'s1':user)+'"','value="'+(adm?'s1':user)+'" selected')+'</select></div><div><label>Pickup</label><select id="rMode"><option value="NOW">Take now</option><option value="TR">Load later (tranche)</option></select></div></div>'+
+$('view').innerHTML='<div class="g2"><div class="card"><h3>New sale</h3><div class="row"><div><label>Date</label><input type="date" id="rDate" value="'+today()+'"></div><div><label>Shop</label><select id="rShop"'+(adm?'':' disabled')+'>'+locOpts(['s1','s2']).replace('value="'+(adm?'s1':user)+'"','value="'+(adm?'s1':user)+'" selected')+'</select></div><div><label>Pickup</label><select id="rMode" disabled><option value="NOW">Take now</option><option value="TR">Load later (tranche)</option></select></div></div>'+
 '<div class="row"><div><label>Customer</label><select id="rCust">'+custOpts(1)+'</select></div><div><label>Walk-in name (optional)</label><input id="rWalk"></div></div>'+
 '<div class="box"><div class="row"><div><label>Product</label><select id="pSel">'+prodOpts()+'</select></div><div><label>Unit</label><select id="uSel"></select></div><div><label>Qty</label><input type="number" id="pQty" value="1" min="1"></div><div><label>Price (ETB)</label><input type="number" id="pPr" step="0.01"></div></div><button class="btn bp" data-a="add">+ Add to sale</button> <small id="hint" class="mut"></small></div>'+
 '<div id="cart"></div><div id="pay"></div></div><div class="card"><h3>Recent sales</h3><div id="recent"></div></div></div>';
-fillUnits();cartView();payView();recent()};
+syncPickup();fillUnits();cartView();payView();recent()};
+ function syncPickup(){var walk=!$('rCust').value;$('rMode').disabled=walk;if(walk)$('rMode').value='NOW';$('rWalk').disabled=!walk;}
 function fillUnits(){var p=prod($('pSel').value);if(!p)return;$('uSel').innerHTML=p.c?'<option value="CTN">Carton ('+p.per+' pcs)</option><option value="PCS">Single piece</option>':'<option value="UNIT">'+esc(p.pack)+'</option>';fillPrice()}
 function fillPrice(){var p=prod($('pSel').value);if(!p)return;$('pPr').value=($('uSel').value==='PCS'?p.pp:p.cp)/100;var s=shopOf();$('hint').innerHTML='In '+LOC[s]+': '+stk(p,p.stk[s])+' &nbsp;|&nbsp; Warehouses: '+['w1','w2','w3'].map(function(k){return stk(p,p.stk[k])}).join(' / ')}
 function addCart(){var p=prod($('pSel').value),u=$('uSel').value,q=parseInt($('pQty').value)||0,pr=C($('pPr').value);if(!p||q<=0||pr<=0)return toast('Enter a quantity and price',1);
@@ -125,14 +128,15 @@ function recent(){var l=st.rcps.filter(function(r){return user==='admin'||r.sh==
 function doSale(){var sh=shopOf(),md=$('rMode').value,tot=cartTot(),dt=$('rDate').value||today(),cid=$('rCust').value,c=cid?st.custs.find(function(x){return x.id===cid}):null;
 var pays=ui.pays.map(function(p){return{m:p.m,a:C(p.a),rf:p.rf||''}}).filter(function(p){return p.a>0}),paid=pays.reduce(function(s,p){return s+p.a},0),cr=pays.filter(function(p){return p.m==='Credit'}).reduce(function(s,p){return s+p.a},0);
 if(!ui.cart.length||tot<=0||paid!==tot)return toast('Payments must equal the sale total',1);
-if((cr||md==='TR')&&!c)return toast('Choose a registered customer for credit or tranche sales',1);
+if(!c&&md!=='NOW')return toast('Walk-in customers must take goods now',1);
+ if(cr&&!c)return toast('Choose a registered customer for credit sales',1);
 if(cr&&c.due+cr>c.lim)return toast('Over credit limit. Limit '+F(c.lim)+', already owes '+F(c.due),1);
 if(md==='NOW'){var need={};ui.cart.forEach(function(i){need[i.pid]=(need[i.pid]||0)+i.pcs});for(var k in need){var p=prod(k);if(!p||p.stk[sh]<need[k])return toast('Not enough stock: '+(p?pn(p):k),1)}}
 var id=(sh==='s1'?'S1-':'S2-')+String(st.seq[sh]=(st.seq[sh]||0)+1).padStart(5,'0'),cn=c?c.name:($('rWalk').value.trim()||'Walk-in');
 var items=ui.cart.map(function(i){return{pid:i.pid,name:i.name,u:i.u,q:i.q,pcs:i.pcs,ld:md==='NOW'?i.pcs:0,pr:i.pr,lp:i.lp}});
 if(md==='NOW')items.forEach(function(i){prod(i.pid).stk[sh]-=i.pcs});
 pays.forEach(function(p){if(p.m==='Cash')L(sh+'Sales',p.a,'Sale '+id+' ('+cn+')',p.rf,dt);else if(p.m==='Credit'){c.cr+=p.a;c.due+=p.a}else L(p.m,p.a,'Sale '+id+' ('+cn+')',p.rf,dt)});
-var r={id:id,dt:dt,sh:sh,md:md,cid:cid,cn:cn,items:items,pays:pays,tot:tot,by:user,void:0,logs:[]};st.rcps.unshift(r);
+var r={id:id,dt:dt,sh:sh,md:md,cid:cid,cn:cn,customerType:c?custType(c):'walk',items:items,pays:pays,tot:tot,by:user,void:0,logs:[]};st.rcps.unshift(r);
 var disc=items.filter(function(i){return i.pr!==i.lp}).length;log('Sale '+id+' '+F(tot)+(disc?' (price changed on '+disc+' line/s)':''));
 ui.cart=[];ui.pays=[{m:'Cash',a:'',rf:'',t:0}];save();render();showRcp(r)}
 function showRcp(r){modal('<div class="rc"><h3>Receipt '+r.id+(r.void?' (VOID)':'')+'</h3>'+r.dt+' · '+LOC[r.sh]+' · '+(r.md==='TR'?'Tranche':'Taken now')+'<br>Customer: '+esc(r.cn)+'<hr><table>'+r.items.map(function(i){return'<tr><td>'+esc(i.name)+'</td><td>'+i.q+' '+esc(i.u)+' × '+F(i.pr)+'</td><td><b>'+F(i.q*i.pr)+'</b></td></tr>'}).join('')+'</table><hr><b>TOTAL '+F(r.tot)+'</b><br>'+r.pays.map(function(p){return esc(p.m)+': '+F(p.a)+(p.rf?' ('+esc(p.rf)+')':'')}).join('<br>')+'</div><div class="np" style="display:flex;gap:8px;margin-top:12px"><button class="btn bp" style="flex:1" data-a="print">🖨️ Print</button><button class="btn bl" data-a="cls">Close</button></div>')}
@@ -166,7 +170,7 @@ function qtyPcs(p,c,x){return(parseInt(c)||0)*(p.c?p.per:1)+(parseInt(x)||0)}
 
 /* customers */
 V.cust=function(){var adm=user==='admin';
-$('view').innerHTML='<div class="g2"><div class="card"><h3>🏢 Customers on account</h3>'+(adm?'<div class="row"><div><label>Name</label><input id="cN"></div><div><label>Credit limit (ETB)</label><input type="number" id="cL" step="0.01"></div></div><button class="btn bp" data-a="ac">Add / update customer</button>':'<p class="mut">Only the owner can add customers or set credit limits.</p>')+'<table><thead><tr><th>Name</th><th>Limit</th><th>Owes</th></tr></thead><tbody>'+st.custs.map(function(c){return'<tr><td><b>'+esc(c.name)+'</b></td><td>'+F(c.lim)+'</td><td class="'+(c.due?'red':'')+'"><b>'+F(c.due)+'</b></td></tr>'}).join('')+'</tbody></table></div>'+
+$('view').innerHTML='<div class="g2"><div class="card"><h3>🏢 Customers on account</h3>'+(adm?'<div class="row"><div><label>Name</label><input id="cN"></div><div><label>Customer type</label><select id="cT"><option value="big">Big customer</option><option value="credit" selected>Credit customer</option></select></div><div><label>Credit limit (ETB)</label><input type="number" id="cL" step="0.01"></div></div><button class="btn bp" data-a="ac">Add / update customer</button>':'<p class="mut">Only the owner can add customers or set credit limits.</p>')+'<table><thead><tr><th>Name</th><th>Type</th><th>Limit</th><th>Owes</th></tr></thead><tbody>'+st.custs.map(function(c){return'<tr><td><b>'+esc(c.name)+'</b></td><td>'+custLabel(c)+'</td><td>'+F(c.lim)+'</td><td class="'+(c.due?'red':'')+'"><b>'+F(c.due)+'</b></td></tr>'}).join('')+'</tbody></table></div>'+
 '<div class="card"><h3>✅ Receive a payment</h3><div class="row"><div><label>Customer</label><select id="sC">'+custOpts()+'</select></div><div><label>Paid into</label><select id="sI">'+accOpts(adm?['s1Sales','s2Sales'].concat(BANKS):[user+'Sales'])+'</select></div><div><label>Amount</label><input type="number" id="sA" step="0.01"></div><div><label>Ref #</label><input id="sR"></div></div><button class="btn bs big" data-a="settle">Record payment</button></div></div>'};
 
 /* reports */
@@ -214,7 +218,7 @@ xf:function(){var p=prod($('xfP').value),f=$('xfF').value,t=$('xfT').value,n=qty
 p.stk[f]-=n;p.stk[t]+=n;log('Transfer '+n+' pcs '+pn(p)+' '+LOC[f]+' → '+LOC[t]);save();render();toast('Transferred')},
 np:function(){var nm=$('npN').value.trim(),pk=$('npK').value,cp=C($('npP').value),pp=C($('npQ').value),s=PK[pk];if(!nm||cp<=0)return toast('Enter a name and price',1);if(!s[1])pp=cp;else if(pp<=0)pp=Math.ceil(cp/s[0]);
 var ex=st.prods.find(function(p){return p.name.toLowerCase()===nm.toLowerCase()&&p.pack===pk});if(ex){ex.cp=cp;ex.pp=pp;log('Price change '+pn(ex)+' '+F(cp))}else{st.prods.push({id:'p'+uid(),cat:$('npC').value,name:nm,pack:pk,per:s[0],c:s[1],cp:cp,pp:pp,stk:{s1:0,s2:0,w1:0,w2:0,w3:0}});log('New product '+nm+' ('+pk+')')}save();render();toast('Saved')},
-ac:function(){var n=$('cN').value.trim(),l=C($('cL').value);if(!n)return toast('Enter a name',1);var c=st.custs.find(function(x){return x.name.toLowerCase()===n.toLowerCase()});if(c){c.lim=l;log('Credit limit '+n+' '+F(l))}else{st.custs.push({id:uid(),name:n,lim:l,cr:0,pd:0,due:0});log('New customer '+n)}save();render()},
+ac:function(){var n=$('cN').value.trim(),l=C($('cL').value),ct=$('cT').value;if(!n)return toast('Enter a name',1);var c=st.custs.find(function(x){return x.name.toLowerCase()===n.toLowerCase()});if(c){c.lim=l;c.type=ct;log('Customer type '+n+' '+ct);log('Credit limit '+n+' '+F(l))}else{st.custs.push({id:uid(),name:n,type:ct,lim:l,cr:0,pd:0,due:0});log('New customer '+n)}save();render()},
 settle:function(){var c=st.custs.find(function(x){return x.id===$('sC').value}),a=C($('sA').value),acc=$('sI').value,rf=$('sR').value.trim();if(!c||a<=0||a>c.due)return toast('Amount must be more than 0 and no more than '+(c?F(c.due):'what is owed'),1);
 c.pd+=a;c.due-=a;L(acc,a,'Payment from '+c.name,rf);log('Payment '+F(a)+' from '+c.name+' → '+ACN[acc]);save();render();toast('Payment recorded')},
 void:function(d){var r=st.rcps.find(function(x){return x.id===d.id});if(r.logs.length)return toast('Goods were already dispatched. This receipt cannot be voided.',1);
@@ -231,7 +235,8 @@ document.addEventListener('keydown',function(e){last=Date.now();if(e.key==='Ente
 document.addEventListener('input',function(e){var t=e.target,i=t.dataset.i;if(t.classList.contains('pa')){ui.pays[i].a=t.value;ui.pays[i].t=1;updPay()}else if(t.classList.contains('pf'))ui.pays[i].rf=t.value});
 document.addEventListener('change',function(e){var t=e.target,id=t.id;
 if(id==='pSel')fillUnits();else if(id==='uSel'||id==='rShop')fillPrice();
-else if(id==='rMode'&&t.value==='NOW')ui.cart=ui.cart.filter(function(){return 1});
+else if(id==='rCust')syncPickup();
+ else if(id==='rMode')syncPickup();
 else if(t.classList.contains('pm'))ui.pays[t.dataset.i].m=t.value;
 else if(id==='trWh'){ui.trWh=t.value;loadModal()}
 else if(id==='sAc'||id==='sFr'||id==='sTo')stmt();
