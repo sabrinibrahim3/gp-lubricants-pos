@@ -45,3 +45,9 @@ Before each feature update, preserve the current live source in a uniquely versi
 - Shared database reads and transactional RPC write paths for customers, sales, stock, tranche dispatches and cash/bank operations.
 - Verified imported customers/products/sales remain present, tested unauthorized customer edit/sale rejection, and corrected NULL-role authorization behavior.
 - JavaScript syntax checked and GitHub Pages Deploy POS #4 completed successfully. End-to-end signed-in and concurrent transaction testing still pending. Privileged-RPC security scan warnings require further review before production release.
+
+## V8.3 Beta — V7.5-style shared POS
+- Restored familiar V7.5 navigation, colors, balances and primary Sell, Tranche, Cash, Stock, Customers and Reports forms.
+- Uses Supabase for shared reads/writes. Refreshes approximately every 12 seconds when the browser is visible, and on tab return. Changes to editing forms are not silently overwritten during customer entry.
+- Extended Admin stock tools: add/update products, receive/correct stock, and stock transfers using protected database functions. Supabase publication includes core business tables.
+- Retains the old production link and V8.2 backup. JavaScript syntax and GitHub source verified. Production rollout awaits end-to-end device testing and security review.
