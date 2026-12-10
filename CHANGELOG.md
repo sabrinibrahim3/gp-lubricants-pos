@@ -60,3 +60,9 @@ Before each feature update, preserve the current live source in a uniquely versi
 - Added customer printable statements, petty expense reporting, and shop deposits to bank accounts.
 - SQL source migrations added for protected sale void and account adjustment; protected transaction test passed.
 - V8 Beta still requires user acceptance and cross-device testing. V7.5 production unchanged. Do not assert complete V7.5 feature parity yet.
+
+## V8.4–V8.8 Beta — sales and V7.5 parity
+- Added sale payment autofill and remaining balance display, better validation, receipt printing and admin void action; server-side sale tested in a SQL transaction and rolled back.
+- Restored clickable admin bank balances and full printable transaction statements.
+- Added customer printable statements, petty expense detail reports, shop bank deposit destinations, and admin account adjustment form.
+- Kept Supabase as authoritative data store and existing periodic live refresh. JavaScript syntax checks passed. Cross-device browser transaction acceptance and security review are not complete; remain beta.
