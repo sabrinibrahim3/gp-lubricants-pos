@@ -5,6 +5,7 @@ on:
     paths:
       - 'Lubricants-pos_v7.html'
       - 'Lubricants-pos_v8-beta.html'
+      - 'CHANGELOG.md'
       - '.github/workflows/deploy-pos.yml'
   workflow_dispatch:
 permissions:
