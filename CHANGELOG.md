@@ -51,3 +51,12 @@ Before each feature update, preserve the current live source in a uniquely versi
 - Uses Supabase for shared reads/writes. Refreshes approximately every 12 seconds when the browser is visible, and on tab return. Changes to editing forms are not silently overwritten during customer entry.
 - Extended Admin stock tools: add/update products, receive/correct stock, and stock transfers using protected database functions. Supabase publication includes core business tables.
 - Retains the old production link and V8.2 backup. JavaScript syntax and GitHub source verified. Production rollout awaits end-to-end device testing and security review.
+
+## V8.4–V8.6 Beta — 2026-12-11
+- Database sale RPC tested using rollback-only Shop 1 and Admin scenarios (no persistent test sale).
+- Restored automatic one-method payment amount calculation and remaining-balance display; improved sale validation, duplicate submission handling, receipt display and explicit saved-state messaging.
+- Added printable receipt views and admin void action backed by audited database reversal function.
+- Restored clickable admin bank balance shortcuts and detailed printable bank/account statements.
+- Added customer printable statements, petty expense reporting, and shop deposits to bank accounts.
+- SQL source migrations added for protected sale void and account adjustment; protected transaction test passed.
+- V8 Beta still requires user acceptance and cross-device testing. V7.5 production unchanged. Do not assert complete V7.5 feature parity yet.
