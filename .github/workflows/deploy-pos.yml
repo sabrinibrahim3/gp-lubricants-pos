@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'Lubricants-pos_v7.html'
+      - 'Lubricants-pos_v8-beta.html'
       - '.github/workflows/deploy-pos.yml'
   workflow_dispatch:
 permissions:
@@ -27,6 +28,7 @@ jobs:
           mkdir -p site
           cp Lubricants-pos_v7.html site/
           cp Lubricants-pos_v7.html site/index.html
+          cp Lubricants-pos_v8-beta.html site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
