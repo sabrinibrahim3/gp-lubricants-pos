@@ -66,3 +66,13 @@ Before each feature update, preserve the current live source in a uniquely versi
 - Restored clickable admin bank balances and full printable transaction statements.
 - Added customer printable statements, petty expense detail reports, shop bank deposit destinations, and admin account adjustment form.
 - Kept Supabase as authoritative data store and existing periodic live refresh. JavaScript syntax checks passed. Cross-device browser transaction acceptance and security review are not complete; remain beta.
+
+## V8.9–V8.13 Beta — shared POS reliability and V7.5 parity
+- Removed secondary browser confirmation for Complete Sale; server remains authoritative and transactional. Fixed sale-date validation to use a shop-compatible timezone, with limited one-day offset allowance.
+- Shop 1 VAT 15% and withholding 2% sale RPC tested inside ROLLBACK; no test sale persisted.
+- Admin stock overview shown first; expandable stock details and searchable quantities; receive/correct stock and transfer quantities entered in cartons plus loose pieces.
+- Restored Admin PIN changes with server verification and separate database rate-limit handling, Admin activity history, protected JSON business snapshot, account adjustments and bank statements.
+- Shop employees can record customer repayments into their assigned shop cash; tested in rollback and adjusted shop-specific read permissions.
+- Added V7.5-style tranche carton/loose dispatch entry, detailed sales and petty cash closing reporting, date-filtered accounts, and form-preserving cross-device refresh.
+- GitHub Pages build and deploy split into separate jobs with artifact-index delay to reduce intermittent artifact not found errors.
+- V8 beta retains centralized Supabase; V7.5 production remains unchanged. A browser-level cross-device acceptance test and security review of privileged RPCs remain pending; no one-click cloud restore implemented.
