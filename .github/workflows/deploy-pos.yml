@@ -24,6 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Publish V7.5 production and the separate V8 shared beta together.
       - name: Prepare site
         run: |
           mkdir -p site
