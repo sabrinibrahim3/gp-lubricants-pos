@@ -5,35 +5,43 @@ on:
     paths:
       - 'Lubricants-pos_v7.html'
       - 'Lubricants-pos_v8-beta.html'
-      - 'CHANGELOG.md'
       - '.github/workflows/deploy-pos.yml'
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Prepare POS website
+        run: |
+          set -e
+          mkdir -p site
+          cp Lubricants-pos_v7.html site/Lubricants-pos_v7.html
+          cp Lubricants-pos_v7.html site/index.html
+          cp Lubricants-pos_v8-beta.html site/Lubricants-pos_v8-beta.html
+          test -s site/index.html
+          test -s site/Lubricants-pos_v8-beta.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      # Publish V7.5 production and the separate V8 shared beta together.
-      - name: Prepare site
-        run: |
-          mkdir -p site
-          cp Lubricants-pos_v7.html site/
-          cp Lubricants-pos_v7.html site/index.html
-          cp Lubricants-pos_v8-beta.html site/
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
+      - name: Allow uploaded artifact to become available
+        run: sleep 10
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
