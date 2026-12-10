@@ -31,3 +31,10 @@ Before each feature update, preserve the current live source in a uniquely versi
 - Printable full filtered account statements and admin bank shortcuts.
 - Admin customer detail and ID-preserving edits, sales and payment history; legacy payments matched by exact name.
 - JavaScript syntax and committed source verified; browser and deployment testing pending.
+
+## v7.5 — 2026-12-10
+- Verified v7.4 backup; added explicit customer type selector and registered customer filtering.
+- Optional fixed VAT 15% and withholding 2%, both on pre-tax subtotal.
+- Daily item-level sales detail; current quantity-only stock statement with packaging grouping and print.
+- Admin bank expense/payment outflows with PIN, reason, date, reference and balance check.
+- JavaScript syntax and committed source verified; browser acceptance pending. Stock report is current snapshot, not historical. Bank payments are ledger outflows, not supplier payable settlements.
