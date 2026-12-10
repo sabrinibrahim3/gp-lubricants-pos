@@ -38,3 +38,10 @@ Before each feature update, preserve the current live source in a uniquely versi
 - Daily item-level sales detail; current quantity-only stock statement with packaging grouping and print.
 - Admin bank expense/payment outflows with PIN, reason, date, reference and balance check.
 - JavaScript syntax and committed source verified; browser acceptance pending. Stock report is current snapshot, not historical. Bank payments are ledger outflows, not supplier payable settlements.
+
+## v8.0 Beta — 2026-12-10
+- Separate Supabase-backed test page: `Lubricants-pos_v8-beta.html`, deployed alongside unchanged V7.5 production.
+- Connected with Supabase publishable key and email/password Auth. New users remain pending until administrator activates their profiles; no admin account has been activated yet.
+- Shared database reads and transactional RPC write paths for customers, sales, stock, tranche dispatches and cash/bank operations.
+- Verified imported customers/products/sales remain present, tested unauthorized customer edit/sale rejection, and corrected NULL-role authorization behavior.
+- JavaScript syntax checked and GitHub Pages Deploy POS #4 completed successfully. End-to-end signed-in and concurrent transaction testing still pending. Privileged-RPC security scan warnings require further review before production release.
