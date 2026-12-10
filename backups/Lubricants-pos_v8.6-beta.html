@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GP Lubricants POS V8.6 Shared Beta</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf2f6;color:#1b2937;font:15px system-ui,Segoe UI,sans-serif}main{max-width:1300px;margin:auto;padding:12px}header{background:#1d2b3a;color:white;padding:17px;border-radius:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}h2{font-size:1.14rem;margin:0 0 12px}h3{font-size:1rem}p{line-height:1.55}nav{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.card{background:white;border:1px solid #d9e1e8;border-radius:11px;padding:15px;margin-bottom:12px;overflow-x:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:12px}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}label{font-weight:650;display:block;font-size:.81rem;color:#455a6c;margin:5px 0}input,select{padding:10px;width:100%;border-radius:6px;border:1px solid #b4c2cf;background:white;font:inherit}input[type=checkbox]{width:auto;margin:0 6px}button{border:0;padding:10px 13px;border-radius:8px;background:#1d2b3a;color:white;font:inherit;font-weight:650;cursor:pointer;margin:3px}button.secondary{background:#e2e8f0;color:#17212b}button.active{background:#eba717;color:#1c2a37}button:disabled{opacity:.5;cursor:not-allowed}table{width:100%;border-collapse:collapse;font-size:.84rem}th,td{padding:8px 6px;border-bottom:1px solid #dce2e8;text-align:left;vertical-align:top}th{background:#f0f4f7}small,.muted{color:#64748b}.green{color:#15803d}.red{color:#b91c1c}.banner{background:#fff1c2;padding:12px;border-radius:8px;margin:12px 0}.stat{border-left:4px solid #15803d;padding:10px;background:#f5f9f7;border-radius:5px}#notice{padding:10px;display:none;margin:10px 0;border-radius:7px;background:#e3f8ea;white-space:pre-wrap}#notice.error{background:#fde8e8;color:#9f1239}.hidden{display:none!important}.toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.right{margin-left:auto}dialog{max-width:95vw;width:850px;border:0;border-radius:12px;padding:20px;box-shadow:0 15px 60px #0005}dialog::backdrop{background:#0f172a99}@media print{header,nav,.no-print,#notice,.banner,dialog button{display:none!important}body{background:white}main{max-width:none}.card{border:0}dialog{display:block;position:static;box-shadow:none;width:auto;max-width:none}}
+
+/* V7.5-compatible visual language */
+
+*{box-sizing:border-box;font-family:system-ui,"Segoe UI",sans-serif}
+body{margin:0;background:#eef1f4;color:#17212b;font-size:15px}
+#app{max-width:1200px;margin:0 auto;padding:10px}
+h3{margin:0 0 8px;font-size:1.02rem}
+.top{background:#1d2b3a;color:#fff;border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:8px 0}
+.tab{padding:10px 14px;border:0;border-radius:8px;background:#fff;font-weight:700;cursor:pointer;white-space:nowrap;color:#1d2b3a}
+.tab.on{background:#e8a317;color:#1d2b3a}
+.btn{padding:9px 13px;border:0;border-radius:7px;font-weight:700;cursor:pointer;font-size:.9rem}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.bp{background:#1d2b3a;color:#fff}.bs{background:#177a3c;color:#fff}.bd{background:#c62828;color:#fff}.bl{background:#fff;color:#1d2b3a;border:1px solid #c5ced8}.big{width:100%;padding:13px;font-size:1rem;margin-top:8px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px;margin-bottom:10px}
+.g5{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px}
+.card{background:#fff;border:1px solid #d3dae1;border-radius:10px;padding:12px;overflow-x:auto;margin-bottom:10px}
+.g2 .card{margin-bottom:0}
+.kpi{background:#fff;border-left:5px solid #1d2b3a;border-radius:8px;padding:8px 10px}
+.kpi.c{border-color:#177a3c}.kpi.p{border-color:#e8a317}.kpi.b{border-color:#1565c0}
+.kpi small{color:#5b6b7b;font-weight:700;display:block}.kpi b{font-size:1.05rem}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px}
+label{display:block;font-size:.76rem;font-weight:700;color:#4a5a6a;margin-bottom:2px}
+input,select{width:100%;padding:9px;border:1px solid #b9c4cf;border-radius:7px;font-size:.95rem;background:#fff}
+select:disabled{background:#e6eaee}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{padding:6px 5px;border-bottom:1px solid #dde3e9;text-align:left;vertical-align:top}
+th{background:#f4f6f8;color:#4a5a6a}
+.box{background:#f6f8fa;border:1px solid #d3dae1;border-radius:8px;padding:9px;margin-top:8px}
+.srow{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:5px;margin-bottom:5px}
+.red{color:#c62828}.grn{color:#177a3c}.mut{color:#5b6b7b}
+.bdg{padding:2px 7px;border-radius:5px;font-size:.75rem;font-weight:700;background:#e3ecf5;display:inline-block;margin:1px}
+.bdg.w{background:#fff0c9}.bdg.g{background:#d6f1de}.bdg.r{background:#fbdada}
+#toast{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2000;padding:11px 18px;border-radius:8px;color:#fff;font-weight:700;display:none;max-width:92vw}
+.modal{position:fixed;inset:0;background:rgba(15,23,32,.78);display:flex;justify-content:center;align-items:center;z-index:1000;padding:10px}
+.mbox{background:#fff;width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:12px;padding:16px}
+.login{max-width:380px;margin:8vh auto}
+.warn{background:#fff3cd;border:1px solid #e8a317;border-radius:8px;padding:8px 12px;margin-bottom:8px}
+.rc{font-family:ui-monospace,Consolas,monospace;font-size:.85rem}
+
+main{max-width:1200px;padding:10px}body{background:#eef1f4;color:#17212b}header{border-radius:10px;background:#1d2b3a;padding:10px 14px}header b{font-size:1rem}nav{margin:8px 0;gap:6px;overflow-x:auto;flex-wrap:nowrap}nav button{white-space:nowrap;border-radius:8px;background:#fff;color:#1d2b3a;padding:11px 15px;font-weight:700}nav button.active{background:#e8a317;color:#1d2b3a}nav button.secondary{background:#fff;color:#1d2b3a}nav button#reload{margin-left:auto}button{background:#1d2b3a;color:#fff;font-size:.9rem}button.secondary{background:#fff;color:#1d2b3a;border:1px solid #c5ced8}.card{padding:12px;margin-bottom:10px;border:1px solid #d3dae1}.card h2{font-size:1.08rem;margin:0 0 8px}.card h3{margin:8px 0}.grid{grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px}.stat{background:#fff;border-left:5px solid #177a3c;border-radius:8px;padding:8px 10px}.stat small{display:block;color:#5b6b7b;font-weight:700}.stat h2{margin:1px 0 0}input,select{padding:9px}label{font-size:.76rem}.banner{font-size:.84rem;margin:8px 0;padding:8px 12px}.toolbar button{margin:0}#balances{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px;margin:8px 0}.kpi{border-left-width:5px}.sync{font-size:.78rem;color:#d1fae5}#authBox{max-width:480px!important}.tablewrap{overflow-x:auto}.tablewrap table{min-width:520px}.shortcut{margin-left:auto}dialog{max-height:90vh;overflow:auto}@media print{header,nav,.no-print,#notice,.banner,#balances{display:none!important}body{background:#fff}main{max-width:none}.card{border:0}dialog{display:block;position:static;box-shadow:none;width:auto;max-width:none}}
+</style></head><body><main><header><div><b>🛢️ GP Lubricants POS · V8.6 SHARED BETA</b><div style="font-size:.8rem;color:#cad5df">Connected to Supabase · Separate testing version</div></div><div id="identity"></div></header>
+<div class="banner">TEST VERSION: Imported data is real. Authorized saves write to Supabase. Do not run trial sales on real balances. V7.5 is still the existing production website.</div>
+<div id="notice"></div>
+<section id="authBox" class="card" style="max-width:480px;margin:18px auto"><h2>🛢️ Lubricants POS — Sign in</h2><p class="muted">Select your shop and enter its PIN. Your session connects to the shared Supabase database.</p><div class="toolbar"><button class="active" data-role-choice="s1">Shop 1</button><button class="secondary" data-role-choice="s2">Shop 2</button><button class="secondary" data-role-choice="admin">Owner / Admin</button></div><p class="muted" id="roleHint">Shop 1 selected</p>
+<label>PIN</label><input id="rolePin" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter your shop / Admin PIN" maxlength="12"><button id="signin">🔓 Unlock</button><p class="muted">Your PIN is verified on the server. Five incorrect attempts temporarily lock that role.</p></section>
+<section id="pending" class="card hidden"><h2>Account awaiting approval</h2><p>Your Supabase login exists, but an administrator must activate your profile and assign a shop. Contact the owner; do not share passwords.</p><button id="refreshProfile">Check approval</button><button id="logoutPending" class="secondary">Sign out</button></section>
+<section id="workspace" class="hidden"><div id="balances"></div><nav id="tabs"></nav><div id="screen"></div></section>
+<dialog id="printDlg"><div id="printBody"></div><div class="no-print"><button onclick="window.print()">Print / Save PDF</button><button id="closeDlg" class="secondary">Close</button></div></dialog>
+</main>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm';
+const URL_ROOT='https://fjlkhqjsxtobsajtsegc.supabase.co';
+const PUB_KEY='sb_publishable_SdJ2iyccJdz7tWKQumZEhg_bW8k-eDL';
+const db=createClient(URL_ROOT,PUB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=v=>(Number(v||0)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' ETB';
+const cents=v=>Math.round(Number(v||0)*100);
+const fmtDate=()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const LOC={s1:'Shop 1',s2:'Shop 2',w1:'Warehouse 1',w2:'Warehouse 2',w3:'Warehouse 3'};
+const BANKS=['CBE-1','CBE-2','CBE-BA','BOA','Awash'];
+let chosenRole='s1';let profile=null,session=null,tab='sell',data={},cart=[],payments=[{method:'Cash',amount_cents:0,reference:'',userEdited:false}],loaded=[],saleKey=crypto.randomUUID(),busy=false,salePosting=false,bankView=null;
+function note(msg,bad=false){$('notice').style.display='block';$('notice').className=bad?'error':'';$('notice').textContent=msg}
+function elOptions(rows,valueKey,labelFn,empty=''){return empty+' '+rows.map(x=>'<option value="'+esc(x[valueKey])+'">'+esc(labelFn(x))+'</option>').join('')}
+function uiError(e){note((e&&e.message)||String(e),true)}
+function requireProfile(){if(!profile)throw new Error('Your account needs activation')}
+function roleAdmin(){return profile?.role==='admin'}
+function assigned(){return profile?.shop_id}
+function shopPick(){return roleAdmin()?'<select id="shop">'+elOptions(data.locations.filter(x=>x.kind==='shop'),'id',x=>x.name)+'</select>':'<input value="'+esc(LOC[assigned()]||'')+'" disabled>'}
+function selectedShop(){return roleAdmin()?($('shop')?.value||'s1'):assigned()}
+function productName(x){return x.name+' ('+x.packaging+')'}
+function printPanel(title,body){$('printBody').innerHTML='<h2>'+esc(title)+'</h2>'+body;$('printDlg').showModal()}
+async function rpc(name,args){requireProfile();if(busy)throw new Error('Another operation is being saved');busy=true;try{const {data,result,error}=await db.rpc(name,args);if(error)throw error;return result??data}finally{busy=false}}
+async function query(table,columns='*',apply){let q=db.from(table).select(columns);if(apply)q=apply(q);const {data,error}=await q;if(error)throw error;return data}
+let refreshBusy=false,lastRefresh=0;async function refresh(){requireProfile();const tables=['locations','products','inventory','customers','sales','sale_items','payments','accounts','account_transactions','tranche_dispatches'];const rows=await Promise.all(tables.map(t=>query(t)));data=Object.fromEntries(tables.map((t,i)=>[t,rows[i]]));lastRefresh=Date.now();render()}
+async function checkProfile(){
+ const {data:sd}=await db.auth.getSession();session=sd.session;
+ if(!session){profile=null;$('authBox').classList.remove('hidden');$('pending').classList.add('hidden');$('workspace').classList.add('hidden');$('identity').textContent='Signed out';return}
+ const {data:p,error}=await db.from('profiles').select('*').eq('user_id',session.user.id).maybeSingle();
+ if(error)throw error;profile=p&&p.active?p:null;
+ $('authBox').classList.add('hidden');$('identity').innerHTML=esc(p?.display_name||'Pending approval')+' <button class="secondary" id="logout">Sign out</button>';$('logout').onclick=signout;
+ $('pending').classList.toggle('hidden',!!profile);$('workspace').classList.toggle('hidden',!profile);
+ if(profile)await refresh();
+}
+async function signout(){await db.auth.signOut();profile=null;session=null;await checkProfile()}
+document.querySelectorAll('[data-role-choice]').forEach(b=>b.onclick=()=>{chosenRole=b.dataset.roleChoice;document.querySelectorAll('[data-role-choice]').forEach(x=>x.className=x===b?'active':'secondary');$('roleHint').textContent=chosenRole==='admin'?'Owner / Admin selected':chosenRole==='s1'?'Shop 1 selected':'Shop 2 selected';});
+$('signin').onclick=async()=>{const button=$('signin');button.disabled=true;try{
+ const pin=$('rolePin').value;
+ if(!/^\d{4,12}$/.test(pin))throw new Error('Enter the correct numeric PIN');
+ const response=await fetch(URL_ROOT+'/functions/v1/pos-pin-login',{method:'POST',headers:{'Content-Type':'application/json','apikey':PUB_KEY},body:JSON.stringify({role:chosenRole,pin})});
+ $('rolePin').value='';
+ const result=await response.json();
+ if(!response.ok)throw new Error(result.error||'PIN verification failed');
+ const verified=await db.auth.verifyOtp({token_hash:result.token_hash,type:'magiclink'});
+ if(verified.error)throw verified.error;
+ await checkProfile();
+ if(!profile)throw new Error('Your role was not activated. Contact the administrator');
+ if((chosenRole==='admin'&&profile.role!=='admin')||(chosenRole!=='admin'&&(profile.role!=='employee'||profile.shop_id!==chosenRole))){await signout();throw new Error('Your account is assigned to another role')}
+ note('Connected securely to the shared database as '+profile.display_name);
+ }catch(e){uiError(e)}finally{button.disabled=false}};
+$('rolePin').addEventListener('keydown',e=>{if(e.key==='Enter')$('signin').click()});
+$('refreshProfile').onclick=async()=>{try{await checkProfile();if(!profile)note('Still awaiting owner approval')}catch(e){uiError(e)}};
+$('logoutPending').onclick=signout;$('closeDlg').onclick=()=>$('printDlg').close();
+db.auth.onAuthStateChange(()=>{setTimeout(()=>checkProfile().catch(uiError),0)});
+function render(){
+ const tabs=[['sell','🧾 Sell'],['tranche','📦 Tranche'],['cash','💵 Cash'],['stock','🛢️ Stock'],['customers','🏢 Customers'],['reports','📊 Reports']];
+ if(roleAdmin())tabs.push(['dashboard','⚙️ Admin']);
+ $('tabs').innerHTML=tabs.map(([value,label])=>'<button data-tab="'+value+'" class="'+(tab===value?'active':'secondary')+'">'+label+'</button>').join('')+'<button id="reload" class="secondary">↻ Refresh</button>';
+ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
+ $('reload').onclick=()=>refresh().then(()=>note('Shared data refreshed')).catch(uiError);
+ let ac=data.accounts.filter(a=>roleAdmin()||a.shop_id===assigned());
+ $('balances').innerHTML=ac.map(a=>'<div class="kpi '+(a.kind==='bank'?'b':a.kind==='petty_cash'?'p':'c')+'"><small>'+esc(a.name)+'</small><b>'+money(a.balance_cents)+'</b></div>').join('');
+ ({dashboard:dashboard,sell:sell,customers:customers,stock:stock,tranche:tranche,cash:cash,reports:reports})[tab]();
+}
+let syncBusy=false,lastSync=0;
+async function syncRemote(){
+ if(!profile||syncBusy||busy||document.hidden)return;
+ syncBusy=true;
+ try{
+ const tables=['locations','products','inventory','customers','sales','sale_items','payments','accounts','account_transactions','tranche_dispatches'];
+ const rows=await Promise.all(tables.map(t=>query(t)));
+ data=Object.fromEntries(tables.map((t,i)=>[t,rows[i]]));lastSync=Date.now();
+ const ac=data.accounts.filter(a=>roleAdmin()||a.shop_id===assigned());
+ $('balances').innerHTML=ac.map(a=>'<div class="kpi '+(a.kind==='bank'?'b':a.kind==='petty_cash'?'p':'c')+'"><small>'+esc(a.name)+'</small><b>'+money(a.balance_cents)+'</b>'+(roleAdmin()?'<button class="secondary" data-balance-open="'+esc(a.id)+'">View statement</button>':'')+'</div>').join('');document.querySelectorAll('[data-balance-open]').forEach(b=>b.onclick=()=>chooseAccount(b.dataset.balanceOpen));
+ if(['dashboard','stock','reports'].includes(tab))render();
+ else if(tab==='sell'){
+  const chosen=$('cust')?.value,type=$('custType')?.value;if(type){const rows=data.customers.filter(c=>c.customer_type===type);$('cust').innerHTML=type==='walk'?'<option value="">Walk-in</option>':'<option value="">Select customer</option>'+elOptions(rows,'id',c=>c.name+' · owes '+money(c.balance_cents));if(rows.some(c=>c.id===chosen))$('cust').value=chosen}
+  updateStockHint();
+ }else if(tab==='customers'){if(!document.activeElement?.closest('.card input,.card select'))render()}
+ }catch(e){console.error('Live refresh unavailable',e)}finally{syncBusy=false}
+}
+setInterval(syncRemote,12000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncRemote()});
+function dashboard(){
+ if(!roleAdmin()){tab='sell';render();return}
+ $('screen').innerHTML='<div class="grid"><div class="card"><h2>⚙️ Admin overview</h2><p>Logged in as <b>'+esc(profile.display_name)+'</b></p><div class="stat"><small>Registered customers</small><h2>'+data.customers.length+'</h2></div><div class="stat"><small>Receipts in shared system</small><h2>'+data.sales.length+'</h2></div><div class="stat"><small>Products</small><h2>'+data.products.length+'</h2></div></div><div class="card"><h2>👥 Customer accounts</h2>'+data.customers.map(c=>'<p><b>'+esc(c.name)+'</b> · '+esc(c.customer_type)+' · owes '+money(c.balance_cents)+'</p>').join('')+'<button id="openCustomers">Manage customers</button></div></div><div class="card"><h2>🛡️ Shared system</h2><p>Supabase is the source of truth. A save on one device is available to other authorized users. Balances refresh automatically while this page is open.</p><button id="adminRefresh">Refresh all records</button><p class="muted">PIN role sessions and data changes are centrally verified. Do not share Admin PIN with shop employees.</p></div>';
+ $('openCustomers').onclick=()=>{tab='customers';render()};$('adminRefresh').onclick=()=>refresh().catch(uiError);
+}
+function makeCart(){let id=$('saleProduct').value,p=data.products.find(x=>x.id===id),q=Number($('saleQty').value),unit=$('saleUnit').value,price=cents($('salePrice').value);if(!p||!Number.isInteger(q)||q<=0||price<=0)throw new Error('Enter valid product, quantity and price');let pieces=unit==='ctn'?q*p.pieces_per_pack:q;cart.push({product_id:p.id,description:productName(p),quantity_pieces:pieces,units:q,unit_label:unit,unit_price_cents:price});drawCart()}
+function drawCart(){const t=$('cartRows');if(!t)return;t.innerHTML=cart.map((x,i)=>'<tr><td>'+esc(x.description)+'</td><td>'+x.units+' '+esc(x.unit_label)+'</td><td>'+money(x.unit_price_cents*x.units)+'</td><td><button class="secondary" data-remove="'+i+'">Remove</button></td></tr>').join('');t.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{cart.splice(Number(b.dataset.remove),1);drawCart()});drawTotal()}
+function netSale(){let b=cart.reduce((n,x)=>n+x.units*x.unit_price_cents,0),v=$('saleVat')?.checked?Math.round(b*.15):0,w=$('saleWh')?.checked?Math.round(b*.02):0;return{base:b,vat:v,withholding:w,net:b+v-w}}
+function drawTotal(){if(!$('saleTotal'))return;let t=netSale();$('saleTotal').innerHTML='Subtotal '+money(t.base)+' | VAT '+money(t.vat)+' | Withholding '+money(t.withholding)+'<br><b>Net payable '+money(t.net)+'</b>';if(payments.length===1&&!payments[0].userEdited){payments[0].amount_cents=t.net;let x=document.querySelector('[data-payment-amount="0"]');if(x)x.value=(t.net/100).toFixed(2)}updatePaymentBalance()}
+function updatePaymentBalance(){let x=$('payRemaining');if(!x)return;let t=netSale().net,paid=payments.reduce((n,p)=>n+p.amount_cents,0);x.textContent='Paid '+money(paid)+' · Remaining '+money(t-paid);x.className=t===paid&&t>0?'green':'red'}
+function sell(){
+ $('screen').innerHTML='<div class="grid"><div class="card"><h2>New sale</h2><div class="row"><div><label>Shop</label>'+shopPick()+'</div><div><label>Sale date</label><input id="saleDate" type="date" value="'+fmtDate()+'"></div><div><label>Customer type</label><select id="custType"><option value="walk">Walk-in</option><option value="big">Big customer</option><option value="credit">Credit customer</option></select></div><div><label>Customer</label><select id="cust"></select></div><div><label>Walk-in name</label><input id="walkName"></div><div><label>Pickup</label><select id="mode"><option value="NOW">Take now</option><option value="TR">Tranche / load later</option></select></div></div><hr><div class="row"><div><label>Product</label><select id="saleProduct">'+elOptions(data.products,'id',productName)+'</select></div><div><label>Packaging / unit</label><select id="saleUnit"><option value="ctn">Carton</option><option value="pcs">Piece / unit</option></select></div><div><label>Quantity</label><input id="saleQty" type="number" min="1" value="1"></div><div><label>Price per selected unit ETB</label><input id="salePrice" type="number" min=".01" step=".01"></div></div><button id="addCart">+ Add to sale</button> <small id="stockHint" class="muted"></small><table><tbody id="cartRows"></tbody></table><label><input id="saleVat" type="checkbox"> Apply VAT — locked 15%</label><label><input id="saleWh" type="checkbox"> Apply withholding — locked 2%</label><p id="saleTotal"></p><hr><h3>Payment methods (split allowed)</h3><div id="paymentRows"></div><button id="addPay" class="secondary">+ Split payment</button><p id="payRemaining"></p><button id="submitSale" style="width:100%;background:#177a3c">✅ Complete sale</button></div><div class="card"><h2>Recent sales</h2>'+salesTable(data.sales.slice(0,15))+'</div></div>';
+ $('custType').onchange=filterCust;$('cust').onchange=()=>{};$('mode').onchange=()=>{};filterCust();
+ $('saleProduct').onchange=autoPrice;$('saleUnit').onchange=autoPrice;autoPrice();
+ $('addCart').onclick=()=>{try{makeCart()}catch(e){uiError(e)}};$('saleVat').onchange=drawTotal;$('saleWh').onchange=drawTotal;drawCart();
+ $('addPay').onclick=()=>{payments[0].userEdited=true;payments.push({method:'Cash',amount_cents:0,reference:'',userEdited:true});paymentUI();updatePaymentBalance()};$('submitSale').onclick=submitSale;paymentUI();
+}
+function updateStockHint(){const hint=$('stockHint');if(!hint)return;const p=data.products.find(x=>x.id===$('saleProduct')?.value),shop=selectedShop();if(!p){hint.textContent='';return}const q=data.inventory.find(i=>i.product_id===p.id&&i.location_id===shop);hint.textContent='Available in '+(LOC[shop]||shop)+': '+(q?.quantity_pieces??'Not visible')+' pieces/units'}
+function autoPrice(){let p=data.products.find(x=>x.id===$('saleProduct').value);if(p)$('salePrice').value=(( $('saleUnit').value==='ctn'?p.carton_price_cents:p.piece_price_cents)/100).toFixed(2);updateStockHint()}
+function filterCust(){let type=$('custType').value,rows=data.customers.filter(c=>c.customer_type===type);$('cust').innerHTML=type==='walk'?'<option value="">Walk-in</option>':'<option value="">Select customer</option>'+elOptions(rows,'id',c=>c.name+' · owes '+money(c.balance_cents));$('cust').disabled=type==='walk';$('walkName').disabled=type!=='walk';$('mode').disabled=type==='walk';if(type==='walk')$('mode').value='NOW'}
+function paymentUI(){$('paymentRows').innerHTML=payments.map((p,i)=>'<div class="row"><div><label>Method</label><select data-payment-method="'+i+'">'+['Cash'].concat(BANKS,'Credit').map(m=>'<option '+(p.method===m?'selected':'')+'>'+m+'</option>').join('')+'</select></div><div><label>Amount ETB</label><input type="number" step=".01" min="0" data-payment-amount="'+i+'" value="'+(p.amount_cents/100).toFixed(2)+'"></div><div><label>Reference</label><input data-payment-ref="'+i+'" value="'+esc(p.reference)+'"></div><div><label>Remove</label><button class="secondary" data-payment-remove="'+i+'">×</button></div></div>').join('');
+ document.querySelectorAll('[data-payment-method]').forEach(x=>x.onchange=()=>{payments[+x.dataset.paymentMethod].method=x.value;updatePaymentBalance()});
+ document.querySelectorAll('[data-payment-amount]').forEach(x=>x.oninput=()=>{let p=payments[+x.dataset.paymentAmount];p.amount_cents=cents(x.value);p.userEdited=true;updatePaymentBalance()});
+ document.querySelectorAll('[data-payment-ref]').forEach(x=>x.oninput=()=>payments[+x.dataset.paymentRef].reference=x.value);
+ document.querySelectorAll('[data-payment-remove]').forEach(x=>x.onclick=()=>{if(payments.length===1)return;payments.splice(+x.dataset.paymentRemove,1);paymentUI();drawTotal()});updatePaymentBalance();
+}
+async function submitSale(){
+ if(salePosting)return;const button=$('submitSale');let wasSaved=false;
+ try{
+  if(!cart.length)throw new Error('Add at least one product.');
+  const t=netSale(),customer=$('cust').value,type=$('custType').value,mode=$('mode').value,shop=selectedShop(),paid=payments.reduce((n,x)=>n+x.amount_cents,0);
+  if(type!=='walk'&&!customer)throw new Error('Select a registered customer.');
+  if(t.net<=0||paid!==t.net)throw new Error('Payments must equal '+money(t.net)+'. Currently paid '+money(paid)+'.');
+  if(payments.some(p=>p.amount_cents<=0))throw new Error('Payment amounts must be positive.');
+  if(!customer&&payments.some(p=>p.method==='Credit'))throw new Error('Choose a registered customer for credit.');
+  if(mode==='NOW'){const need={};for(const line of cart)need[line.product_id]=(need[line.product_id]||0)+line.quantity_pieces;for(const [pid,qty] of Object.entries(need)){const have=data.inventory.find(i=>i.product_id===pid&&i.location_id===shop)?.quantity_pieces||0;if(qty>have)throw new Error('Insufficient stock for '+(data.products.find(p=>p.id===pid)?.name||pid)+'. Available '+have+' pieces.');}}
+  if(!confirm('Complete sale '+money(t.net)+' and update the shared database?'))return;
+  salePosting=true;button.disabled=true;
+  const payload={p_request:saleKey,p_shop:shop,p_customer:customer||null,p_walk_name:$('walkName').value,p_mode:mode,p_items:cart.map(i=>({...i})),p_payments:payments.map(p=>({method:p.method,amount_cents:p.amount_cents,reference:p.reference||''})),p_vat:$('saleVat').checked,p_withholding:$('saleWh').checked,p_sale_date:$('saleDate').value};
+  const id=await rpc('pos_complete_sale',payload);wasSaved=true;
+  const receipt={id,shop_id:shop,customer_name:data.customers.find(c=>c.id===customer)?.name||$('walkName').value||'Walk-in',sale_date:payload.p_sale_date,net_cents:t.net,subtotal_cents:t.base,vat_cents:t.vat,withholding_cents:t.withholding,pickup_mode:mode};
+  const items=cart.map(i=>({...i})),pays=payments.map(p=>({...p}));
+  saleKey=crypto.randomUUID();cart=[];payments=[{method:'Cash',amount_cents:0,reference:'',userEdited:false}];
+  note('✅ Sale '+id+' saved centrally. Shared stock and account balances were updated.');
+  try{await refresh()}catch(e){console.error('Refresh failed after successful sale',e);note('✅ Sale '+id+' saved centrally. Refresh the page to load its latest balance.')}
+  showReceipt(receipt,items,pays);
+ }catch(e){uiError(e)}finally{salePosting=false;if($('submitSale'))$('submitSale').disabled=false}
+}
+function showReceipt(r,items,pays){
+ printPanel('Receipt '+r.id,'<p>'+esc(r.sale_date)+' · '+esc(LOC[r.shop_id]||r.shop_id)+' · '+esc(r.customer_name)+' · '+esc(r.pickup_mode==='TR'?'Tranche':'Collected')+'</p><table><tr><th>Item</th><th>Quantity</th><th>Unit price</th><th>Total</th></tr>'+items.map(i=>'<tr><td>'+esc(i.description)+'</td><td>'+i.units+' '+esc(i.unit_label)+'</td><td>'+money(i.unit_price_cents)+'</td><td>'+money(i.units*i.unit_price_cents)+'</td></tr>').join('')+'</table><p>Subtotal '+money(r.subtotal_cents)+'<br>VAT '+money(r.vat_cents)+'<br>Withholding '+money(r.withholding_cents)+'<br><b>NET '+money(r.net_cents)+'</b></p><p>Paid: '+pays.map(p=>esc(p.method)+' '+money(p.amount_cents)).join('; ')+'</p>');
+}
+function viewSale(id){
+ let r=data.sales.find(x=>x.id===id);if(!r)return note('Receipt is not available',true);
+ let items=data.sale_items.filter(i=>i.sale_id===id),pays=data.payments.filter(p=>p.sale_id===id);
+ showReceipt(r,items,pays);
+}
+function salesTable(rows){
+ return '<table><tr><th>Date</th><th>Receipt</th><th>Shop</th><th>Customer</th><th>Total</th><th></th></tr>'+rows.map(r=>'<tr><td>'+esc(r.sale_date)+'</td><td>'+esc(r.id)+(r.voided?' (VOID)':'')+'</td><td>'+esc(LOC[r.shop_id])+'</td><td>'+esc(r.customer_name)+'</td><td>'+money(r.net_cents)+'</td><td><button class="secondary" data-receipt="'+esc(r.id)+'">View</button>'+(roleAdmin()&&!r.voided?'<button class="secondary" data-void="'+esc(r.id)+'">Void</button>':'')+'</td></tr>').join('')+'</table>'
+}
+document.addEventListener('click',e=>{
+ let a=e.target.closest('[data-receipt]'),b=e.target.closest('[data-void]');
+ if(a)viewSale(a.dataset.receipt);
+ if(b)perform('pos_void_sale',{p_sale:b.dataset.void},'Receipt voided');
+});
+function customerStatement(id){
+ const c=data.customers.find(x=>x.id===id);if(!c)return;
+ const sales=data.sales.filter(x=>x.customer_id===id&&!x.voided),pays=data.payments.filter(x=>x.customer_id===id&&!x.sale_id);
+ printPanel('Customer account statement — '+c.name,'<p>Type '+esc(c.customer_type)+' · Limit '+money(c.credit_limit_cents)+' · Outstanding <b>'+money(c.balance_cents)+'</b></p><h3>Sales / credit</h3><table><tr><th>Date</th><th>Receipt</th><th>Net</th><th>Credit</th></tr>'+sales.map(x=>'<tr><td>'+esc(x.sale_date)+'</td><td>'+esc(x.id)+'</td><td>'+money(x.net_cents)+'</td><td>'+money(data.payments.filter(p=>p.sale_id===x.id&&p.method==='Credit').reduce((t,p)=>t+Number(p.amount_cents),0))+'</td></tr>').join('')+'</table><h3>Payments</h3><table><tr><th>Date</th><th>Account</th><th>Amount</th></tr>'+pays.map(p=>'<tr><td>'+esc(p.payment_date)+'</td><td>'+esc(data.accounts.find(a=>a.id===p.account_id)?.name||p.account_id)+'</td><td>'+money(p.amount_cents)+'</td></tr>').join('')+'</table>');
+}
+function customers(){
+ $('screen').innerHTML='<div class="card"><h2>🏢 Customers on account</h2><table><tr><th>Name</th><th>Type</th><th>Credit limit</th><th>Outstanding</th><th></th></tr>'+data.customers.map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+esc(c.customer_type)+'</td><td>'+money(c.credit_limit_cents)+'</td><td>'+money(c.balance_cents)+'</td><td>'+(roleAdmin()?'<button class="secondary" data-editcust="'+esc(c.id)+'">Edit</button>':'')+'<button class="secondary" data-cust-statement="'+esc(c.id)+'">Statement</button></td></tr>').join('')+'</table></div>'+
+ (roleAdmin()?'<div class="grid"><div class="card"><h3>Add / update customer</h3><input id="customerId" type="hidden"><label>Name</label><input id="customerName"><label>Type</label><select id="customerType"><option value="credit">Credit customer</option><option value="big">Big customer</option></select><label>Credit limit (ETB)</label><input id="customerLimit" type="number" step=".01" min="0"><button id="customerSave">Save customer</button></div><div class="card"><h3>Receive customer repayment</h3><label>Customer</label><select id="repayCustomer">'+elOptions(data.customers,'id',c=>c.name+' · '+money(c.balance_cents))+'</select><label>Received into</label><select id="repayAccount">'+elOptions(data.accounts,'id',x=>x.name)+'</select><label>Amount ETB</label><input id="repayAmount" type="number" min=".01" step=".01"><label>Reference</label><input id="repayRef"><button id="repaySave">Record repayment</button></div></div>':'');
+ document.querySelectorAll('[data-cust-statement]').forEach(b=>b.onclick=()=>customerStatement(b.dataset.custStatement));
+ if(roleAdmin()){
+ document.querySelectorAll('[data-editcust]').forEach(b=>b.onclick=()=>{let c=data.customers.find(c=>c.id===b.dataset.editcust);$('customerId').value=c.id;$('customerName').value=c.name;$('customerType').value=c.customer_type;$('customerLimit').value=c.credit_limit_cents/100});
+ $('customerSave').onclick=()=>perform('pos_customer_save',{p_id:$('customerId').value||null,p_name:$('customerName').value,p_type:$('customerType').value,p_limit:cents($('customerLimit').value)},'Customer saved');
+ $('repaySave').onclick=()=>perform('pos_customer_payment',{p_customer:$('repayCustomer').value,p_account:$('repayAccount').value,p_amount:cents($('repayAmount').value),p_reference:$('repayRef').value},'Repayment recorded');
+ }}
+function stock(){
+ const items=data.inventory.filter(i=>roleAdmin()||i.location_id===assigned());
+ $('screen').innerHTML='<div class="card"><h2>🛢️ Stock statement — without prices</h2><button id="printStock">🖨️ Print / Save PDF</button><table id="stockTable"><tr><th>Product</th><th>Location</th><th>Pieces / units</th><th>Carton equivalent</th></tr>'+items.map(i=>{let p=data.products.find(p=>p.id===i.product_id);return '<tr><td>'+esc(p?productName(p):i.product_id)+'</td><td>'+esc(LOC[i.location_id])+'</td><td>'+i.quantity_pieces+'</td><td>'+Number(i.quantity_pieces/(p?.pieces_per_pack||1)).toFixed(2)+'</td></tr>'}).join('')+'</table></div>'+
+ (roleAdmin()?'<div class="card"><h3>➕ Receive / correct stock</h3><div class="row"><div><label>Product</label><select id="stockProduct">'+elOptions(data.products,'id',productName)+'</select></div><div><label>Location</label><select id="stockLocation">'+elOptions(data.locations,'id',x=>x.name)+'</select></div><div><label>Change in pieces / units (+ or −)</label><input id="stockDelta" type="number" step="1"></div><div><label>Reason</label><input id="stockReason"></div></div><button id="stockAdjust">Record adjustment</button></div>':'');
+ $('printStock').onclick=()=>printPanel('Stock statement — current snapshot',$('stockTable').outerHTML);
+ if(roleAdmin())$('stockAdjust').onclick=()=>perform('pos_stock_adjust',{p_product:$('stockProduct').value,p_location:$('stockLocation').value,p_delta:Number($('stockDelta').value),p_reason:$('stockReason').value},'Stock adjusted');
+ if(roleAdmin()){
+ $('screen').insertAdjacentHTML('beforeend','<div class="grid"><div class="card"><h3>🔁 Transfer stock</h3><label>Product</label><select id="moveProduct">'+elOptions(data.products,'id',productName)+'</select><div class="row"><div><label>From</label><select id="moveFrom">'+elOptions(data.locations,'id',x=>x.name)+'</select></div><div><label>To</label><select id="moveTo">'+elOptions(data.locations,'id',x=>x.name)+'</select></div></div><label>Pieces / units</label><input id="moveQty" type="number" step="1" min="1"><label>Reason</label><input id="moveReason" placeholder="Stock transfer"><button id="moveStock">Transfer stock</button></div><div class="card"><h3>🏷️ Add product / change price</h3><label>Existing product to edit (optional)</label><select id="editProduct"><option value="">New product</option>'+elOptions(data.products,'id',productName)+'</select><div class="row"><div><label>Category</label><select id="newCategory"><option>Engine Oil</option><option>Gear Oil</option><option>ATF</option></select></div><div><label>Grade / name</label><input id="newName"></div><div><label>Packaging</label><select id="newPack"><option value="4x4L ctn">4x4L ctn</option><option value="12x1L ctn">12x1L ctn</option><option value="4x5L ctn">4x5L ctn</option><option value="25L pail">25L pail</option><option value="208L drum">208L drum</option></select></div><div><label>Pieces per carton</label><input id="newPer" type="number" min="1" value="4"></div><div><label>Carton / unit price ETB</label><input id="newCarton" type="number" min=".01" step=".01"></div><div><label>Piece price ETB</label><input id="newPiece" type="number" min=".01" step=".01"></div></div><button id="saveProduct">Save product</button></div></div>');
+ $('moveStock').onclick=()=>perform('pos_stock_transfer',{p_product:$('moveProduct').value,p_from:$('moveFrom').value,p_to:$('moveTo').value,p_qty:Number($('moveQty').value),p_reason:$('moveReason').value},'Stock transferred');
+ $('newPack').onchange=()=>{$('newPer').value=({'4x4L ctn':4,'12x1L ctn':12,'4x5L ctn':4,'25L pail':1,'208L drum':1})[$('newPack').value]||1};
+ $('editProduct').onchange=()=>{let p=data.products.find(x=>x.id===$('editProduct').value);if(!p)return;$('newCategory').value=p.category;$('newName').value=p.name;$('newPack').value=p.packaging;$('newPer').value=p.pieces_per_pack;$('newCarton').value=(p.carton_price_cents/100).toFixed(2);$('newPiece').value=(p.piece_price_cents/100).toFixed(2)};
+ $('saveProduct').onclick=()=>perform('pos_product_save',{p_id:$('editProduct').value||null,p_category:$('newCategory').value,p_name:$('newName').value.trim(),p_pack:$('newPack').value,p_per:Number($('newPer').value),p_carton:cents($('newCarton').value),p_piece:cents($('newPiece').value)},'Product saved');
+ }
+
+}
+function tranche(){
+ let orders=data.sales.filter(s=>s.pickup_mode==='TR'&&!s.voided);
+ $('screen').innerHTML='<div class="card"><h2>📦 Tranche orders (load goods in several visits)</h2><label>Receipt</label><select id="dispatchSale">'+elOptions(orders,'id',r=>r.id+' — '+r.customer_name)+'</select><label>Dispatch from</label><select id="dispatchLocation">'+elOptions(data.locations,'id',x=>x.name)+'</select><label>Employee name (required)</label><input id="employeeName" value="'+esc(profile.display_name)+'"><label>Waybill / driver</label><input id="waybill"><div id="dispatchItems"></div><button id="dispatchSave">Complete dispatch</button></div><div class="card"><h2>Dispatch history</h2><table><tr><th>Sale</th><th>Employee</th><th>From</th><th>Time</th></tr>'+data.tranche_dispatches.map(d=>'<tr><td>'+esc(d.sale_id)+'</td><td>'+esc(d.employee_name)+'</td><td>'+esc(LOC[d.from_location])+'</td><td>'+esc(d.dispatched_at)+'</td></tr>').join('')+'</table></div>';
+ $('dispatchSale').onchange=dispatchItems;dispatchItems();$('dispatchSave').onclick=async()=>{let args=[...document.querySelectorAll('[data-dispatch]')].map(x=>({sale_item_id:x.dataset.dispatch,quantity_pieces:Number(x.value)})).filter(x=>x.quantity_pieces>0);await perform('pos_dispatch',{p_sale:$('dispatchSale').value,p_location:$('dispatchLocation').value,p_employee:$('employeeName').value,p_items:args,p_waybill:$('waybill').value},'Dispatch completed')};
+}
+function dispatchItems(){let id=$('dispatchSale')?.value,items=data.sale_items.filter(i=>i.sale_id===id&&i.loaded_pieces<i.quantity_pieces);$('dispatchItems').innerHTML='<table><tr><th>Item</th><th>Still to load</th><th>Pieces / units to dispatch</th></tr>'+items.map(i=>'<tr><td>'+esc(i.description)+'</td><td>'+(i.quantity_pieces-i.loaded_pieces)+'</td><td><input data-dispatch="'+esc(i.id)+'" type="number" min="0" step="1" value="0"></td></tr>').join('')+'</table>'}
+function chooseAccount(id){bankView=id;tab='cash';render();if($('accountSelected')){$('accountSelected').value=id;accountRows();$('accountRows')?.scrollIntoView({behavior:'smooth',block:'start'})}}
+function cash(){
+ const ac=data.accounts.filter(a=>roleAdmin()||a.shop_id===assigned());
+ $('screen').innerHTML='<div class="card"><h2>💵 Cash and bank balances</h2><div class="grid">'+ac.map(a=>'<div class="stat"><small>'+esc(a.name)+'</small><h2>'+money(a.balance_cents)+'</h2>'+(roleAdmin()?'<button class="secondary" data-bank-open="'+esc(a.id)+'">Transactions / Print</button>':'')+'</div>').join('')+'</div></div><div class="card"><h3>Account statement</h3><label>Account</label><select id="accountSelected">'+elOptions(ac,'id',a=>a.name)+'</select><div id="accountRows"></div><button id="printStatement">Print / Save PDF</button></div>'+
+ '<div class="grid"><div class="card"><h3>Petty expense</h3><label>Shop</label>'+(roleAdmin()?'<select id="expenseShop">'+elOptions(data.locations.filter(l=>l.kind==='shop'),'id',x=>x.name)+'</select>':'<input id="expenseShop" value="'+esc(assigned())+'" disabled>')+'<label>Amount ETB</label><input id="expenseAmount" type="number" step=".01"><label>Reason</label><input id="expenseReason"><button id="expenseSave">Record petty expense</button></div><div class="card"><h3>Transfer / bank deposit</h3><label>From</label><select id="transferFrom">'+elOptions(ac,'id',x=>x.name)+'</select><label>To</label><select id="transferTo">'+elOptions(ac,'id',x=>x.name)+(roleAdmin()?'':BANKS.map(b=>'<option value="'+esc(b)+'">'+esc(b)+' (Bank deposit)</option>').join(''))+'</select><label>Amount ETB</label><input id="transferAmount" type="number" step=".01"><label>Note</label><input id="transferNote"><button id="transferSave">Transfer</button></div></div>'+
+ (roleAdmin()?'<div class="card"><h3>Admin bank expense / payment</h3><div class="row"><div><label>Bank</label><select id="bankAccount">'+elOptions(ac.filter(x=>x.kind==='bank'),'id',x=>x.name)+'</select></div><div><label>Type</label><select id="bankKind"><option>Expense</option><option>Payment</option></select></div><div><label>Date</label><input id="bankDate" type="date" value="'+fmtDate()+'"></div><div><label>Amount ETB</label><input id="bankAmount" type="number" step=".01"></div><div><label>Reason / payee</label><input id="bankReason"></div><div><label>Reference</label><input id="bankReference"></div></div><button id="bankSave">Record bank outflow</button></div>':'');
+ $('accountSelected').onchange=()=>{bankView=$('accountSelected').value;accountRows()};if(bankView&&ac.some(a=>a.id===bankView))$('accountSelected').value=bankView;accountRows();$('printStatement').onclick=()=>printPanel('Account statement — '+$('accountSelected').selectedOptions[0].text,$('accountRows').innerHTML);document.querySelectorAll('[data-bank-open]').forEach(b=>b.onclick=()=>chooseAccount(b.dataset.bankOpen));
+ $('expenseSave').onclick=()=>perform('pos_petty_expense',{p_shop:$('expenseShop').value,p_amount:cents($('expenseAmount').value),p_reason:$('expenseReason').value},'Petty expense recorded');
+ $('transferSave').onclick=()=>perform('pos_transfer',{p_from:$('transferFrom').value,p_to:$('transferTo').value,p_amount:cents($('transferAmount').value),p_note:$('transferNote').value},'Transfer completed');
+ if(!roleAdmin()){$('transferFrom').value=assigned()+'Sales';$('transferFrom').disabled=true;}
+ if(roleAdmin())$('bankSave').onclick=()=>perform('pos_account_out',{p_account:$('bankAccount').value,p_kind:$('bankKind').value,p_date:$('bankDate').value,p_amount:cents($('bankAmount').value),p_reason:$('bankReason').value,p_reference:$('bankReference').value},'Bank outflow recorded');
+}
+function accountRows(){
+ const id=$('accountSelected').value,rows=data.account_transactions.filter(x=>x.account_id===id).sort((a,b)=>(a.transaction_date+'|'+a.created_at).localeCompare(b.transaction_date+'|'+b.created_at));let bal=0;
+ $('accountRows').innerHTML='<p><b>'+esc(data.accounts.find(a=>a.id===id)?.name||id)+'</b> — '+rows.length+' entries</p><table><tr><th>Date / time</th><th>Details</th><th>Reference</th><th>Debit</th><th>Credit</th><th>Running</th></tr>'+rows.map(r=>{bal+=Number(r.delta_cents);return '<tr><td>'+esc(r.transaction_date)+'<br><small>'+esc(new Date(r.created_at).toLocaleTimeString())+'</small></td><td>'+esc(r.description)+'</td><td>'+esc(r.reference||'')+'</td><td>'+(r.delta_cents<0?money(-r.delta_cents):'')+'</td><td>'+(r.delta_cents>0?money(r.delta_cents):'')+'</td><td>'+money(bal)+'</td></tr>'}).join('')+'</table>'
+}
+function reports(){
+ let rows=data.sales.filter(s=>!s.voided);
+ $('screen').innerHTML='<div class="card"><h2>📊 Daily sales report</h2><label>Date</label><input type="date" id="reportDate" value="'+fmtDate()+'"><button id="reportPrint">🖨️ Print / Save PDF</button><div id="reportResult"></div></div><div class="card"><h2>Current stock without prices</h2><label><input type="checkbox" id="groupPack"> Group by packaging size</label><div id="reportStock"></div><button id="reportStockPrint">🖨️ Print stock</button></div><div class="card"><h2>🧾 Petty expense details</h2><div id="pettyList"></div><button id="pettyPrint">Print petty expenses</button></div>';
+ $('reportDate').onchange=()=>{showReport();showPetty()};$('groupPack').onchange=showReportStock;showReport();showReportStock();showPetty();
+ $('reportPrint').onclick=()=>printPanel('Daily sales — '+$('reportDate').value,$('reportResult').innerHTML);
+ $('reportStockPrint').onclick=()=>printPanel('Current stock snapshot',$('reportStock').innerHTML);
+ $('pettyPrint').onclick=()=>printPanel('Petty expenses — '+$('reportDate').value,$('pettyList').innerHTML);
+}
+function showReport(){let rows=data.sales.filter(s=>s.sale_date===$('reportDate').value&&!s.voided),gross=rows.reduce((n,s)=>n+s.subtotal_cents+s.vat_cents,0);$('reportResult').innerHTML='<p><b>'+rows.length+' receipts · Invoice total '+money(gross)+' · Net '+money(rows.reduce((n,s)=>n+s.net_cents,0))+'</b></p>'+salesTable(rows)+'<h3>Item details</h3><table><tr><th>Sale</th><th>Product</th><th>Quantity</th><th>Subtotal</th></tr>'+rows.flatMap(s=>data.sale_items.filter(i=>i.sale_id===s.id).map(i=>'<tr><td>'+esc(s.id)+'</td><td>'+esc(i.description)+'</td><td>'+i.units+' '+esc(i.unit_label)+'</td><td>'+money(i.units*i.unit_price_cents)+'</td></tr>')).join('')+'</table>'}
+function showPetty(){
+ const d=$('reportDate').value,rows=data.account_transactions.filter(e=>e.transaction_date===d&&e.delta_cents<0&&e.description.startsWith('Expense: ')&&(roleAdmin()||e.account_id===assigned()+'Petty'));
+ $('pettyList').innerHTML='<table><tr><th>Shop</th><th>Reason</th><th>Time</th><th>Amount</th></tr>'+rows.map(e=>'<tr><td>'+esc(data.accounts.find(a=>a.id===e.account_id)?.name||e.account_id)+'</td><td>'+esc(e.description)+'</td><td>'+esc(new Date(e.created_at).toLocaleTimeString())+'</td><td>'+money(-e.delta_cents)+'</td></tr>').join('')+'</table><p><b>Total '+money(rows.reduce((n,e)=>n-Number(e.delta_cents),0))+'</b></p>'
+}
+function showReportStock(){let arr=data.inventory.filter(i=>roleAdmin()||i.location_id===assigned()),groups={};for(let i of arr){let p=data.products.find(p=>p.id===i.product_id);let key=$('groupPack').checked?(p?.packaging||'Unknown'):(p?productName(p):i.product_id);groups[key]=(groups[key]||0)+Number(i.quantity_pieces)}$('reportStock').innerHTML='<table><tr><th>'+( $('groupPack').checked?'Packaging':'Product')+'</th><th>Pieces / units</th></tr>'+Object.entries(groups).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+v+'</td></tr>').join('')+'</table>'}
+async function perform(name,args,msg){
+ try{
+  if(busy)throw new Error('Another action is being processed.');
+  if(!confirm('Save this change to the shared Supabase database?'))return;
+  const result=await rpc(name,args);
+  note('✅ '+msg+(typeof result==='string'?' · '+result:'')+' — shared data saved.');
+  try{await refresh()}catch(e){note('✅ '+msg+' saved. Refresh the page to see updated data.')}
+ }catch(e){uiError(e)}
+}
+checkProfile().catch(uiError);
+</script></body></html>
