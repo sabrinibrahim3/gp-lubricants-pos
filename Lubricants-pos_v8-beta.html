@@ -403,7 +403,7 @@ function tranche(){
   }
   if(!args.length)return note('Enter at least one item to dispatch.',true);
   const button=$('dispatchSave');button.disabled=true;button.textContent='Uploading proof and saving…';
-  let proofPath='';
+  let proofPath='',dispatchSaved=false;
   try{
    const {data:auth}=await db.auth.getUser();if(!auth?.user?.id)throw new Error('Please sign in again.');
    const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
@@ -411,10 +411,11 @@ function tranche(){
    const {error:upError}=await db.storage.from('gp-dispatch-proof').upload(proofPath,file,{contentType:file.type,upsert:false});
    if(upError)throw upError;
    const response=await rpc('pos_dispatch_verified',{p_sale:$('dispatchSale').value,p_location:$('dispatchLocation').value,p_employee:employee,p_items:args,p_waybill:waybill,p_driver:driver,p_plate:plate,p_proof_path:proofPath});
+   dispatchSaved=true;
    note('✅ Dispatch '+response+' saved with photo proof, driver, plate and employee.');
-   await refresh();
+   try{await refresh()}catch(e){console.warn('Dispatch saved but screen refresh failed',e);note('✅ Dispatch '+response+' saved. The screen could not refresh; reload it to view the confirmed entry.')}
   }catch(e){
-   if(proofPath){try{await db.storage.from('gp-dispatch-proof').remove([proofPath])}catch(err){console.warn('Could not remove orphan upload',err)}}
+   if(!dispatchSaved&&proofPath){try{await db.storage.from('gp-dispatch-proof').remove([proofPath])}catch(err){console.warn('Could not remove orphan upload',err)}}
    uiError(e)
   }finally{if($('dispatchSave')){$('dispatchSave').disabled=false;$('dispatchSave').textContent='✅ Save verified dispatch'}}
  };
