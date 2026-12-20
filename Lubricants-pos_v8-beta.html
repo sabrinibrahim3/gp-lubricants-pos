@@ -283,7 +283,12 @@ function salesTable(rows){
 document.addEventListener('click',e=>{
  let a=e.target.closest('[data-receipt]'),b=e.target.closest('[data-void]');
  if(a)viewSale(a.dataset.receipt);
- if(b)perform('pos_void_sale',{p_sale:b.dataset.void},'Receipt voided');
+ if(b){
+  const reason=prompt('Reason for voiding receipt '+b.dataset.void+' (required, minimum five characters):');
+  if(reason===null)return;
+  if(reason.trim().length<5){note('Enter a proper reason before voiding.',true);return}
+  perform('pos_void_sale_reason',{p_sale:b.dataset.void,p_reason:reason.trim()},'Receipt voided with documented reason');
+ }
 });
 function customerStatement(id){
  const c=data.customers.find(x=>x.id===id);if(!c)return;
@@ -537,7 +542,7 @@ function showReportStock(){let arr=data.inventory.filter(i=>roleAdmin()||i.locat
 async function perform(name,args,msg){
  try{
   if(busy)throw new Error('Another action is being processed.');
-  if(['pos_void_sale','pos_account_out','pos_account_adjust','pos_transfer'].includes(name)&&!confirm('Confirm '+msg+'? This updates real account or stock records.'))return;
+  if(['pos_void_sale_reason','pos_account_out','pos_account_adjust','pos_transfer'].includes(name)&&!confirm('Confirm '+msg+'? This updates real account or stock records.'))return;
   const result=await rpc(name,args);
   note('✅ '+msg+(typeof result==='string'?' · '+result:'')+' — shared data saved.');
   try{await refresh()}catch(e){note('✅ '+msg+' saved. Refresh the page to see updated data.')}
