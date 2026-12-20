@@ -158,7 +158,7 @@ async function syncRemote(){
  data=Object.fromEntries(tables.map((t,i)=>[t,rows[i]]));lastSync=Date.now();
  const ac=data.accounts.filter(a=>roleAdmin()||a.shop_id===assigned());
  $('balances').innerHTML=ac.map(a=>'<div class="kpi '+(a.kind==='bank'?'b':a.kind==='petty_cash'?'p':'c')+'"><small>'+esc(a.name)+'</small><b>'+money(a.balance_cents)+'</b>'+(roleAdmin()?'<button class="secondary" data-balance-open="'+esc(a.id)+'">View statement</button>':'')+'</div>').join('');document.querySelectorAll('[data-balance-open]').forEach(b=>b.onclick=()=>chooseAccount(b.dataset.balanceOpen));
- if(tab==='reports'){showReport();showPetty();showReportStock()}
+ if(tab==='reports'){showReport();showPetty();showReportStock();showReconciliation()}
  else if(['dashboard','stock'].includes(tab)&&!document.activeElement?.matches('#screen input, #screen select'))renderPreservingForms();
  else if(tab==='sell'){
   const chosen=$('cust')?.value,type=$('custType')?.value;if(type){const rows=data.customers.filter(c=>c.customer_type===type);$('cust').innerHTML=type==='walk'?'<option value="">Walk-in</option>':'<option value="">Select customer</option>'+elOptions(rows,'id',c=>c.name+' · owes '+money(c.balance_cents));if(rows.some(c=>c.id===chosen))$('cust').value=chosen}
@@ -371,11 +371,12 @@ function accountRows(){
 }
 function reports(){
  let rows=data.sales.filter(s=>!s.voided);
- $('screen').innerHTML='<div class="card"><h2>📊 Daily sales report</h2><div class="row"><div><label>Date</label><input type="date" id="reportDate" value="'+fmtDate()+'"></div>'+(roleAdmin()?'<div><label>Shop</label><select id="reportShop"><option value="">Both shops</option><option value="s1">Shop 1</option><option value="s2">Shop 2</option></select></div>':'')+'</div><button id="reportPrint">🖨️ Print / Save PDF</button><div id="reportResult"></div></div><div class="card"><h2>Current stock without prices</h2><label><input type="checkbox" id="groupPack"> Group by packaging size</label><div id="reportStock"></div><button id="reportStockPrint">🖨️ Print stock</button></div><div class="card"><h2>🧾 Petty expense details</h2><div id="pettyList"></div><button id="pettyPrint">Print petty expenses</button></div>';
- $('reportDate').onchange=()=>{showReport();showPetty()};if($('reportShop'))$('reportShop').onchange=()=>{showReport();showPetty()};$('groupPack').onchange=showReportStock;showReport();showReportStock();showPetty();
+ $('screen').innerHTML='<div class="card"><h2>📊 Daily sales report</h2><div class="row"><div><label>Date</label><input type="date" id="reportDate" value="'+fmtDate()+'"></div>'+(roleAdmin()?'<div><label>Shop</label><select id="reportShop"><option value="">Both shops</option><option value="s1">Shop 1</option><option value="s2">Shop 2</option></select></div>':'')+'</div><button id="reportPrint">🖨️ Print / Save PDF</button><div id="reportResult"></div></div><div class="card"><h2>Current stock without prices</h2><label><input type="checkbox" id="groupPack"> Group by packaging size</label><div id="reportStock"></div><button id="reportStockPrint">🖨️ Print stock</button></div><div class="card"><h2>🧾 Petty expense details</h2><div id="pettyList"></div><button id="pettyPrint">Print petty expenses</button></div><div class="card"><h2>🔎 Sales vs. money received</h2><p class="muted">Reconcile sales by sale date and receipts by payment date. Bank transfers are tracked separately and are not new sales.</p><div id="dailyReconciliation"></div><button id="reconcilePrint">Print reconciliation</button></div>';
+ $('reportDate').onchange=()=>{showReport();showPetty();showReconciliation()};if($('reportShop'))$('reportShop').onchange=()=>{showReport();showPetty();showReconciliation()};$('groupPack').onchange=showReportStock;showReport();showReportStock();showPetty();showReconciliation();
  $('reportPrint').onclick=()=>printPanel('Daily sales — '+$('reportDate').value,$('reportResult').innerHTML);
  $('reportStockPrint').onclick=()=>printPanel('Current stock snapshot',$('reportStock').innerHTML);
  $('pettyPrint').onclick=()=>printPanel('Petty expenses — '+$('reportDate').value,$('pettyList').innerHTML);
+ $('reconcilePrint').onclick=()=>printPanel('Sales and receipts — '+$('reportDate').value,$('dailyReconciliation').innerHTML);
 }
 function showReport(){
  const day=$('reportDate').value,shop=$('reportShop')?.value||'';
@@ -392,6 +393,37 @@ function showReport(){
  const boxes=[['Invoice sales ('+rows.length+')',invoices],['VAT',amount('vat_cents')],['Withholding',amount('withholding_cents')],['Net payable',net],['Petty closing',closing],['Petty expenses',spent]];
  for(const [method,total] of Object.entries(by))boxes.push([method,total]);
  $('reportResult').innerHTML='<div class="grid">'+boxes.map(([name,value])=>'<div class="stat"><small>'+esc(name)+'</small><h2>'+money(value)+'</h2></div>').join('')+'</div><h3>Sales receipts</h3>'+salesTable(rows)+'<h3>Item-level sales details</h3><table><tr><th>Receipt</th><th>Customer</th><th>Item</th><th>Qty</th><th>Unit price</th><th>Subtotal</th></tr>'+rows.flatMap(r=>data.sale_items.filter(i=>i.sale_id===r.id).map(i=>'<tr><td>'+esc(r.id)+'</td><td>'+esc(r.customer_name)+'</td><td>'+esc(i.description)+'</td><td>'+i.units+' '+esc(i.unit_label)+'</td><td>'+money(i.unit_price_cents)+'</td><td>'+money(i.units*i.unit_price_cents)+'</td></tr>')).join('')+'</table>'
+}
+function showReconciliation(){
+ const box=$('dailyReconciliation');if(!box)return;
+ const day=$('reportDate')?.value||fmtDate();
+ const shop=$('reportShop')?.value||(roleAdmin()?'':assigned());
+ const all=!shop;
+ const saleById=Object.fromEntries(data.sales.map(s=>[s.id,s]));
+ const saleToday=data.sales.filter(x=>!x.voided&&x.sale_date===day&&(all||x.shop_id===shop));
+ const saleTotal=saleToday.reduce((n,x)=>n+Number(x.net_cents),0);
+ const movements=data.payments.filter(x=>x.payment_date===day&&x.method!=='Credit'&&Number(x.amount_cents)>0).map(x=>{
+   const sale=x.sale_id?saleById[x.sale_id]:null;
+   const account=data.accounts.find(a=>a.id===x.account_id);
+   const shopId=sale?.shop_id||(account?.shop_id||null);
+   const kind=sale?(sale.sale_date===day?'Payment for sale dated today':'Payment for a sale dated earlier/later'):'Customer repayment / no receipt allocation';
+   return {...x,shopId,kind,customer:sale?.customer_name||data.customers.find(c=>c.id===x.customer_id)?.name||'Not identified'};
+ });
+ const view=movements.filter(x=>all||x.shopId===shop);
+ const paymentsToday=view.filter(x=>x.sale_id&&saleById[x.sale_id]?.sale_date===day);
+ const paymentsOther=view.filter(x=>!x.sale_id||saleById[x.sale_id]?.sale_date!==day);
+ const received=view.reduce((n,x)=>n+Number(x.amount_cents),0);
+ const bankTransfers=data.account_transactions.filter(x=>x.transaction_date===day&&Number(x.delta_cents)>0&&x.description.startsWith('Received from ')&&(all||x.description.includes(shop+'Sales')));
+ const transferTotal=bankTransfers.reduce((n,x)=>n+Number(x.delta_cents),0);
+ const noAttribution=all?0:movements.filter(x=>!x.shopId).length;
+ const summary=[['Net sales dated today',saleTotal],['Received for today\'s sales',paymentsToday.reduce((n,x)=>n+Number(x.amount_cents),0)],['Old-sale collections and repayments',paymentsOther.reduce((n,x)=>n+Number(x.amount_cents),0)],['Total dated customer receipts',received],['Internal deposits / transfers (not sales)',transferTotal]];
+ const tableRows=view.map(x=>'<tr><td>'+esc(x.payment_date)+'</td><td>'+esc(x.customer)+'</td><td>'+esc(x.kind)+'</td><td>'+esc(x.account_id||x.method)+'</td><td>'+esc(x.reference||'—')+'</td><td>'+money(x.amount_cents)+'</td></tr>').join('');
+ box.innerHTML='<div class="summary-grid">'+summary.map(([label,value])=>'<div class="stat"><small>'+esc(label)+'</small><h2>'+money(value)+'</h2></div>').join('')+'</div>'+
+ '<div class="notice-important"><b>Sales and collections are not the same measure.</b> A 200,000 ETB sales day can have 250,000 ETB received when 50,000 ETB relates to earlier customer balances. Never create a fake sale or offset merely to make the totals equal.</div>'+
+ (noAttribution?'<p class="finance-warning">'+noAttribution+' payment(s) have no verified shop attribution. These are excluded from this single-shop total.</p>':'')+
+ '<h3>Customer receipts recorded on '+esc(day)+'</h3><div class="finance-rows"><table><tr><th>Payment date</th><th>Customer</th><th>Payment classification</th><th>Account</th><th>Reference</th><th>Amount</th></tr>'+(tableRows||'<tr><td colspan="6">No customer receipts in the POS for this date.</td></tr>')+'</table></div>'+
+ '<p><b>'+bankTransfers.length+' internal incoming deposit/transfer entries:</b> '+money(transferTotal)+'. These do not increase sales.</p>'+
+ '<p class="muted">This report uses existing POS records, not independently imported bank statements. Advances and unmatched bank credits require an allocation and matching module before reconciliation can be certified.</p>';
 }
 function showPetty(){
  const d=$('reportDate').value,rows=data.account_transactions.filter(e=>e.transaction_date===d&&e.delta_cents<0&&e.description.startsWith('Expense: ')&&(roleAdmin()?(!$('reportShop')?.value||e.account_id===$('reportShop').value+'Petty'):e.account_id===assigned()+'Petty'));
