@@ -309,6 +309,24 @@ function customers(){
  $('repaySave').onclick=()=>perform('pos_customer_payment',{p_customer:$('repayCustomer').value,p_account:$('repayAccount').value,p_amount:cents($('repayAmount').value),p_reference:$('repayRef').value},'Repayment recorded');
  }}
 function packLabel(q,p){const count=Math.max(1,Number(p?.pieces_per_pack||1));const pieces=Math.max(0,Number(q||0));return count>1?Math.floor(pieces/count)+' ctn + '+(pieces%count)+' pcs':pieces+' units'}
+
+async function loadStockMovements(){
+ const start=$('moveHistoryFrom')?.value,end=$('moveHistoryTo')?.value,prod=$('moveHistoryProduct')?.value,loc=roleAdmin()?($('moveHistoryLocation')?.value||''):assigned();
+ const box=$('moveHistoryResult');if(!box)return;
+ if(!start||!end||start>end)return note('Enter a valid movement date range.',true);
+ box.innerHTML='<p>Loading movements…</p>';
+ try{
+  const next=new Date(end+'T00:00:00Z');next.setUTCDate(next.getUTCDate()+1);
+  const endExclusive=next.toISOString().slice(0,10);
+  const arr=await query('stock_movements','*',q=>{
+   q=q.gte('created_at',start+'T00:00:00+03:00').lt('created_at',endExclusive+'T00:00:00+03:00');
+   if(prod)q=q.eq('product_id',prod);if(loc)q=q.eq('location_id',loc);return q
+  });
+  arr.sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||''));
+  const rows=arr.slice(0,500).map(x=>'<tr><td>'+esc(new Date(x.created_at).toLocaleString('en-GB',{timeZone:'Africa/Addis_Ababa'}))+'</td><td>'+esc(data.products.find(p=>p.id===x.product_id)?.name||x.product_id)+'</td><td>'+esc(data.locations.find(l=>l.id===x.location_id)?.name||x.location_id)+'</td><td>'+Number(x.delta_pieces).toLocaleString()+'</td><td>'+esc(x.reason||'')+'</td><td>'+esc(x.receipt_id||'')+'</td></tr>').join('');
+  box.innerHTML='<p><b>'+arr.length+' movements</b> recorded in the chosen range.'+(arr.length>500?' Displaying first 500; narrow dates or product for more.':'')+'</p><div class="finance-rows"><table><tr><th>Recorded (Ethiopia)</th><th>Product</th><th>Location</th><th>Change in pieces</th><th>Reason</th><th>Receipt</th></tr>'+(rows||'<tr><td colspan="6">No movements in range.</td></tr>')+'</table></div>';
+ }catch(e){box.textContent='Could not load stock movements: '+(e.message||e);uiError(e)}
+}
 function stock(){
  const items=data.inventory.filter(i=>roleAdmin()||i.location_id===assigned());
  const places=roleAdmin()?data.locations:data.locations.filter(l=>l.id===assigned());
@@ -319,7 +337,10 @@ function stock(){
  const rowHTML=rows=>'<table id="stockTable"><thead><tr><th>Product</th><th>Location</th><th>Available pieces / units</th><th>Cartons + loose pieces</th></tr></thead><tbody>'+rows.map(i=>{const p=data.products.find(x=>x.id===i.product_id);return '<tr><td>'+esc(p?productName(p):i.product_id)+'</td><td>'+esc(LOC[i.location_id])+'</td><td>'+Number(i.quantity_pieces).toLocaleString()+'</td><td>'+packLabel(i.quantity_pieces,p)+'</td></tr>'}).join('')+'</tbody></table>';
  $('screen').innerHTML='<div class="card"><h2>🛢️ Available stock — overview</h2><div class="grid">'+totals+'</div><p><b>'+available.length+' inventory entries</b> across '+places.length+' locations. These are <b>on-hand</b> quantities, not reservation-adjusted availability.</p><div class="notice-important"><b>Outstanding tranche orders:</b> '+pendingPieces.toLocaleString()+' pieces / units not yet loaded across '+unshippedTranche.length+' order lines. Their source warehouse is not currently reserved, so do not treat all on-hand stock as free for new orders.</div><details id="stockDetails" style="border:1px solid #d3dae1;border-radius:9px;padding:12px;margin-top:12px"><summary style="cursor:pointer;font-weight:700">📋 View all stock details</summary><div style="margin-top:10px"><label>Search grade, packaging or shop</label><input id="stockSearch" placeholder="Search all stock"><div id="stockDetailedTable" style="max-height:480px;overflow:auto">'+rowHTML(sorted)+'</div><button id="printStock">🖨️ Print / Save PDF</button></div></details></div>'+
  (roleAdmin()?'<div class="card"><h3>➕ Receive / correct stock</h3><div class="row"><div><label>Product</label><select id="stockProduct">'+elOptions(data.products,'id',productName)+'</select></div><div><label>Location</label><select id="stockLocation">'+elOptions(data.locations,'id',x=>x.name)+'</select></div><div><label>Cartons / units to receive</label><input id="stockCartons" type="number" min="0" step="1" value="0"></div><div><label>Loose pieces to receive</label><input id="stockLoose" type="number" min="0" step="1" value="0"></div><div><label>Manual correction in pieces (+ or −)</label><input id="stockDelta" type="number" step="1" value="0"></div><div><label>Reason</label><input id="stockReason"></div></div><button id="stockAdjust">Record adjustment</button></div>':'');
- $('stockSearch').oninput=()=>{const q=$('stockSearch').value.toLowerCase().trim();$('stockDetailedTable').innerHTML=rowHTML(sorted.filter(i=>{const p=data.products.find(x=>x.id===i.product_id);return (p?.name+' '+p?.packaging+' '+LOC[i.location_id]).toLowerCase().includes(q)}))};
+ $('screen').insertAdjacentHTML('beforeend','<div class="card"><h2>📚 Stock movement history</h2><p class="muted">Review receiving, sales, transfers, tranche dispatches and corrections by recording date. Entries are permanent ledger records, not physical count certification.</p><div class="row"><div><label>From</label><input id="moveHistoryFrom" type="date"></div><div><label>To</label><input id="moveHistoryTo" type="date" value="'+ethiopiaDate()+'"></div><div><label>Product</label><select id="moveHistoryProduct"><option value="">All products</option>'+elOptions(data.products,'id',productName)+'</select></div>'+(roleAdmin()?'<div><label>Location</label><select id="moveHistoryLocation"><option value="">All locations</option>'+elOptions(data.locations,'id',x=>x.name)+'</select></div>':'')+'</div><button id="moveHistoryLoad">Search movement history</button><button id="moveHistoryPrint" class="secondary">Print movements</button><div id="moveHistoryResult"></div></div>');
+ const past=new Date(Date.now()-7*86400000);$('moveHistoryFrom').value=new Intl.DateTimeFormat('sv-SE',{timeZone:'Africa/Addis_Ababa',year:'numeric',month:'2-digit',day:'2-digit'}).format(past);
+ $('moveHistoryLoad').onclick=loadStockMovements;$('moveHistoryPrint').onclick=()=>printPanel('GP Lubricants stock movements',$('moveHistoryResult').innerHTML);
+  $('stockSearch').oninput=()=>{const q=$('stockSearch').value.toLowerCase().trim();$('stockDetailedTable').innerHTML=rowHTML(sorted.filter(i=>{const p=data.products.find(x=>x.id===i.product_id);return (p?.name+' '+p?.packaging+' '+LOC[i.location_id]).toLowerCase().includes(q)}))};
  $('printStock').onclick=()=>printPanel('Stock statement — current snapshot',$('stockDetailedTable').innerHTML);
  if(roleAdmin())$('stockAdjust').onclick=()=>{
    const product=data.products.find(p=>p.id===$('stockProduct').value);
