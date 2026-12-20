@@ -1,0 +1,24 @@
+// Static checks, not a substitute for a real browser/end-to-end accounting test.
+const fs=require('node:fs');
+const vm=require('node:vm');
+const html=fs.readFileSync('Lubricants-pos_v8-beta.html','utf8');
+const legacy=fs.readFileSync('Lubricants-pos_v7.html','utf8');
+if(!html.includes('<meta name="viewport"'))throw Error('Mobile viewport meta missing');
+if(!html.includes('@media(max-width:680px)'))throw Error('Mobile stylesheet missing');
+const match=html.match(/<script type="module">([\s\S]*?)<\/script>/);
+if(!match)throw Error('V8 module script missing');
+const scriptBody=match[1].replace(/^\s*import\s+\{createClient\}\s+from\s+'[^']+';/,'');
+new vm.Script(scriptBody,{filename:'pos-v8-inline.mjs'});
+const essential=[
+ 'async function submitSale()', 'function stock()', 'function tranche()',
+ 'function cash()', 'function customers()', 'function reports()',
+ 'function showReconciliation()', 'function showReceipt(',
+ 'function syncRemote()', "rpc('pos_complete_sale'",
+ "rpc('pos_change_pin'", 'pos_customer_save', 'pos_stock_adjust',
+ 'pos_stock_transfer', 'pos_dispatch', 'pos_customer_payment',
+ 'pos_account_out', 'pos_petty_expense', 'pos_transfer'
+];
+for(const symbol of essential)if(!html.includes(symbol))throw Error('Missing essential feature '+symbol);
+if(html.includes('SUPABASE_SERVICE_ROLE_KEY')||html.includes('sb_secret_'))throw Error('Privileged secret appears in client');
+if(!legacy.includes('v7.5'))throw Error('Legacy fallback changed unexpectedly');
+console.log('POS V8 static syntax and essential-feature checks passed');
