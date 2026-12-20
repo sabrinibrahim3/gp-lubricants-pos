@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GP Lubricants POS V8.14 Shared Beta</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GP Lubricants POS V8.15 Operations Beta</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#edf2f6;color:#1b2937;font:15px system-ui,Segoe UI,sans-serif}main{max-width:1300px;margin:auto;padding:12px}header{background:#1d2b3a;color:white;padding:17px;border-radius:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}h2{font-size:1.14rem;margin:0 0 12px}h3{font-size:1rem}p{line-height:1.55}nav{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.card{background:white;border:1px solid #d9e1e8;border-radius:11px;padding:15px;margin-bottom:12px;overflow-x:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:12px}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}label{font-weight:650;display:block;font-size:.81rem;color:#455a6c;margin:5px 0}input,select{padding:10px;width:100%;border-radius:6px;border:1px solid #b4c2cf;background:white;font:inherit}input[type=checkbox]{width:auto;margin:0 6px}button{border:0;padding:10px 13px;border-radius:8px;background:#1d2b3a;color:white;font:inherit;font-weight:650;cursor:pointer;margin:3px}button.secondary{background:#e2e8f0;color:#17212b}button.active{background:#eba717;color:#1c2a37}button:disabled{opacity:.5;cursor:not-allowed}table{width:100%;border-collapse:collapse;font-size:.84rem}th,td{padding:8px 6px;border-bottom:1px solid #dce2e8;text-align:left;vertical-align:top}th{background:#f0f4f7}small,.muted{color:#64748b}.green{color:#15803d}.red{color:#b91c1c}.banner{background:#fff1c2;padding:12px;border-radius:8px;margin:12px 0}.stat{border-left:4px solid #15803d;padding:10px;background:#f5f9f7;border-radius:5px}#notice{padding:10px;display:none;margin:10px 0;border-radius:7px;background:#e3f8ea;white-space:pre-wrap}#notice.error{background:#fde8e8;color:#9f1239}.hidden{display:none!important}.toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.right{margin-left:auto}dialog{max-width:95vw;width:850px;border:0;border-radius:12px;padding:20px;box-shadow:0 15px 60px #0005}dialog::backdrop{background:#0f172a99}@media print{header,nav,.no-print,#notice,.banner,dialog button{display:none!important}body{background:white}main{max-width:none}.card{border:0}dialog{display:block;position:static;box-shadow:none;width:auto;max-width:none}}
 
@@ -74,7 +74,7 @@ nav{scrollbar-width:thin;position:sticky;top:0;z-index:12;background:#eef1f4;pad
 }
 @media(max-width:390px){.row{grid-template-columns:minmax(0,1fr)}}
 @media print{nav{position:static}button,.notice-important{display:none!important}.finance-rows{overflow:visible}.finance-rows table{min-width:0}}
-</style></head><body><main><header><div><b>🛢️ GP Lubricants POS · V8.14 SHARED BETA</b><div style="font-size:.8rem;color:#cad5df">Connected to Supabase · Separate testing version</div></div><div id="identity"></div></header>
+</style></head><body><main><header><div><b>🛢️ GP Lubricants POS · V8.15 OPERATIONS BETA</b><div style="font-size:.8rem;color:#cad5df">Connected to Supabase · Separate testing version</div></div><div id="identity"></div></header>
 <div class="banner">TEST VERSION: Imported data is real. Authorized saves write to Supabase. Do not run trial sales on real balances. V7.5 is still the existing production website.</div>
 <div id="notice"></div>
 <section id="authBox" class="card" style="max-width:480px;margin:18px auto"><h2>🛢️ Lubricants POS — Sign in</h2><p class="muted">Select your shop and enter its PIN. Your session connects to the shared Supabase database.</p><div class="toolbar"><button class="active" data-role-choice="s1">Shop 1</button><button class="secondary" data-role-choice="s2">Shop 2</button><button class="secondary" data-role-choice="admin">Owner / Admin</button></div><p class="muted" id="roleHint">Shop 1 selected</p>
@@ -107,7 +107,17 @@ function selectedShop(){return roleAdmin()?($('shop')?.value||'s1'):assigned()}
 function productName(x){return x.name+' ('+x.packaging+')'}
 function printPanel(title,body){$('printBody').innerHTML='<h2>'+esc(title)+'</h2>'+body;$('printDlg').showModal()}
 async function rpc(name,args){requireProfile();if(busy)throw new Error('Another operation is being saved');busy=true;try{const {data,result,error}=await db.rpc(name,args);if(error)throw error;return result??data}finally{busy=false}}
-async function query(table,columns='*',apply){let q=db.from(table).select(columns);if(apply)q=apply(q);const {data,error}=await q;if(error)throw error;return data}
+async function query(table,columns='*',apply){
+ // Fetch every page; never silently omit transactions after the Supabase 1,000-row default.
+ const size=500,result=[];let offset=0;
+ while(true){
+  let q=db.from(table).select(columns);if(apply)q=apply(q);
+  const {data:batch,error}=await q.range(offset,offset+size-1);
+  if(error)throw error;
+  result.push(...batch);if(batch.length<size)return result;
+  offset+=size;if(offset>100000)throw new Error('Too many '+table+' records for direct browser loading. Use a filtered report.');
+ }
+}
 let refreshBusy=false,lastRefresh=0;async function refresh(){requireProfile();const tables=['locations','products','inventory','customers','sales','sale_items','payments','accounts','account_transactions','tranche_dispatches'];const rows=await Promise.all(tables.map(t=>query(t)));data=Object.fromEntries(tables.map((t,i)=>[t,rows[i]]));lastRefresh=Date.now();render()}
 async function checkProfile(){
  const {data:sd}=await db.auth.getSession();session=sd.session;
@@ -168,7 +178,7 @@ async function syncRemote(){
  else if(tab==='tranche'&&!document.activeElement?.matches('#screen input, #screen select'))renderPreservingForms();
  }catch(e){console.error('Live refresh unavailable',e)}finally{syncBusy=false}
 }
-setInterval(syncRemote,12000);
+setInterval(syncRemote,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncRemote()});
 async function saveNewPin(){
  if(!roleAdmin())return;
@@ -293,14 +303,16 @@ function customers(){
  $('customerSave').onclick=()=>perform('pos_customer_save',{p_id:$('customerId').value||null,p_name:$('customerName').value,p_type:$('customerType').value,p_limit:cents($('customerLimit').value)},'Customer saved');
  $('repaySave').onclick=()=>perform('pos_customer_payment',{p_customer:$('repayCustomer').value,p_account:$('repayAccount').value,p_amount:cents($('repayAmount').value),p_reference:$('repayRef').value},'Repayment recorded');
  }}
+function packLabel(q,p){const count=Math.max(1,Number(p?.pieces_per_pack||1));const pieces=Math.max(0,Number(q||0));return count>1?Math.floor(pieces/count)+' ctn + '+(pieces%count)+' pcs':pieces+' units'}
 function stock(){
  const items=data.inventory.filter(i=>roleAdmin()||i.location_id===assigned());
  const places=roleAdmin()?data.locations:data.locations.filter(l=>l.id===assigned());
  const available=items.filter(x=>Number(x.quantity_pieces)>0);
  const totals=places.map(l=>{const rows=available.filter(i=>i.location_id===l.id),qty=rows.reduce((n,i)=>n+Number(i.quantity_pieces),0);return '<div class="stat"><small>'+esc(l.name)+'</small><h2>'+qty.toLocaleString()+'</h2><small>pieces / units · '+rows.length+' stocked products</small></div>'}).join('');
+ const unshippedTranche=data.sale_items.filter(i=>{const sale=data.sales.find(s=>s.id===i.sale_id);return sale?.pickup_mode==='TR'&&!sale.voided&&Number(i.quantity_pieces)>Number(i.loaded_pieces)});const pendingPieces=unshippedTranche.reduce((n,i)=>n+Number(i.quantity_pieces)-Number(i.loaded_pieces),0);
  const sorted=available.slice().sort((a,b)=>a.location_id.localeCompare(b.location_id)||a.product_id.localeCompare(b.product_id));
- const rowHTML=rows=>'<table id="stockTable"><thead><tr><th>Product</th><th>Location</th><th>Available pieces / units</th><th>Carton equivalent</th></tr></thead><tbody>'+rows.map(i=>{const p=data.products.find(x=>x.id===i.product_id);return '<tr><td>'+esc(p?productName(p):i.product_id)+'</td><td>'+esc(LOC[i.location_id])+'</td><td>'+Number(i.quantity_pieces).toLocaleString()+'</td><td>'+Number(i.quantity_pieces/(p?.pieces_per_pack||1)).toFixed(2)+'</td></tr>'}).join('')+'</tbody></table>';
- $('screen').innerHTML='<div class="card"><h2>🛢️ Available stock — overview</h2><div class="grid">'+totals+'</div><p><b>'+available.length+' available stock entries</b> across '+places.length+' locations. All quantities are current; no prices shown.</p><details id="stockDetails" style="border:1px solid #d3dae1;border-radius:9px;padding:12px;margin-top:12px"><summary style="cursor:pointer;font-weight:700">📋 View all stock details</summary><div style="margin-top:10px"><label>Search grade, packaging or shop</label><input id="stockSearch" placeholder="Search all stock"><div id="stockDetailedTable" style="max-height:480px;overflow:auto">'+rowHTML(sorted)+'</div><button id="printStock">🖨️ Print / Save PDF</button></div></details></div>'+
+ const rowHTML=rows=>'<table id="stockTable"><thead><tr><th>Product</th><th>Location</th><th>Available pieces / units</th><th>Cartons + loose pieces</th></tr></thead><tbody>'+rows.map(i=>{const p=data.products.find(x=>x.id===i.product_id);return '<tr><td>'+esc(p?productName(p):i.product_id)+'</td><td>'+esc(LOC[i.location_id])+'</td><td>'+Number(i.quantity_pieces).toLocaleString()+'</td><td>'+packLabel(i.quantity_pieces,p)+'</td></tr>'}).join('')+'</tbody></table>';
+ $('screen').innerHTML='<div class="card"><h2>🛢️ Available stock — overview</h2><div class="grid">'+totals+'</div><p><b>'+available.length+' inventory entries</b> across '+places.length+' locations. These are <b>on-hand</b> quantities, not reservation-adjusted availability.</p><div class="notice-important"><b>Outstanding tranche orders:</b> '+pendingPieces.toLocaleString()+' pieces / units not yet loaded across '+unshippedTranche.length+' order lines. Their source warehouse is not currently reserved, so do not treat all on-hand stock as free for new orders.</div><details id="stockDetails" style="border:1px solid #d3dae1;border-radius:9px;padding:12px;margin-top:12px"><summary style="cursor:pointer;font-weight:700">📋 View all stock details</summary><div style="margin-top:10px"><label>Search grade, packaging or shop</label><input id="stockSearch" placeholder="Search all stock"><div id="stockDetailedTable" style="max-height:480px;overflow:auto">'+rowHTML(sorted)+'</div><button id="printStock">🖨️ Print / Save PDF</button></div></details></div>'+
  (roleAdmin()?'<div class="card"><h3>➕ Receive / correct stock</h3><div class="row"><div><label>Product</label><select id="stockProduct">'+elOptions(data.products,'id',productName)+'</select></div><div><label>Location</label><select id="stockLocation">'+elOptions(data.locations,'id',x=>x.name)+'</select></div><div><label>Cartons / units to receive</label><input id="stockCartons" type="number" min="0" step="1" value="0"></div><div><label>Loose pieces to receive</label><input id="stockLoose" type="number" min="0" step="1" value="0"></div><div><label>Manual correction in pieces (+ or −)</label><input id="stockDelta" type="number" step="1" value="0"></div><div><label>Reason</label><input id="stockReason"></div></div><button id="stockAdjust">Record adjustment</button></div>':'');
  $('stockSearch').oninput=()=>{const q=$('stockSearch').value.toLowerCase().trim();$('stockDetailedTable').innerHTML=rowHTML(sorted.filter(i=>{const p=data.products.find(x=>x.id===i.product_id);return (p?.name+' '+p?.packaging+' '+LOC[i.location_id]).toLowerCase().includes(q)}))};
  $('printStock').onclick=()=>printPanel('Stock statement — current snapshot',$('stockDetailedTable').innerHTML);
@@ -308,6 +320,7 @@ function stock(){
    const product=data.products.find(p=>p.id===$('stockProduct').value);
    const c=Number($('stockCartons').value),l=Number($('stockLoose').value),correction=Number($('stockDelta').value);
    if(!product||![c,l,correction].every(Number.isInteger)||c<0||l<0||c*product.pieces_per_pack+l+correction===0)return note('Enter whole cartons/units or loose pieces, or a nonzero manual correction.',true);
+   if($('stockReason').value.trim().length<5)return note('Enter the stock adjustment or receipt reason (at least five characters).',true);
    return perform('pos_stock_adjust',{p_product:product.id,p_location:$('stockLocation').value,p_delta:c*product.pieces_per_pack+l+correction,p_reason:$('stockReason').value},'Stock updated');
  };
  if(roleAdmin()){
@@ -315,6 +328,7 @@ function stock(){
  $('moveStock').onclick=()=>{
  const product=data.products.find(p=>p.id===$('moveProduct').value),cartons=Number($('moveCartons').value),loose=Number($('moveLoose').value);
  if(!product||![cartons,loose].every(Number.isInteger)||cartons<0||loose<0||cartons*product.pieces_per_pack+loose<=0)return note('Enter a valid number of cartons or loose pieces.',true);
+ if($('moveFrom').value===$('moveTo').value||$('moveReason').value.trim().length<5)return note('Choose different stock locations and enter a reason (at least five characters).',true);
  return perform('pos_stock_transfer',{p_product:product.id,p_from:$('moveFrom').value,p_to:$('moveTo').value,p_qty:cartons*product.pieces_per_pack+loose,p_reason:$('moveReason').value},'Stock transferred');
  };
  $('newPack').onchange=()=>{$('newPer').value=({'4x4L ctn':4,'12x1L ctn':12,'4x5L ctn':4,'25L pail':1,'208L drum':1})[$('newPack').value]||1};
