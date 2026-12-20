@@ -367,7 +367,9 @@ function cash(){
  $('screen').innerHTML='<div class="card"><h2>💵 Cash and bank balances</h2><div class="grid">'+ac.map(a=>'<div class="stat"><small>'+esc(a.name)+'</small><h2>'+money(a.balance_cents)+'</h2>'+(roleAdmin()?'<button class="secondary" data-bank-open="'+esc(a.id)+'">Transactions / Print</button>':'')+'</div>').join('')+'</div></div><div class="card"><h3>Account statement</h3><label>Account</label><select id="accountSelected">'+elOptions(ac,'id',a=>a.name)+'</select><div class="row"><div><label>From date</label><input type="date" id="accountFrom"></div><div><label>To date</label><input type="date" id="accountTo"></div></div><div id="accountRows"></div><button id="printStatement">Print / Save PDF</button></div>'+
  '<div class="grid"><div class="card"><h3>Petty expense</h3><label>Shop</label>'+(roleAdmin()?'<select id="expenseShop">'+elOptions(data.locations.filter(l=>l.kind==='shop'),'id',x=>x.name)+'</select>':'<input id="expenseShop" value="'+esc(assigned())+'" disabled>')+'<label>Amount ETB</label><input id="expenseAmount" type="number" step=".01"><label>Reason</label><input id="expenseReason"><button id="expenseSave">Record petty expense</button></div><div class="card"><h3>Transfer / bank deposit</h3><label>From</label><select id="transferFrom">'+elOptions(ac,'id',x=>x.name)+'</select><label>To</label><select id="transferTo">'+elOptions(ac,'id',x=>x.name)+(roleAdmin()?'':BANKS.map(b=>'<option value="'+esc(b)+'">'+esc(b)+' (Bank deposit)</option>').join(''))+'</select><label>Amount ETB</label><input id="transferAmount" type="number" step=".01"><label>Note</label><input id="transferNote"><button id="transferSave">Transfer</button></div></div>'+
  (roleAdmin()?'<div class="card"><h3>Admin bank expense / payment</h3><div class="row"><div><label>Bank</label><select id="bankAccount">'+elOptions(ac.filter(x=>x.kind==='bank'),'id',x=>x.name)+'</select></div><div><label>Type</label><select id="bankKind"><option>Expense</option><option>Payment</option></select></div><div><label>Date</label><input id="bankDate" type="date" value="'+fmtDate()+'"></div><div><label>Amount ETB</label><input id="bankAmount" type="number" step=".01"></div><div><label>Reason / payee</label><input id="bankReason"></div><div><label>Reference</label><input id="bankReference"></div></div><button id="bankSave">Record bank outflow</button></div>':'');
- $('accountSelected').onchange=()=>{bankView=$('accountSelected').value;accountRows()};$('accountFrom').onchange=accountRows;$('accountTo').onchange=accountRows;if(bankView&&ac.some(a=>a.id===bankView))$('accountSelected').value=bankView;accountRows();$('printStatement').onclick=()=>printPanel('Account statement — '+$('accountSelected').selectedOptions[0].text,$('accountRows').innerHTML);document.querySelectorAll('[data-bank-open]').forEach(b=>b.onclick=()=>chooseAccount(b.dataset.bankOpen));
+ $('screen').insertAdjacentHTML('afterbegin','<div class="card"><h2>🧮 Daily cash closing</h2><p class="muted">Ethiopia business date: <b>'+ethiopiaDate()+'</b>. Record the physical cash counted against the POS cash balance; this is an immutable snapshot, not a lock on later postings.</p><div class="row">'+(roleAdmin()?'<div><label>Shop</label><select id="closeShop"><option value="s1">Shop 1</option><option value="s2">Shop 2</option></select></div>':'<input type="hidden" id="closeShop" value="'+esc(assigned())+'">')+'<div><label>POS expected balance</label><div id="closeExpected" class="stat"></div></div><div><label>Counted cash (ETB)</label><input id="closeCount" type="number" step=".01" min="0" placeholder="Enter actual cash"></div><div><label>Discrepancy reason</label><input id="closeReason" placeholder="Required when cash differs"></div></div><button id="closeRecord">Record today\'s close</button><button id="closePrint" class="secondary">Print close history</button><div id="closeHistory"></div></div>');
+ $('closeShop').onchange=loadDailyClose;$('closeRecord').onclick=recordDailyClose;$('closePrint').onclick=()=>printPanel('Daily cash closing — '+ethiopiaDate(),$('closeHistory').innerHTML);loadDailyClose();
+  $('accountSelected').onchange=()=>{bankView=$('accountSelected').value;accountRows()};$('accountFrom').onchange=accountRows;$('accountTo').onchange=accountRows;if(bankView&&ac.some(a=>a.id===bankView))$('accountSelected').value=bankView;accountRows();$('printStatement').onclick=()=>printPanel('Account statement — '+$('accountSelected').selectedOptions[0].text,$('accountRows').innerHTML);document.querySelectorAll('[data-bank-open]').forEach(b=>b.onclick=()=>chooseAccount(b.dataset.bankOpen));
  $('expenseSave').onclick=()=>perform('pos_petty_expense',{p_shop:$('expenseShop').value,p_amount:cents($('expenseAmount').value),p_reason:$('expenseReason').value},'Petty expense recorded');
  $('transferSave').onclick=()=>perform('pos_transfer',{p_from:$('transferFrom').value,p_to:$('transferTo').value,p_amount:cents($('transferAmount').value),p_note:$('transferNote').value},'Transfer completed');
  if(!roleAdmin()){$('transferFrom').value=assigned()+'Sales';$('transferFrom').disabled=true;}
@@ -376,6 +378,29 @@ function cash(){
   $('screen').insertAdjacentHTML('beforeend','<div class="card"><h3>⚙️ Admin account adjustment</h3><p class="muted">Use for opening balances or corrected entries. A reason is required and changes are audited.</p><div class="row"><div><label>Account</label><select id="adjustAccount">'+elOptions(data.accounts,'id',x=>x.name)+'</select></div><div><label>Amount ETB (+ or −)</label><input id="adjustAmount" type="number" step=".01"></div><div><label>Reason</label><input id="adjustReason"></div></div><button id="adjustSave">Post adjustment</button></div>');
   $('adjustSave').onclick=()=>perform('pos_account_adjust',{p_account:$('adjustAccount').value,p_amount:cents($('adjustAmount').value),p_reason:$('adjustReason').value},'Account adjusted');
  }
+}
+
+function ethiopiaDate(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Africa/Addis_Ababa',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
+async function loadDailyClose(){
+ const shop=$('closeShop')?.value;if(!shop||!$('closeHistory'))return;
+ const expected=Number(data.accounts.find(a=>a.id===shop+'Sales')?.balance_cents||0);
+ $('closeExpected').innerHTML='<b>'+money(expected)+'</b><p class="muted">Current POS cash-account balance, not a verified cash count.</p>';
+ try{
+  const closes=await query('daily_closes','*',q=>q.eq('shop_id',shop));
+  const today=closes.find(x=>x.business_date===ethiopiaDate());
+  $('closeRecord').disabled=!!today;
+  $('closeHistory').innerHTML=(today?'<p class="notice-important"><b>Today is already closed.</b> Later entries will need Admin review. A second close cannot be posted.</p>':'<p class="muted">No close recorded for today.</p>')+
+  '<h3>Recent cash counts</h3><div class="finance-rows"><table><tr><th>Date</th><th>POS expected</th><th>Counted</th><th>Variance</th><th>Reason</th><th>Recorded at</th></tr>'+
+  closes.slice().sort((a,b)=>b.business_date.localeCompare(a.business_date)).slice(0,20).map(x=>'<tr><td>'+esc(x.business_date)+'</td><td>'+money(x.expected_cash_cents)+'</td><td>'+money(x.counted_cash_cents)+'</td><td>'+money(x.variance_cents)+'</td><td>'+esc(x.discrepancy_reason||'—')+'</td><td>'+esc(new Date(x.closed_at).toLocaleString())+'</td></tr>').join('')+'</table></div>';
+ }catch(e){$('closeHistory').textContent='Closing history unavailable: '+(e.message||e)}
+}
+async function recordDailyClose(){
+ const shop=$('closeShop').value,entry=$('closeCount').value,reason=$('closeReason').value.trim();
+ if(!entry||!Number.isFinite(Number(entry))||Number(entry)<0)return note('Enter the cash actually counted in the shop.',true);
+ const counted=cents(entry),expected=Number(data.accounts.find(a=>a.id===shop+'Sales')?.balance_cents||0);
+ if(counted!==expected&&reason.length<5)return note('Explain the difference (minimum five characters).',true);
+ if(!confirm('Record the cash count for '+shop+' on '+ethiopiaDate()+'? This record cannot be edited.'))return;
+ await perform('pos_close_day',{p_shop:shop,p_date:ethiopiaDate(),p_counted_cash_cents:counted,p_reason:reason},'Daily cash closing recorded');
 }
 function accountRows(){
  const id=$('accountSelected').value,all=data.account_transactions.filter(x=>x.account_id===id).sort((a,b)=>(a.transaction_date+'|'+a.created_at).localeCompare(b.transaction_date+'|'+b.created_at));let bal=0;
@@ -398,7 +423,7 @@ function reports(){
 }
 
 let periodReportRows=[];
-function escapeCSV(x){const value=String(x==null?'':x);return '"'+value.replace(/"/g,'""')+'"'}
+function escapeCSV(x){let value=String(x==null?'':x);if(/^[=+@\-\t\r]/.test(value))value="'"+value;return '"'+value.replace(/"/g,'""')+'"'}
 function downloadPeriodCSV(){
  if(!periodReportRows.length)return note('Run a period report first.',true);
  const names=['Type','Business date','Shop','Reference','Customer / details','Account','ETB'];
