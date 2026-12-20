@@ -111,7 +111,7 @@ async function query(table,columns='*',apply){
  // Fetch every page; never silently omit transactions after the Supabase 1,000-row default.
  const size=500,result=[];let offset=0;
  while(true){
-  let q=db.from(table).select(columns);if(apply)q=apply(q);
+  let q=db.from(table).select(columns);if(apply)q=apply(q);const key=({inventory:'product_id',profiles:'user_id'}[table]||'id');q=q.order(key,{ascending:true});if(table==='inventory')q=q.order('location_id',{ascending:true});
   const {data:batch,error}=await q.range(offset,offset+size-1);
   if(error)throw error;
   result.push(...batch);if(batch.length<size)return result;
@@ -391,6 +391,71 @@ function reports(){
  $('reportStockPrint').onclick=()=>printPanel('Current stock snapshot',$('reportStock').innerHTML);
  $('pettyPrint').onclick=()=>printPanel('Petty expenses — '+$('reportDate').value,$('pettyList').innerHTML);
  $('reconcilePrint').onclick=()=>printPanel('Sales and receipts — '+$('reportDate').value,$('dailyReconciliation').innerHTML);
+ $('screen').insertAdjacentHTML('afterbegin','<div class="card"><h2>📆 Period reports & transaction search</h2><p class="muted">Fetch complete records for the selected period directly from Supabase. Sales, collected money and transfers remain separate.</p><div class="row"><div><label>From (Ethiopia business date)</label><input id="periodFrom" type="date" value="'+fmtDate()+'"></div><div><label>To</label><input id="periodTo" type="date" value="'+fmtDate()+'"></div>'+(roleAdmin()?'<div><label>Shop</label><select id="periodShop"><option value="">Both shops</option><option value="s1">Shop 1</option><option value="s2">Shop 2</option></select></div>':'')+'</div><div class="toolbar"><button id="periodRun">Generate report</button><button id="periodCSV" class="secondary" disabled>Export CSV</button><button id="periodPrint" class="secondary" disabled>Print / Save PDF</button></div><div id="periodReportResult"></div></div>');
+ $('periodRun').onclick=showPeriodReport;
+ $('periodCSV').onclick=downloadPeriodCSV;
+ $('periodPrint').onclick=()=>printPanel('GP Lubricants period report',$('periodReportResult').innerHTML);
+}
+
+let periodReportRows=[];
+function escapeCSV(x){const value=String(x==null?'':x);return '"'+value.replace(/"/g,'""')+'"'}
+function downloadPeriodCSV(){
+ if(!periodReportRows.length)return note('Run a period report first.',true);
+ const names=['Type','Business date','Shop','Reference','Customer / details','Account','ETB'];
+ const csv=[names,...periodReportRows].map(row=>row.map(escapeCSV).join(',')).join('\r\n');
+ const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='GP-POS-Period-'+$('periodFrom').value+'-to-'+$('periodTo').value+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function showPeriodReport(){
+ const from=$('periodFrom')?.value,to=$('periodTo')?.value,shop=roleAdmin()?($('periodShop')?.value||''):assigned();
+ if(!from||!to||from>to)return note('Choose a valid period (from date must be on or before to date).',true);
+ const target=$('periodReportResult'),run=$('periodRun');run.disabled=true;target.innerHTML='<p>Loading period entries from the shared database…</p>';
+ $('periodPrint').disabled=true;$('periodCSV').disabled=true;periodReportRows=[];
+ try{
+  const [sales,allPayments,transfers]=await Promise.all([
+   query('sales','*',q=>q.gte('sale_date',from).lte('sale_date',to)),
+   query('payments','*',q=>q.gte('payment_date',from).lte('payment_date',to)),
+   query('account_transactions','*',q=>q.gte('transaction_date',from).lte('transaction_date',to))
+  ]);
+  const visibleSales=sales.filter(x=>!x.voided&&(!shop||x.shop_id===shop));
+  const invoiceSum=visibleSales.reduce((n,x)=>n+Number(x.subtotal_cents)+Number(x.vat_cents),0);
+  const netSum=visibleSales.reduce((n,x)=>n+Number(x.net_cents),0);
+  const whSum=visibleSales.reduce((n,x)=>n+Number(x.withholding_cents),0);
+  const knownSales=new Map(data.sales.map(x=>[x.id,x]));
+  sales.forEach(x=>knownSales.set(x.id,x));
+  const missingIds=[...new Set(allPayments.filter(p=>p.sale_id&&!knownSales.has(p.sale_id)).map(p=>p.sale_id))];
+  for(let i=0;i<missingIds.length;i+=100){
+   const batch=await query('sales','id,shop_id,sale_date,customer_name',q=>q.in('id',missingIds.slice(i,i+100)));batch.forEach(x=>knownSales.set(x.id,x));
+  }
+  const payrows=allPayments.filter(p=>p.method!=='Credit'&&Number(p.amount_cents)>0).map(p=>{
+   const invoice=knownSales.get(p.sale_id),acc=data.accounts.find(a=>a.id===p.account_id);
+   const originShop=invoice?.shop_id||acc?.shop_id||null;
+   const customer=invoice?.customer_name||data.customers.find(c=>c.id===p.customer_id)?.name||'Unidentified';
+   const classification=!p.sale_id?'Customer repayment / invoice not allocated':invoice?(invoice.sale_date>=from&&invoice.sale_date<=to?'Invoice within selected period':'Invoice from another period'):'Invoice not accessible';
+   return {...p,originShop,customer,classification};
+  }).filter(p=>!shop||p.originShop===shop);
+  const unknownShop=shop?allPayments.filter(p=>p.method!=='Credit'&&Number(p.amount_cents)>0&&!p.sale_id&&!data.accounts.find(a=>a.id===p.account_id)?.shop_id).length:0;
+  const paid=payrows.reduce((n,x)=>n+Number(x.amount_cents),0);
+  const transfersIn=transfers.filter(x=>Number(x.delta_cents)>0&&x.description.startsWith('Received from '));
+  const bankOrCashTransfers=transfersIn.filter(x=>!shop||x.description.includes(shop+'Sales')||x.account_id===shop+'Sales');
+  const transferSum=bankOrCashTransfers.reduce((n,x)=>n+Number(x.delta_cents),0);
+  const receivedForPeriod=payrows.filter(p=>p.sale_id&&knownSales.has(p.sale_id)&&knownSales.get(p.sale_id).sale_date>=from&&knownSales.get(p.sale_id).sale_date<=to).reduce((n,x)=>n+Number(x.amount_cents),0);
+  const receivedOther=paid-receivedForPeriod;
+  const summaries=[['Invoice value',invoiceSum],['Withholding shown on invoices',whSum],['Net amount per POS sales',netSum],['Customer money received',paid],['Received for period invoices',receivedForPeriod],['Other-date / unallocated receipts',receivedOther],['Incoming internal transfers (not sales)',transferSum]];
+  const sample=(rows)=>rows.length>500?rows.slice(0,500):rows;
+  const saleEntries=visibleSales.map(x=>['Sale',x.sale_date,x.shop_id,x.id,x.customer_name,'',((Number(x.net_cents))/100).toFixed(2)]);
+  const paymentEntries=payrows.map(p=>['Customer receipt',p.payment_date,p.originShop||'Unattributed',p.reference||p.id,p.customer+' — '+p.classification,p.account_id||p.method,(Number(p.amount_cents)/100).toFixed(2)]);
+  const transferEntries=bankOrCashTransfers.map(x=>['Internal transfer',x.transaction_date,shop||'Multiple',x.reference||x.id,x.description,x.account_id,(Number(x.delta_cents)/100).toFixed(2)]);
+  periodReportRows=[...saleEntries,...paymentEntries,...transferEntries].sort((a,b)=>a[1].localeCompare(b[1]));
+  const rowHtml=sample(periodReportRows).map(a=>'<tr>'+a.map(z=>'<td>'+esc(z)+'</td>').join('')+'</tr>').join('');
+  target.innerHTML='<div class="summary-grid">'+summaries.map(([name,c])=>'<div class="stat"><small>'+esc(name)+'</small><h2>'+money(c)+'</h2></div>').join('')+'</div><p><b>'+visibleSales.length+' sales</b>, <b>'+payrows.length+' customer receipts</b> and <b>'+bankOrCashTransfers.length+' internal incoming transfers</b> found between '+esc(from)+' and '+esc(to)+'.</p>'+
+  (unknownShop?'<p class="finance-warning">'+unknownShop+' payment(s) with no verified shop were omitted from this shop report. Admin must identify them.</p>':'')+
+  '<p class="notice-important">Customer collections may relate to different sales periods. Transfers between accounts do not count as extra sales or customer payments. Tax withholding is shown separately but the current tax accounting engine still requires review.</p>'+
+  '<div class="finance-rows"><table><tr><th>Type</th><th>Date</th><th>Shop</th><th>Reference</th><th>Customer / details</th><th>Account</th><th>ETB</th></tr>'+rowHtml+'</table></div>'+
+  (periodReportRows.length>500?'<p class="muted">Showing first 500 entries on screen. CSV includes all '+periodReportRows.length+' entries.</p>':'')+
+  '<p class="muted">Data comes from paged server queries; this is a POS ledger report, not a matched bank statement or audited financial statement. The current app does not yet allocate repayments across invoices.</p>';
+  $('periodCSV').disabled=false;$('periodPrint').disabled=false;
+ }catch(e){target.textContent='Period report failed: '+(e.message||e);uiError(e)}finally{run.disabled=false}
 }
 function showReport(){
  const day=$('reportDate').value,shop=$('reportShop')?.value||'';
