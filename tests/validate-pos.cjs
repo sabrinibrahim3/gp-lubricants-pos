@@ -16,9 +16,11 @@ const essential=[
  'function syncRemote()', "rpc('pos_complete_sale'",
  "rpc('pos_change_pin'", 'pos_customer_save', 'pos_stock_adjust',
  'pos_stock_transfer', 'pos_dispatch', 'pos_customer_payment',
- 'pos_account_out', 'pos_petty_expense', 'pos_transfer', 'function showPeriodReport()', 'function recordDailyClose()', 'function loadStockMovements()', 'pos_void_sale_reason', 'pos_close_day', 'function packLabel('
+ 'pos_account_out', 'pos_petty_expense', 'pos_transfer', 'function showPeriodReport()', 'function recordDailyClose()', 'function loadStockMovements()', 'pos_void_sale_reason', 'pos_close_day', 'function packLabel(', 'pos_dispatch_verified', 'gp-dispatch-proof', 'dispatchDriver', 'dispatchPlate', 'dispatchProof', 'invoice_no', 'function displayInvoice(', 'periodOtherRows', 'periodTransferRows', 'payment-entry'
 ];
 for(const symbol of essential)if(!html.includes(symbol))throw Error('Missing essential feature '+symbol);
 if(html.includes('SUPABASE_SERVICE_ROLE_KEY')||html.includes('sb_secret_'))throw Error('Privileged secret appears in client');
+if(html.includes('id="reportStockPrint"'))throw Error('Stock report still duplicated in Reports tab');
+if(html.includes("perform('pos_dispatch',"))throw Error('Old unverified dispatch path is still present');
 if(!legacy.includes('v7.5'))throw Error('Legacy fallback changed unexpectedly');
 console.log('POS V8 static syntax and essential-feature checks passed');
