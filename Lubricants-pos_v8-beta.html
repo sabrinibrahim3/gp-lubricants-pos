@@ -374,22 +374,48 @@ function stock(){
 }
 function tranche(){
  const orders=data.sales.filter(s=>s.pickup_mode==='TR'&&!s.voided&&data.sale_items.some(i=>i.sale_id===s.id&&i.loaded_pieces<i.quantity_pieces));
- $('screen').innerHTML='<div class="card"><h2>📦 Tranche orders (load goods in several visits)</h2><label>Receipt / customer</label><select id="dispatchSale">'+elOptions(orders,'id',r=>r.id+' — '+r.customer_name)+'</select><label>Load from location</label><select id="dispatchLocation">'+elOptions(data.locations,'id',x=>x.name)+'</select><label>Loaded by employee (required)</label><input id="employeeName" value="'+esc(profile.display_name)+'"><label>Plate / driver / waybill</label><input id="waybill"><div id="dispatchItems"></div><button id="dispatchSave" style="background:#177a3c">✅ Complete dispatch</button></div><div class="card"><h2>Dispatch history</h2><table><tr><th>Sale</th><th>Employee</th><th>From</th><th>Time</th></tr>'+data.tranche_dispatches.map(d=>'<tr><td>'+esc(d.sale_id)+'</td><td>'+esc(d.employee_name)+'</td><td>'+esc(LOC[d.from_location]||d.from_location)+'</td><td>'+esc(new Date(d.dispatched_at).toLocaleString())+'</td></tr>').join('')+'</table></div>';
+ $('screen').innerHTML='<div class="card"><h2>📦 Tranche dispatch — proof required</h2><p class="notice-important">Every dispatch requires the named employee, driver, vehicle plate, waybill/reference and a photo. The dispatch is saved only after the proof upload and the database confirmation.</p><label>Invoice / customer</label><select id="dispatchSale">'+elOptions(orders,'id',r=>(r.invoice_no||r.id)+' — '+r.customer_name)+'</select><label>Dispatch from location</label><select id="dispatchLocation">'+elOptions(data.locations,'id',x=>x.name)+'</select><div class="row"><div><label>Employee responsible *</label><select id="employeeName"><option value="">Select employee</option><option value="Hamid">Hamid</option><option value="Bilal">Bilal</option><option value="Aman (Admin)">Aman (Admin)</option><option value="Other">Other employee</option></select></div><div><label>Other employee name *</label><input id="otherEmployeeName" placeholder="Name if Other" disabled></div><div><label>Driver full name *</label><input id="dispatchDriver" placeholder="Driver name" required></div><div><label>Vehicle plate *</label><input id="dispatchPlate" placeholder="e.g. AA-12345" required></div><div><label>Waybill / dispatch reference *</label><input id="waybill" placeholder="Waybill number" required></div><div><label>Dispatch proof image *</label><input id="dispatchProof" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required></div></div><div id="dispatchItems"></div><button id="dispatchSave" style="background:#177a3c">✅ Save verified dispatch</button></div><div class="card"><h2>Dispatch history</h2><table><tr><th>Invoice</th><th>Employee</th><th>From</th><th>Driver / plate</th><th>Waybill</th><th>Proof</th><th>Time (Ethiopia)</th></tr>'+data.tranche_dispatches.map(d=>'<tr><td>'+esc(data.sales.find(x=>x.id===d.sale_id)?.invoice_no||d.sale_id)+'</td><td>'+esc(d.employee_name)+'</td><td>'+esc(LOC[d.from_location]||d.from_location)+'</td><td>'+esc(d.driver_name||'—')+' / '+esc(d.vehicle_plate||'—')+'</td><td>'+esc(d.waybill||'—')+'</td><td>'+(d.proof_path?'<button class="secondary" data-dispatch-proof="'+esc(d.proof_path)+'">View photo</button>':'Legacy — none')+'</td><td>'+esc(new Date(d.dispatched_at).toLocaleString('en-GB',{timeZone:'Africa/Addis_Ababa'}))+'</td></tr>').join('')+'</table></div>';
+ $('employeeName').onchange=()=>{$('otherEmployeeName').disabled=$('employeeName').value!=='Other';if($('otherEmployeeName').disabled)$('otherEmployeeName').value=''};
  $('dispatchSale').onchange=dispatchItems;dispatchItems();
+ document.querySelectorAll('[data-dispatch-proof]').forEach(b=>b.onclick=async()=>{
+  const {data:link,error}=await db.storage.from('gp-dispatch-proof').createSignedUrl(b.dataset.dispatchProof,90);
+  if(error)return uiError(error);GenUI_unusedSafeOpen(link.signedUrl);
+ });
  $('dispatchSave').onclick=async()=>{
+  const employee=$('employeeName').value==='Other'?$('otherEmployeeName').value.trim():$('employeeName').value;
+  const driver=$('dispatchDriver').value.trim(),plate=$('dispatchPlate').value.trim(),waybill=$('waybill').value.trim(),file=$('dispatchProof').files?.[0];
+  if(!employee||employee.length<2)return note('Select Hamid, Bilal, Aman, or enter the employee responsible.',true);
+  if(driver.length<2||plate.length<2||waybill.length<2)return note('Driver, plate number and waybill are mandatory.',true);
+  if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)return note('Upload a JPG, PNG or WebP dispatch proof photo (maximum 5 MB).',true);
   const args=[];
   for(const input of document.querySelectorAll('[data-dispatch-ctn]')){
    const id=input.dataset.dispatchCtn,loose=document.querySelector('[data-dispatch-loose="'+id+'"]');
    const product=data.products.find(p=>p.id===data.sale_items.find(i=>i.id===id)?.product_id);
    const cartons=Number(input.value),pieces=Number(loose?.value||0);
-   if(!Number.isInteger(cartons)||!Number.isInteger(pieces)||cartons<0||pieces<0){note('Enter nonnegative whole carton and loose-piece quantities.',true);return}
+   if(!Number.isInteger(cartons)||!Number.isInteger(pieces)||cartons<0||pieces<0)return note('Enter nonnegative whole quantities.',true);
    const quantity_pieces=cartons*(product?.pieces_per_pack||1)+pieces;
    if(quantity_pieces>0)args.push({sale_item_id:id,quantity_pieces});
   }
-  if(!args.length)return note('Enter at least one item to load.',true);
-  await perform('pos_dispatch',{p_sale:$('dispatchSale').value,p_location:$('dispatchLocation').value,p_employee:$('employeeName').value.trim(),p_items:args,p_waybill:$('waybill').value},'Dispatch completed');
+  if(!args.length)return note('Enter at least one item to dispatch.',true);
+  const button=$('dispatchSave');button.disabled=true;button.textContent='Uploading proof and saving…';
+  let proofPath='';
+  try{
+   const {data:auth}=await db.auth.getUser();if(!auth?.user?.id)throw new Error('Please sign in again.');
+   const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+   proofPath=auth.user.id+'/'+crypto.randomUUID()+'.'+ext;
+   const {error:upError}=await db.storage.from('gp-dispatch-proof').upload(proofPath,file,{contentType:file.type,upsert:false});
+   if(upError)throw upError;
+   const response=await rpc('pos_dispatch_verified',{p_sale:$('dispatchSale').value,p_location:$('dispatchLocation').value,p_employee:employee,p_items:args,p_waybill:waybill,p_driver:driver,p_plate:plate,p_proof_path:proofPath});
+   note('✅ Dispatch '+response+' saved with photo proof, driver, plate and employee.');
+   await refresh();
+  }catch(e){
+   if(proofPath){try{await db.storage.from('gp-dispatch-proof').remove([proofPath])}catch(err){console.warn('Could not remove orphan upload',err)}}
+   uiError(e)
+  }finally{if($('dispatchSave')){$('dispatchSave').disabled=false;$('dispatchSave').textContent='✅ Save verified dispatch'}}
  };
 }
+function GenUI_unusedSafeOpen(url){if(url&&/^https:\/\//.test(url))window.open(url,'_blank','noopener,noreferrer')}
+
 function dispatchItems(){
  const sale=$('dispatchSale')?.value,items=data.sale_items.filter(i=>i.sale_id===sale&&i.loaded_pieces<i.quantity_pieces);
  $('dispatchItems').innerHTML='<table><tr><th>Item</th><th>Still to load</th><th>Cartons / units</th><th>Loose pieces</th></tr>'+items.map(i=>{
