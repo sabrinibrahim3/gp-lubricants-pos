@@ -111,7 +111,7 @@ async function query(table,columns='*',apply){
  // Fetch every page; never silently omit transactions after the Supabase 1,000-row default.
  const size=500,result=[];let offset=0;
  while(true){
-  let q=db.from(table).select(columns);if(apply)q=apply(q);const key=({inventory:'product_id',profiles:'user_id'}[table]||'id');q=q.order(key,{ascending:true});if(table==='inventory')q=q.order('location_id',{ascending:true});
+  let q=db.from(table).select(columns);if(apply)q=apply(q);const key=({inventory:'product_id',profiles:'user_id',tranche_dispatch_items:'dispatch_id'}[table]||'id');q=q.order(key,{ascending:true});if(table==='inventory')q=q.order('location_id',{ascending:true});if(table==='tranche_dispatch_items')q=q.order('sale_item_id',{ascending:true});
   const {data:batch,error}=await q.range(offset,offset+size-1);
   if(error)throw error;
   result.push(...batch);if(batch.length<size)return result;
