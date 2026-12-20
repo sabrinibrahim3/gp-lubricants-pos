@@ -378,8 +378,13 @@ function tranche(){
  $('employeeName').onchange=()=>{$('otherEmployeeName').disabled=$('employeeName').value!=='Other';if($('otherEmployeeName').disabled)$('otherEmployeeName').value=''};
  $('dispatchSale').onchange=dispatchItems;dispatchItems();
  document.querySelectorAll('[data-dispatch-proof]').forEach(b=>b.onclick=async()=>{
-  const {data:link,error}=await db.storage.from('gp-dispatch-proof').createSignedUrl(b.dataset.dispatchProof,90);
-  if(error)return uiError(error);GenUI_unusedSafeOpen(link.signedUrl);
+  try{
+   const {data:link,error}=await db.storage.from('gp-dispatch-proof').createSignedUrl(b.dataset.dispatchProof,90);
+   if(error)throw error;
+   let dialog=document.getElementById('dispatchPreviewDialog');
+   if(!dialog){dialog=document.createElement('dialog');dialog.id='dispatchPreviewDialog';dialog.innerHTML='<h3>Dispatch photo proof</h3><img id="dispatchPreviewImage" alt="Uploaded dispatch proof" style="display:block;max-width:100%;max-height:67vh;margin:10px auto"><button type="button" id="closeDispatchPreview" class="secondary">Close</button>';document.body.appendChild(dialog);dialog.querySelector('#closeDispatchPreview').onclick=()=>dialog.close()}
+   dialog.querySelector('#dispatchPreviewImage').src=link.signedUrl;dialog.showModal();
+  }catch(e){uiError(e)}
  });
  $('dispatchSave').onclick=async()=>{
   const employee=$('employeeName').value==='Other'?$('otherEmployeeName').value.trim():$('employeeName').value;
@@ -414,7 +419,6 @@ function tranche(){
   }finally{if($('dispatchSave')){$('dispatchSave').disabled=false;$('dispatchSave').textContent='✅ Save verified dispatch'}}
  };
 }
-function GenUI_unusedSafeOpen(url){if(url&&/^https:\/\//.test(url))window.open(url,'_blank','noopener,noreferrer')}
 
 function dispatchItems(){
  const sale=$('dispatchSale')?.value,items=data.sale_items.filter(i=>i.sale_id===sale&&i.loaded_pieces<i.quantity_pieces);
