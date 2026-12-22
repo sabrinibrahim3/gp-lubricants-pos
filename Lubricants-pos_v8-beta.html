@@ -188,6 +188,7 @@ function printPanel(title,body){
  printableTitle=String(title||'GP Lubricants Report');
  $('printBody').innerHTML='<h2>'+esc(printableTitle)+'</h2>'+body;
  $('pdfResult').classList.add('hidden');
+ $('createPdfBtn').textContent='📄 Create / Save PDF';
  $('printDlg').showModal();
 }
 function pdfText(value){
