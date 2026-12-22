@@ -29,5 +29,7 @@ if(html.includes("setInterval(syncRemote,30000)"))throw Error('Old full-history 
 if(!html.includes("db.from('sales').select('*').order('created_at'"))throw Error('Expected bounded recent-sales query missing');
 if(html.includes('onclick="window.print()">Print / Save PDF'))throw Error('Old iOS-unfriendly print button still exists');
 for(const symbol of ['function createDocumentPdf()', 'function createPdfForDownload()', 'openPdfFile', 'downloadPdfFile', 'createPdfBtn', 'jspdf.umd.min.js'])if(!html.includes(symbol))throw Error('PDF export missing '+symbol);
+for(const symbol of ['function ownerHome()', 'function ownerBanks()', 'function refreshOwnerHomeKPIs()', 'adminCloseDetails', 'data-owner-tab', 'owner-bank-card', 'gp-brand-mark'])if(!html.includes(symbol))throw Error('Owner Home feature missing '+symbol);
+if(html.includes('GP Lubricants POS V8.22'))throw Error('Misleading version number: V8.19–21 are not completed');
 if(!legacy.includes('v7.5'))throw Error('Legacy fallback changed unexpectedly');
 console.log('POS V8 static syntax and essential-feature checks passed');
