@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GP Lubricants POS V8.18 Fast Workflow Beta</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GP Lubricants POS V8.18.2 PDF Export Beta</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#edf2f6;color:#1b2937;font:15px system-ui,Segoe UI,sans-serif}main{max-width:1300px;margin:auto;padding:12px}header{background:#1d2b3a;color:white;padding:17px;border-radius:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}h2{font-size:1.14rem;margin:0 0 12px}h3{font-size:1rem}p{line-height:1.55}nav{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.card{background:white;border:1px solid #d9e1e8;border-radius:11px;padding:15px;margin-bottom:12px;overflow-x:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:12px}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}label{font-weight:650;display:block;font-size:.81rem;color:#455a6c;margin:5px 0}input,select{padding:10px;width:100%;border-radius:6px;border:1px solid #b4c2cf;background:white;font:inherit}input[type=checkbox]{width:auto;margin:0 6px}button{border:0;padding:10px 13px;border-radius:8px;background:#1d2b3a;color:white;font:inherit;font-weight:650;cursor:pointer;margin:3px}button.secondary{background:#e2e8f0;color:#17212b}button.active{background:#eba717;color:#1c2a37}button:disabled{opacity:.5;cursor:not-allowed}table{width:100%;border-collapse:collapse;font-size:.84rem}th,td{padding:8px 6px;border-bottom:1px solid #dce2e8;text-align:left;vertical-align:top}th{background:#f0f4f7}small,.muted{color:#64748b}.green{color:#15803d}.red{color:#b91c1c}.banner{background:#fff1c2;padding:12px;border-radius:8px;margin:12px 0}.stat{border-left:4px solid #15803d;padding:10px;background:#f5f9f7;border-radius:5px}#notice{padding:10px;display:none;margin:10px 0;border-radius:7px;background:#e3f8ea;white-space:pre-wrap}#notice.error{background:#fde8e8;color:#9f1239}.hidden{display:none!important}.toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.right{margin-left:auto}dialog{max-width:95vw;width:850px;border:0;border-radius:12px;padding:20px;box-shadow:0 15px 60px #0005}dialog::backdrop{background:#0f172a99}@media print{header,nav,.no-print,#notice,.banner,dialog button{display:none!important}body{background:white}main{max-width:none}.card{border:0}dialog{display:block;position:static;box-shadow:none;width:auto;max-width:none}}
 
@@ -142,15 +142,24 @@ input[type="checkbox"]{display:inline-block}
 .stock-zero{display:inline-block;color:#9a3412;background:#fff0e7;border:1px solid #fed7aa;border-radius:7px;font-size:.76rem;font-weight:700;padding:3px 6px;white-space:nowrap}
 .stock-present{display:inline-block;color:#166534;background:#e8f8ee;border:1px solid #bbf7d0;border-radius:7px;font-size:.76rem;font-weight:700;padding:3px 6px;white-space:nowrap}
 .stock-show-toggle{display:flex;align-items:center;gap:6px;margin:9px 0 11px;min-height:34px;cursor:pointer}.stock-show-toggle input{width:18px;height:18px;margin:0;flex:0 0 auto}
-</style></head><body><main><header><div><b>🛢️ GP Lubricants POS · V8.18 FAST WORKFLOW BETA</b><div style="font-size:.8rem;color:#cad5df">Connected to Supabase · Separate testing version</div></div><div id="identity"></div></header>
+
+.pdf-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+.pdf-actions button{min-width:115px}
+.pdf-result{background:#eef8ff;border:1px solid #bdd9ee;padding:12px;border-radius:9px;margin-top:12px}
+.pdf-result p{font-size:.9rem;margin:0 0 10px}
+.pdf-file-link{display:inline-flex;padding:11px 14px;border-radius:8px;background:#1d2b3a;color:white!important;font-weight:700;text-decoration:none;margin:4px 6px 4px 0;min-height:44px;align-items:center}
+@media(max-width:650px){.pdf-actions{display:grid;grid-template-columns:1fr 1fr}.pdf-actions #createPdfBtn{grid-column:1/-1}.pdf-actions #printDesktopBtn{display:none}.pdf-actions button{width:100%;margin:0}.pdf-file-link{width:100%;justify-content:center}.pdf-result{line-height:1.5}}
+@media print{.pdf-result,.pdf-actions{display:none!important}}
+</style></head><body><main><header><div><b>🛢️ GP Lubricants POS · V8.18.2 PDF EXPORT BETA</b><div style="font-size:.8rem;color:#cad5df">Connected to Supabase · Separate testing version</div></div><div id="identity"></div></header>
 <div class="banner">TEST VERSION: Imported data is real. Authorized saves write to Supabase. Do not run trial sales on real balances. V7.5 is still the existing production website.</div>
 <div id="notice"></div>
 <section id="authBox" class="card" style="max-width:480px;margin:18px auto"><h2>🛢️ Lubricants POS — Sign in</h2><p class="muted">Select your shop and enter its PIN. Your session connects to the shared Supabase database.</p><div class="toolbar"><button class="active" data-role-choice="s1">Shop 1</button><button class="secondary" data-role-choice="s2">Shop 2</button><button class="secondary" data-role-choice="admin">Owner / Admin</button></div><p class="muted" id="roleHint">Shop 1 selected</p>
 <label>PIN</label><input id="rolePin" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter your shop / Admin PIN" maxlength="12"><button id="signin">🔓 Unlock</button><p class="muted">Your PIN is verified on the server. Five incorrect attempts temporarily lock that role.</p></section>
 <section id="pending" class="card hidden"><h2>Account awaiting approval</h2><p>Your Supabase login exists, but an administrator must activate your profile and assign a shop. Contact the owner; do not share passwords.</p><button id="refreshProfile">Check approval</button><button id="logoutPending" class="secondary">Sign out</button></section>
 <section id="workspace" class="hidden"><div id="balances"></div><nav id="tabs"></nav><div id="screen"></div></section>
-<dialog id="printDlg"><div id="printBody"></div><div class="no-print"><button onclick="window.print()">Print / Save PDF</button><button id="closeDlg" class="secondary">Close</button></div></dialog>
+<dialog id="printDlg"><div id="printBody"></div><div class="no-print pdf-actions"><button id="createPdfBtn" type="button">📄 Create / Save PDF</button><button id="printDesktopBtn" type="button" class="secondary">Print</button><button id="closeDlg" type="button" class="secondary">Close</button></div><div id="pdfResult" class="no-print pdf-result hidden" role="status"><p>Your PDF is ready. On iPhone, tap <b>Open PDF</b>, then use Share → Save to Files.</p><a id="openPdfFile" class="pdf-file-link" target="_blank" rel="noopener">📄 Open PDF</a><a id="downloadPdfFile" class="pdf-file-link" download>⬇ Download PDF</a></div></dialog>
 </main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js" defer></script>
 <script type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm';
 const URL_ROOT='https://fjlkhqjsxtobsajtsegc.supabase.co';
@@ -173,7 +182,94 @@ function assigned(){return profile?.shop_id}
 function shopPick(){return roleAdmin()?'<select id="shop">'+elOptions(data.locations.filter(x=>x.kind==='shop'),'id',x=>x.name)+'</select>':'<input value="'+esc(LOC[assigned()]||'')+'" disabled>'}
 function selectedShop(){return roleAdmin()?($('shop')?.value||'s1'):assigned()}
 function productName(x){return x.name+' ('+x.packaging+')'}
-function printPanel(title,body){$('printBody').innerHTML='<h2>'+esc(title)+'</h2>'+body;$('printDlg').showModal()}
+
+let printableTitle='',generatedPdfUrl=null;
+function printPanel(title,body){
+ printableTitle=String(title||'GP Lubricants Report');
+ $('printBody').innerHTML='<h2>'+esc(printableTitle)+'</h2>'+body;
+ $('pdfResult').classList.add('hidden');
+ $('printDlg').showModal();
+}
+function pdfText(value){
+ return String(value==null?'':value).replace(/[\u2010-\u2015\u2212]/g,'-').replace(/[\u00A0\u202F]/g,' ').replace(/\s+/g,' ').trim().replace(/[^\x20-\x7E]/g,c=>c==='·'?' / ':' ');
+}
+function createDocumentPdf(){
+ if(!window.jspdf?.jsPDF)throw new Error('PDF generator is still loading. Check your connection and retry.');
+ const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
+ doc.setProperties({title:printableTitle,subject:'GP Lubricants POS document',creator:'GP Lubricants POS'});
+ const width=178, left=16, right=194, bottom=278;
+ let y=18,pageNumber=1;
+ const nextPage=()=>{doc.addPage();pageNumber++;y=18};
+ const ensure=(height)=>{if(y+height>bottom)nextPage()};
+ const rule=()=>{ensure(4);doc.setDrawColor(216,226,235);doc.line(left,y,right,y);y+=4};
+ const line=(text,{size=10,bold=false,space=3,indent=0}={})=>{
+  const clean=pdfText(text);if(!clean)return;
+  doc.setFont('helvetica',bold?'bold':'normal');
+  doc.setFontSize(size);
+  const wrap=doc.splitTextToSize(clean,width-indent);
+  const height=Math.max(4,wrap.length*(size*.45)+space);
+  if(y+height>bottom)nextPage();
+  doc.text(wrap,left+indent,y);
+  y+=height;
+ };
+ const render=(el)=>{
+  const tag=el.tagName?.toUpperCase();if(!tag)return;
+  if(['SCRIPT','STYLE','BUTTON','INPUT','SELECT'].includes(tag)||el.classList?.contains('no-print'))return;
+  if(tag==='TABLE'){
+   rule();
+   const tr=[...el.querySelectorAll('tr')];
+   let names=[...(tr[0]?.querySelectorAll('th')||[])].map(c=>pdfText(c.textContent));
+   for(const [i,row] of tr.entries()){
+    const cells=[...row.children].filter(c=>c.matches('td,th'));
+    if(!cells.length)continue;
+    if(i===0&&names.length){line(names.join('  /  '),{size:8,bold:true});continue}
+    const parts=cells.map((cell,j)=>names[j]?names[j]+': '+pdfText(cell.textContent):pdfText(cell.textContent));
+    line(parts.join('  |  '),{size:8.5,space:3,indent:2});
+   }
+   rule();return;
+  }
+  if(['H1','H2','H3','H4'].includes(tag)){line(el.textContent,{size:tag==='H1'||tag==='H2'?15:11,bold:true,space:6});return}
+  if(['P','LI','SMALL','LABEL'].includes(tag)){line(el.textContent,{size:10,space:4});return}
+  if(tag==='HR'){rule();return}
+  if(!el.children.length){line(el.textContent,{size:10});return}
+  [...el.children].forEach(render);
+ };
+ [...$('printBody').children].forEach(render);
+ const total=doc.getNumberOfPages();
+ for(let p=1;p<=total;p++){
+  doc.setPage(p);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(95,110,125);
+  doc.text('GP Lubricants POS  |  '+p+' / '+total,194,289,{align:'right'});
+ }
+ return doc;
+}
+function pdfFilename(title){
+ let filename=String(title||'GP-Lubricants').normalize('NFKD').replace(/[^A-Za-z0-9._-]+/g,'-').replace(/-+/g,'-').replace(/^-+|-+$/g,'').slice(0,90);
+ return (filename||'GP-Lubricants')+'.pdf';
+}
+function createPdfForDownload(){
+ const doc=createDocumentPdf();
+ const blob=doc.output('blob');
+ if(generatedPdfUrl)URL.revokeObjectURL(generatedPdfUrl);
+ generatedPdfUrl=URL.createObjectURL(blob);
+ const filename=pdfFilename(printableTitle);
+ const open=$('openPdfFile'),download=$('downloadPdfFile');
+ open.href=generatedPdfUrl;download.href=generatedPdfUrl;download.download=filename;
+ $('pdfResult').classList.remove('hidden');
+ return {doc,blob,filename};
+}
+$('createPdfBtn').onclick=()=>{
+ const button=$('createPdfBtn');button.disabled=true;
+ try{
+  const result=createPdfForDownload();
+  // iOS in-app browsers frequently ignore window.print(); provide direct PDF links.
+  const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(!isIOS)result.doc.save(result.filename);
+  button.textContent='✅ PDF ready';
+ }catch(e){uiError(e)}
+ finally{button.disabled=false}
+};
+$('printDesktopBtn').onclick=()=>window.print();
+
 async function rpc(name,args){requireProfile();if(busy)throw new Error('Another operation is being saved');busy=true;try{const {data,result,error}=await db.rpc(name,args);if(error)throw error;return result??data}finally{busy=false}}
 async function query(table,columns='*',apply){
  // Fetch every page; never silently omit transactions after the Supabase 1,000-row default.
