@@ -1035,11 +1035,26 @@ async function showPeriodReport(){
   for(let i=0;i<missingIds.length;i+=100){
    const batch=await query('sales','id,shop_id,sale_date,customer_name',q=>q.in('id',missingIds.slice(i,i+100)));batch.forEach(x=>knownSales.set(x.id,x));
   }
+  const receiptIds=[...new Set(allPayments.map(p=>p.customer_receipt_id).filter(Boolean))];
+  const receiptMap=new Map(),receiptApplied=new Map();
+  for(let i=0;i<receiptIds.length;i+=100){
+   const ids=receiptIds.slice(i,i+100);
+   const [receiptsForPeriod,allocationsForPeriod]=await Promise.all([
+    query('customer_receipts','*',q=>q.in('id',ids)),
+    query('receipt_allocations','*',q=>q.in('receipt_id',ids))
+   ]);
+   receiptsForPeriod.forEach(x=>receiptMap.set(x.id,x));
+   allocationsForPeriod.forEach(x=>receiptApplied.set(x.receipt_id,(receiptApplied.get(x.receipt_id)||0)+Number(x.amount_cents)));
+  }
   const payrows=allPayments.filter(p=>p.method!=='Credit'&&Number(p.amount_cents)>0).map(p=>{
    const invoice=knownSales.get(p.sale_id),acc=data.accounts.find(a=>a.id===p.account_id);
    const originShop=invoice?.shop_id||acc?.shop_id||null;
    const customer=invoice?.customer_name||data.customers.find(c=>c.id===p.customer_id)?.name||'Unidentified';
-   const classification=!p.sale_id?'Customer repayment / invoice not allocated':invoice?(invoice.sale_date>=from&&invoice.sale_date<=to?'Invoice within selected period':'Invoice from another period'):'Invoice not accessible';
+   const detail=receiptMap.get(p.customer_receipt_id),linkedAmount=receiptApplied.get(p.customer_receipt_id)||0;
+   const classification=p.customer_receipt_id?
+     'Customer receipt: '+money(linkedAmount)+' applied; '+money(detail?.unapplied_cents||0)+' advance remaining':
+     !p.sale_id?'Legacy repayment — invoice allocation unknown':
+     invoice?(invoice.sale_date>=from&&invoice.sale_date<=to?'Invoice within selected period':'Invoice from another period'):'Invoice not accessible';
    return {...p,originShop,customer,classification};
   }).filter(p=>!shop||p.originShop===shop);
   const unknownShop=shop?allPayments.filter(p=>p.method!=='Credit'&&Number(p.amount_cents)>0&&!p.sale_id&&!data.accounts.find(a=>a.id===p.account_id)?.shop_id).length:0;
@@ -1058,7 +1073,7 @@ async function showPeriodReport(){
    return [x.sale_date,data.locations.find(l=>l.id===x.shop_id)?.name||x.shop_id,displayInvoice(x),x.customer_name,descriptions,(Number(x.net_cents)/100).toFixed(2),(cash/100).toFixed(2),(bank/100).toFixed(2),(credit/100).toFixed(2),related.map(p=>(p.method==='Cash'?'Cash':p.method==='Credit'?'Credit':accountDisplay(p.account_id))+' '+(Number(p.amount_cents)/100).toFixed(2)).join('; '),related.map(p=>p.reference).filter(Boolean).join('; '),x.id]
   });
   const otherReceipts=payrows.filter(p=>!p.sale_id||!knownSales.has(p.sale_id)||knownSales.get(p.sale_id).sale_date<from||knownSales.get(p.sale_id).sale_date>to);
-  periodOtherRows=otherReceipts.map(p=>[p.payment_date,p.originShop||'Unattributed',p.sale_id&&knownSales.has(p.sale_id)?displayInvoice(knownSales.get(p.sale_id)):'Unallocated',p.customer,accountDisplay(p.account_id||p.method),p.reference||'Not supplied',(Number(p.amount_cents)/100).toFixed(2)]);
+  periodOtherRows=otherReceipts.map(p=>[p.payment_date,p.originShop||'Unattributed',p.sale_id&&knownSales.has(p.sale_id)?displayInvoice(knownSales.get(p.sale_id)):'Customer receipt / previous period',p.customer+' — '+p.classification,accountDisplay(p.account_id||p.method),p.reference||'Not supplied',(Number(p.amount_cents)/100).toFixed(2)]);
   periodTransferRows=bankOrCashTransfers.map(x=>[x.transaction_date,accountDisplay(x.account_id),x.description,x.reference||'Not supplied',(Number(x.delta_cents)/100).toFixed(2)]);
   periodReportRows=saleEntries.sort((a,b)=>a[0].localeCompare(b[0]));
   const rowHtml=sample(periodReportRows).map(a=>'<tr>'+a.map(z=>'<td>'+esc(z)+'</td>').join('')+'</tr>').join('');
@@ -1104,7 +1119,7 @@ function showReconciliation(){
    const sale=x.sale_id?saleById[x.sale_id]:null;
    const account=data.accounts.find(a=>a.id===x.account_id);
    const shopId=sale?.shop_id||(account?.shop_id||null);
-   const kind=sale?(sale.sale_date===day?'Payment for sale dated today':'Payment for a sale dated earlier/later'):'Customer repayment / no receipt allocation';
+   const kind=x.customer_receipt_id?'Customer receipt / advance (allocations tracked separately)':sale?(sale.sale_date===day?'Payment for sale dated today':'Payment for a sale dated earlier/later'):'Legacy repayment / invoice not identified';
    return {...x,shopId,kind,customer:sale?.customer_name||data.customers.find(c=>c.id===x.customer_id)?.name||'Not identified'};
  });
  const view=movements.filter(x=>all||x.shopId===shop);
