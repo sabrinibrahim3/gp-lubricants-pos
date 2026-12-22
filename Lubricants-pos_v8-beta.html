@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GP Lubricants POS V8.16 Workflow Beta</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GP Lubricants POS V8.17 Mobile Layout Beta</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#edf2f6;color:#1b2937;font:15px system-ui,Segoe UI,sans-serif}main{max-width:1300px;margin:auto;padding:12px}header{background:#1d2b3a;color:white;padding:17px;border-radius:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}h2{font-size:1.14rem;margin:0 0 12px}h3{font-size:1rem}p{line-height:1.55}nav{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.card{background:white;border:1px solid #d9e1e8;border-radius:11px;padding:15px;margin-bottom:12px;overflow-x:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:12px}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}label{font-weight:650;display:block;font-size:.81rem;color:#455a6c;margin:5px 0}input,select{padding:10px;width:100%;border-radius:6px;border:1px solid #b4c2cf;background:white;font:inherit}input[type=checkbox]{width:auto;margin:0 6px}button{border:0;padding:10px 13px;border-radius:8px;background:#1d2b3a;color:white;font:inherit;font-weight:650;cursor:pointer;margin:3px}button.secondary{background:#e2e8f0;color:#17212b}button.active{background:#eba717;color:#1c2a37}button:disabled{opacity:.5;cursor:not-allowed}table{width:100%;border-collapse:collapse;font-size:.84rem}th,td{padding:8px 6px;border-bottom:1px solid #dce2e8;text-align:left;vertical-align:top}th{background:#f0f4f7}small,.muted{color:#64748b}.green{color:#15803d}.red{color:#b91c1c}.banner{background:#fff1c2;padding:12px;border-radius:8px;margin:12px 0}.stat{border-left:4px solid #15803d;padding:10px;background:#f5f9f7;border-radius:5px}#notice{padding:10px;display:none;margin:10px 0;border-radius:7px;background:#e3f8ea;white-space:pre-wrap}#notice.error{background:#fde8e8;color:#9f1239}.hidden{display:none!important}.toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.right{margin-left:auto}dialog{max-width:95vw;width:850px;border:0;border-radius:12px;padding:20px;box-shadow:0 15px 60px #0005}dialog::backdrop{background:#0f172a99}@media print{header,nav,.no-print,#notice,.banner,dialog button{display:none!important}body{background:white}main{max-width:none}.card{border:0}dialog{display:block;position:static;box-shadow:none;width:auto;max-width:none}}
 
@@ -77,7 +77,51 @@ nav{scrollbar-width:thin;position:sticky;top:0;z-index:12;background:#eef1f4;pad
 .payment-entry{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(120px,1fr) minmax(120px,1.15fr) 56px;gap:10px;align-items:end;padding:9px 0;border-bottom:1px solid #e3e8ee}
 .payment-entry button{width:44px;margin:0}.payment-entry label{white-space:nowrap}.payment-entry input[readonly]{background:#edf8f0;border-color:#79b992;font-weight:750}
 @media(max-width:650px){.payment-entry{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.payment-entry .payment-ref{grid-column:1}.payment-entry .payment-delete{justify-self:end}}
-</style></head><body><main><header><div><b>🛢️ GP Lubricants POS · V8.16 WORKFLOW BETA</b><div style="font-size:.8rem;color:#cad5df">Connected to Supabase · Separate testing version</div></div><div id="identity"></div></header>
+
+/* V8.17: mobile alignment: dates and reports remain within the screen width. */
+html,body{max-width:100%;overflow-x:hidden}
+main,#workspace,#screen,.card,.grid,.row,.row>div,.payment-entry,.payment-entry>div{min-width:0}
+.card h2,.card h3{overflow-wrap:anywhere}
+input,select,textarea{display:block;max-width:100%;min-width:0}
+input[type="checkbox"]{display:inline-block}
+.report-date-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));align-items:end}
+.report-date-fields>div{min-width:0;width:100%}
+.report-date-fields input[type="date"],.report-date-fields select{width:100%;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;min-height:48px;padding:10px 12px;color:#17212b;background:#fff;line-height:1.3}
+.report-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:8px;margin:12px 0}
+.report-actions>button{width:100%;min-width:0;max-width:none;margin:0;white-space:normal;text-align:center;line-height:1.3}
+.period-report-card>p.muted{margin:8px 0 14px}
+.period-report-card .summary-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))}
+#balances{min-width:0}
+@media(max-width:600px){
+ main{padding:8px;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+ header{padding:10px 12px}
+ .card{padding:14px 12px;max-width:100%;margin-bottom:10px}
+ .grid,.g2{grid-template-columns:minmax(0,1fr)!important}
+ .row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .report-date-fields{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:12px}
+ .report-date-fields>div{width:100%;min-width:0}
+ .report-date-fields label{font-size:.86rem;line-height:1.4;margin:0 0 5px}
+ .report-date-fields input[type="date"],.report-date-fields select{font-size:16px;border-radius:9px;height:50px;min-height:50px;box-sizing:border-box}
+ .report-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .report-actions #periodRun{grid-column:1 / -1}
+ .report-actions>button{font-size:.88rem;min-height:46px;padding:9px 8px}
+ .period-report-card h2,.daily-report-card h2{font-size:1.04rem}
+ nav{margin:8px -8px;padding:8px;scroll-padding-inline:8px}
+ nav button{flex:0 0 auto}
+ .finance-rows{max-width:100%;overflow-x:auto}
+ .payment-entry{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+}
+@media(max-width:430px){
+ .row{grid-template-columns:minmax(0,1fr)}
+ .report-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .report-date-fields{grid-template-columns:minmax(0,1fr)!important}
+ #balances{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .kpi{overflow-wrap:anywhere}
+ .payment-entry{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .payment-entry .payment-ref{grid-column:1}
+}
+@media print{html,body{overflow:visible}.report-actions{display:none!important}}
+</style></head><body><main><header><div><b>🛢️ GP Lubricants POS · V8.17 MOBILE LAYOUT BETA</b><div style="font-size:.8rem;color:#cad5df">Connected to Supabase · Separate testing version</div></div><div id="identity"></div></header>
 <div class="banner">TEST VERSION: Imported data is real. Authorized saves write to Supabase. Do not run trial sales on real balances. V7.5 is still the existing production website.</div>
 <div id="notice"></div>
 <section id="authBox" class="card" style="max-width:480px;margin:18px auto"><h2>🛢️ Lubricants POS — Sign in</h2><p class="muted">Select your shop and enter its PIN. Your session connects to the shared Supabase database.</p><div class="toolbar"><button class="active" data-role-choice="s1">Shop 1</button><button class="secondary" data-role-choice="s2">Shop 2</button><button class="secondary" data-role-choice="admin">Owner / Admin</button></div><p class="muted" id="roleHint">Shop 1 selected</p>
@@ -476,12 +520,12 @@ function accountRows(){
 }
 function reports(){
  let rows=data.sales.filter(s=>!s.voided);
- $('screen').innerHTML='<div class="card"><h2>📊 Daily sales report</h2><div class="row"><div><label>Date</label><input type="date" id="reportDate" value="'+fmtDate()+'"></div>'+(roleAdmin()?'<div><label>Shop</label><select id="reportShop"><option value="">Both shops</option><option value="s1">Shop 1</option><option value="s2">Shop 2</option></select></div>':'')+'</div><button id="reportPrint">🖨️ Print / Save PDF</button><div id="reportResult"></div></div><div class="card"><h2>🧾 Petty expense details</h2><div id="pettyList"></div><button id="pettyPrint">Print petty expenses</button></div><div class="card"><h2>🔎 Sales vs. money received</h2><p class="muted">Reconcile sales by sale date and receipts by payment date. Bank transfers are tracked separately and are not new sales.</p><div id="dailyReconciliation"></div><button id="reconcilePrint">Print reconciliation</button></div>';
+ $('screen').innerHTML='<div class="card daily-report-card"><h2>📊 Daily sales report</h2><div class="row report-date-fields"><div><label>Date</label><input type="date" id="reportDate" value="'+fmtDate()+'"></div>'+(roleAdmin()?'<div><label>Shop</label><select id="reportShop"><option value="">Both shops</option><option value="s1">Shop 1</option><option value="s2">Shop 2</option></select></div>':'')+'</div><button id="reportPrint">🖨️ Print / Save PDF</button><div id="reportResult"></div></div><div class="card"><h2>🧾 Petty expense details</h2><div id="pettyList"></div><button id="pettyPrint">Print petty expenses</button></div><div class="card"><h2>🔎 Sales vs. money received</h2><p class="muted">Reconcile sales by sale date and receipts by payment date. Bank transfers are tracked separately and are not new sales.</p><div id="dailyReconciliation"></div><button id="reconcilePrint">Print reconciliation</button></div>';
  $('reportDate').onchange=()=>{showReport();showPetty();showReconciliation()};if($('reportShop'))$('reportShop').onchange=()=>{showReport();showPetty();showReconciliation()};showReport();showPetty();showReconciliation();
  $('reportPrint').onclick=()=>printPanel('Daily sales — '+$('reportDate').value,$('reportResult').innerHTML);
  $('pettyPrint').onclick=()=>printPanel('Petty expenses — '+$('reportDate').value,$('pettyList').innerHTML);
  $('reconcilePrint').onclick=()=>printPanel('Sales and receipts — '+$('reportDate').value,$('dailyReconciliation').innerHTML);
- $('screen').insertAdjacentHTML('afterbegin','<div class="card"><h2>📆 Period reports & transaction search</h2><p class="muted">Fetch complete records for the selected period directly from Supabase. Sales, collected money and transfers remain separate.</p><div class="row"><div><label>From (Ethiopia business date)</label><input id="periodFrom" type="date" value="'+fmtDate()+'"></div><div><label>To</label><input id="periodTo" type="date" value="'+fmtDate()+'"></div>'+(roleAdmin()?'<div><label>Shop</label><select id="periodShop"><option value="">Both shops</option><option value="s1">Shop 1</option><option value="s2">Shop 2</option></select></div>':'')+'</div><div class="toolbar"><button id="periodRun">Generate report</button><button id="periodCSV" class="secondary" disabled>Export CSV</button><button id="periodPrint" class="secondary" disabled>Print / Save PDF</button></div><div id="periodReportResult"></div></div>');
+ $('screen').insertAdjacentHTML('afterbegin','<div class="card period-report-card"><h2>📆 Period reports & transaction search</h2><p class="muted">Fetch complete records for the selected period directly from Supabase. Sales, collected money and transfers remain separate.</p><div class="row report-date-fields"><div><label>From (Ethiopia business date)</label><input id="periodFrom" type="date" value="'+fmtDate()+'"></div><div><label>To</label><input id="periodTo" type="date" value="'+fmtDate()+'"></div>'+(roleAdmin()?'<div><label>Shop</label><select id="periodShop"><option value="">Both shops</option><option value="s1">Shop 1</option><option value="s2">Shop 2</option></select></div>':'')+'</div><div class="toolbar report-actions"><button id="periodRun">Generate report</button><button id="periodCSV" class="secondary" disabled>Export CSV</button><button id="periodPrint" class="secondary" disabled>Print / Save PDF</button></div><div id="periodReportResult"></div></div>');
  $('periodRun').onclick=showPeriodReport;
  $('periodCSV').onclick=downloadPeriodCSV;
  $('periodPrint').onclick=()=>printPanel('GP Lubricants period report',$('periodReportResult').innerHTML);
