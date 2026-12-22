@@ -197,6 +197,11 @@ input[type="checkbox"]{display:inline-block}
 .doc-table-scroll{overflow:auto;max-width:100%}.doc-paper table{width:100%;border-collapse:collapse;font-size:.65rem}.doc-paper th,.doc-paper td{border:1px solid #5e6d7b;padding:5px 3px;vertical-align:top}.doc-paper td:last-child{text-align:right;white-space:nowrap}.doc-bottom{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:20px;border:1px solid #708296}.doc-bottom>div{padding:9px;overflow-wrap:anywhere}.doc-bottom>div+div{border-left:1px solid #708296}.doc-signature{margin-top:35px;text-align:right;font-weight:700;white-space:pre-line}.doc-ready{background:#e9f8ef;border:1px solid #8bc4a1;padding:10px;border-radius:9px}.doc-ready a{margin:4px}
 @media(max-width:900px){.doc-layout{grid-template-columns:minmax(0,1fr)}.doc-line{grid-template-columns:repeat(2,minmax(0,1fr))}.doc-line-main{grid-column:1/-1}.doc-paper{font-size:.7rem}}
 @media(max-width:440px){.gp-real-logo{width:62px}.doc-toolstrip{display:grid;grid-template-columns:1fr 1fr}.doc-toolstrip>button,.doc-toolstrip>.doc-filepick{width:100%;text-align:center;justify-content:center}.doc-parties{grid-template-columns:1fr}.doc-preview-section{padding:9px}.doc-paper{padding:8px}.doc-paper table{font-size:.57rem}}
+
+.receipt-allocate-row{align-items:end;border-bottom:1px solid #e5e9ed;padding-bottom:7px;margin:9px 0}
+.receipt-allocate-row button{min-height:43px}
+#receiptTotals{margin:12px 0;background:#f4f7fa;padding:14px}
+@media(max-width:560px){.receipt-allocate-row{display:grid;grid-template-columns:minmax(0,1fr)}.receipt-allocate-row input,.receipt-allocate-row select{max-width:100%}}
 </style></head><body><main><header><div class="gp-heading"><img class="gp-real-logo" src="./assets/gp-logo.webp" alt="Official GP Lubricants logo"><div><b>GP Lubricants POS · V8.19 CUSTOMER & DOCUMENTS BETA</b><div style="font-size:.8rem;color:#cad5df">Connected to Supabase · Separate testing version</div></div></div><div id="identity"></div></header>
 <div class="banner">TEST VERSION: Imported data is real. Authorized saves write to Supabase. Do not run trial sales on real balances. V7.5 is still the existing production website.</div>
 <div id="notice"></div>
@@ -377,15 +382,15 @@ $('logoutPending').onclick=signout;$('closeDlg').onclick=()=>$('printDlg').close
 db.auth.onAuthStateChange(()=>{setTimeout(()=>checkProfile().catch(uiError),0)});
 function render(){
  const tabs=roleAdmin()?
- [['home','🏠 Home'],['sell','🧾 Sell'],['tranche','📦 Tranche'],['cash','💵 Cash'],['stock','🛢️ Stock'],['customers','🏢 Customers'],['reports','📊 Reports'],['banks','🏦 Banks'],['documents','📄 Documents'],['dashboard','⚙️ Tools']]:
- [['sell','🧾 Sell'],['tranche','📦 Tranche'],['cash','💵 Cash'],['stock','🛢️ Stock'],['customers','🏢 Customers'],['reports','📊 Reports']];
+ [['home','🏠 Home'],['sell','🧾 Sell'],['tranche','📦 Tranche'],['cash','💵 Cash'],['stock','🛢️ Stock'],['customers','🏢 Customers'],['receipts','💳 Receipts'],['reports','📊 Reports'],['banks','🏦 Banks'],['documents','📄 Documents'],['dashboard','⚙️ Tools']]:
+ [['sell','🧾 Sell'],['tranche','📦 Tranche'],['cash','💵 Cash'],['stock','🛢️ Stock'],['customers','🏢 Customers'],['receipts','💳 Receipts'],['reports','📊 Reports']];
  $('tabs').innerHTML=tabs.map(([value,label])=>'<button data-tab="'+value+'" class="'+(tab===value?'active':'secondary')+'">'+label+'</button>').join('')+'<button id="reload" class="secondary">↻ Refresh</button>';
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
  $('reload').onclick=()=>refresh().then(()=>note('Shared data refreshed')).catch(uiError);
  let ac=data.accounts.filter(a=>roleAdmin()||a.shop_id===assigned());
  // Do not show a wall of bank balances above the Owner's home screen.
  $('balances').innerHTML=roleAdmin()?'':ac.map(a=>'<div class="kpi '+(a.kind==='bank'?'b':a.kind==='petty_cash'?'p':'c')+'"><small>'+esc(a.name)+'</small><b>'+money(a.balance_cents)+'</b></div>').join('');
- ({home:ownerHome,banks:ownerBanks,documents:documents,dashboard:dashboard,sell:sell,customers:customers,stock:stock,tranche:tranche,cash:cash,reports:reports})[tab]();
+ ({home:ownerHome,banks:ownerBanks,documents:documents,receipts:receipts,dashboard:dashboard,sell:sell,customers:customers,stock:stock,tranche:tranche,cash:cash,reports:reports})[tab]();
 }
 
 let syncBusy=false,lastSync=0;
@@ -492,7 +497,7 @@ function ownerHome(){
  $('screen').innerHTML='<section class="owner-welcome"><p class="owner-eyebrow">OWNER / ADMIN CONTROL CENTER</p><h2>Business overview</h2><p>Choose where you want to work. Bank accounts and daily closing are available on demand, not crowded across the home screen.</p></section>'+
  '<div class="owner-metrics" id="ownerMetrics"></div>'+
  '<div class="card"><h2>Quick access</h2><div class="owner-actions">'+
- [['sell','🧾','New sale','Create or review invoices'],['banks','🏦','Banks & accounts','Balances and transactions'],['cash','💵','Cash & deposits','Expenses and transfers'],['stock','🛢️','Stock & warehouses','Inventory at all five locations'],['tranche','📦','Tranche dispatch','Load orders with photo proof'],['customers','👥','Customers & credit','Customer records and statements'],['reports','📊','Reports','Sales and collection periods'],['documents','📄','Document builder','Proforma, permits & Excel items'],['dashboard','⚙️','Admin tools','PIN, adjustments and backups']].map(v=>'<button type="button" class="owner-action" data-owner-tab="'+v[0]+'"><span class="owner-action-icon">'+v[1]+'</span><span><b>'+v[2]+'</b><small>'+v[3]+'</small></span><span class="owner-arrow">›</span></button>').join('')+
+ [['sell','🧾','New sale','Create or review invoices'],['banks','🏦','Banks & accounts','Balances and transactions'],['cash','💵','Cash & deposits','Expenses and transfers'],['stock','🛢️','Stock & warehouses','Inventory at all five locations'],['tranche','📦','Tranche dispatch','Load orders with photo proof'],['customers','👥','Customers & credit','Customer records and statements'],['receipts','💳','Receive money','Advances and invoice allocations'],['reports','📊','Reports','Sales and collection periods'],['documents','📄','Document builder','Proforma, permits & Excel items'],['dashboard','⚙️','Admin tools','PIN, adjustments and backups']].map(v=>'<button type="button" class="owner-action" data-owner-tab="'+v[0]+'"><span class="owner-action-icon">'+v[1]+'</span><span><b>'+v[2]+'</b><small>'+v[3]+'</small></span><span class="owner-arrow">›</span></button>').join('')+
  '</div></div><div class="card owner-secondary"><h2>Shop management</h2><p class="muted">Daily cash closing is primarily a Shop 1 / Shop 2 workflow. Owners may review or perform it when necessary.</p><button class="secondary" id="ownerDailyClose">View daily closing</button></div>';
  document.querySelectorAll('[data-owner-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.ownerTab;render()});
  $('ownerDailyClose').onclick=()=>{tab='cash';render();const d=$('adminCloseDetails');if(d){d.open=true;d.scrollIntoView({block:'start'})}};
@@ -648,19 +653,111 @@ function customerStatement(id){
  const sales=data.sales.filter(x=>x.customer_id===id&&!x.voided),pays=data.payments.filter(x=>x.customer_id===id&&!x.sale_id);
  printPanel('Customer account statement — '+c.name,'<p>Type '+esc(c.customer_type)+' · Limit '+money(c.credit_limit_cents)+' · Outstanding <b>'+money(c.balance_cents)+'</b></p><h3>Sales / credit</h3><table><tr><th>Date</th><th>Receipt</th><th>Net</th><th>Credit</th></tr>'+sales.map(x=>'<tr><td>'+esc(x.sale_date)+'</td><td>'+esc(x.id)+'</td><td>'+money(x.net_cents)+'</td><td>'+money(data.payments.filter(p=>p.sale_id===x.id&&p.method==='Credit').reduce((t,p)=>t+Number(p.amount_cents),0))+'</td></tr>').join('')+'</table><h3>Payments</h3><table><tr><th>Date</th><th>Account</th><th>Amount</th></tr>'+pays.map(p=>'<tr><td>'+esc(p.payment_date)+'</td><td>'+esc(data.accounts.find(a=>a.id===p.account_id)?.name||p.account_id)+'</td><td>'+money(p.amount_cents)+'</td></tr>').join('')+'</table>');
 }
+
 function customers(){
- $('screen').innerHTML='<div class="card"><h2>🏢 Customers on account</h2><table><tr><th>Name</th><th>Type</th><th>Credit limit</th><th>Outstanding</th><th></th></tr>'+data.customers.map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+esc(c.customer_type)+'</td><td>'+money(c.credit_limit_cents)+'</td><td>'+money(c.balance_cents)+'</td><td>'+(roleAdmin()?'<button class="secondary" data-editcust="'+esc(c.id)+'">Edit</button>':'')+'<button class="secondary" data-cust-statement="'+esc(c.id)+'">Statement</button></td></tr>').join('')+'</table></div>'+
- (roleAdmin()?'<div class="grid"><div class="card"><h3>Add / update customer</h3><input id="customerId" type="hidden"><label>Name</label><input id="customerName"><label>Type</label><select id="customerType"><option value="credit">Credit customer</option><option value="big">Big customer</option></select><label>Credit limit (ETB)</label><input id="customerLimit" type="number" step=".01" min="0"><button id="customerSave">Save customer</button></div><div class="card"><h3>Receive customer repayment</h3><label>Customer</label><select id="repayCustomer">'+elOptions(data.customers,'id',c=>c.name+' · '+money(c.balance_cents))+'</select><label>Received into</label><select id="repayAccount">'+elOptions(data.accounts,'id',x=>x.name)+'</select><label>Amount ETB</label><input id="repayAmount" type="number" min=".01" step=".01"><label>Reference</label><input id="repayRef"><button id="repaySave">Record repayment</button></div></div>':'');
- if(!roleAdmin()){
- $('screen').insertAdjacentHTML('beforeend','<div class="card"><h3>✅ Receive customer repayment</h3><p class="muted">Shop employees can record customer repayments into their own shop sales cash account.</p><label>Customer</label><select id="repayCustomer">'+elOptions(data.customers,'id',c=>c.name+' · owes '+money(c.balance_cents))+'</select><label>Paid into</label><input id="repayAccount" disabled value="'+esc(assigned()+'Sales')+'"><label>Amount ETB</label><input id="repayAmount" type="number" min="0.01" step="0.01"><label>Reference</label><input id="repayRef"><button id="repaySave">Record repayment</button></div>');
- $('repaySave').onclick=()=>perform('pos_customer_payment',{p_customer:$('repayCustomer').value,p_account:assigned()+'Sales',p_amount:cents($('repayAmount').value),p_reference:$('repayRef').value},'Customer repayment recorded');
- }
+ const listing='<div class="card"><div class="owner-section-head"><div><h2>🏢 Customers and credit</h2><p class="muted">Manage customers, inspect balances, and record payments separately from sales.</p></div><button id="customerReceiveMoney">💳 Receive Money</button></div><div class="finance-rows"><table><tr><th>Customer</th><th>Type</th><th>Credit limit</th><th>Current outstanding</th><th>Action</th></tr>'+
+ data.customers.map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+esc(c.customer_type)+'</td><td>'+money(c.credit_limit_cents)+'</td><td>'+money(c.balance_cents)+'</td><td><button class="secondary" data-cust-statement="'+esc(c.id)+'">Statement</button>'+(roleAdmin()?'<button class="secondary" data-editcust="'+esc(c.id)+'">Edit</button>':'')+'</td></tr>').join('')+'</table></div></div>';
+ const edit=roleAdmin()?'<div class="card"><h3>Admin: Add or update customer</h3><input id="customerId" type="hidden"><label>Name</label><input id="customerName"><label>Type</label><select id="customerType"><option value="credit">Credit</option><option value="big">Big customer</option></select><label>Credit limit ETB</label><input id="customerLimit" type="number" min="0" step=".01"><button id="customerSave">Save customer</button></div>':'';
+ $('screen').innerHTML=listing+edit;
+ $('customerReceiveMoney').onclick=()=>{tab='receipts';render()};
  document.querySelectorAll('[data-cust-statement]').forEach(b=>b.onclick=()=>customerStatement(b.dataset.custStatement));
  if(roleAdmin()){
- document.querySelectorAll('[data-editcust]').forEach(b=>b.onclick=()=>{let c=data.customers.find(c=>c.id===b.dataset.editcust);$('customerId').value=c.id;$('customerName').value=c.name;$('customerType').value=c.customer_type;$('customerLimit').value=c.credit_limit_cents/100});
- $('customerSave').onclick=()=>perform('pos_customer_save',{p_id:$('customerId').value||null,p_name:$('customerName').value,p_type:$('customerType').value,p_limit:cents($('customerLimit').value)},'Customer saved');
- $('repaySave').onclick=()=>perform('pos_customer_payment',{p_customer:$('repayCustomer').value,p_account:$('repayAccount').value,p_amount:cents($('repayAmount').value),p_reference:$('repayRef').value},'Repayment recorded');
- }}
+  document.querySelectorAll('[data-editcust]').forEach(b=>b.onclick=()=>{const c=data.customers.find(c=>c.id===b.dataset.editcust);$('customerId').value=c.id;$('customerName').value=c.name;$('customerType').value=c.customer_type;$('customerLimit').value=c.credit_limit_cents/100;$('customerName').focus()});
+  $('customerSave').onclick=()=>perform('pos_customer_save',{p_id:$('customerId').value||null,p_name:$('customerName').value,p_type:$('customerType').value,p_limit:cents($('customerLimit').value)},'Customer saved');
+ }
+}
+let receiptRequestKey=null,receiptHistoryCache=[],invoiceCapacityCache=[],receiptAllocationRows=[],selectedAdvance=null;
+function receipts(){
+ receiptRequestKey=crypto.randomUUID();selectedAdvance=null;receiptAllocationRows=[];
+ const allowed=roleAdmin()?data.accounts.filter(x=>['bank','sales_cash'].includes(x.kind)):data.accounts.filter(x=>x.id===assigned()+'Sales');
+ $('screen').innerHTML='<div class="card"><div class="owner-section-head"><div><h2>💳 Receive customer money</h2><p class="muted">Record the received amount once, then explicitly allocate it to invoice(s) or keep it as an advance. Never create a fake sale for old debts or advances.</p></div><button id="backCustomers" class="secondary">← Customers</button></div>'+
+ '<div class="row"><div><label>Customer</label><select id="receiptCustomer">'+elOptions(data.customers,'id',c=>c.name+' · owes '+money(c.balance_cents))+'</select></div><div><label>Receiving account</label><select id="receiptAccount">'+elOptions(allowed,'id',x=>(x.kind==='bank'?'Bank — ':'Cash — ')+x.name)+'</select></div><div><label>Actual payment date</label><input id="receiptDate" type="date" value="'+ethiopiaDate()+'"></div><div><label>Amount received ETB</label><input id="receiptAmount" type="number" min=".01" step=".01" placeholder="0.00"></div><div><label>Bank / receipt reference</label><input id="receiptReference" placeholder="Deposit reference, transfer ID or cash receipt"></div></div>'+
+ '<div class="notice-important"><b>Customer advances:</b> Money can remain unallocated until you choose an invoice. Advances do not increase sales or automatically reduce customer debt.</div>'+
+ '<h3>Allocate to outstanding credit invoices (optional)</h3><p class="muted">Old invoices may have repayments that were never linked to invoices. Their per-invoice outstanding amounts require verification; current customer aggregate balances remain authoritative.</p>'+
+ '<div id="receiptInvoiceLines"></div><button id="receiptAddAllocation" class="secondary">+ Allocate to an invoice</button><div class="stat" id="receiptTotals"></div>'+
+ '<button id="receiptSubmit" style="background:#177a3c">Record customer receipt</button></div>'+
+ '<div class="card"><h3>Existing advances and receipts</h3><div id="receiptHistory">Choose a customer to load receipts.</div></div>';
+ $('backCustomers').onclick=()=>{tab='customers';render()};
+ $('receiptCustomer').onchange=loadReceiptContext;
+ $('receiptAmount').oninput=updateReceiptAmounts;
+ $('receiptAddAllocation').onclick=()=>{receiptAllocationRows.push({sale_id:invoiceCapacityCache[0]?.id||'',amount_cents:0});drawReceiptAllocations()};
+ $('receiptSubmit').onclick=submitCustomerReceipt;
+ loadReceiptContext();
+}
+async function loadReceiptContext(){
+ const customer=$('receiptCustomer')?.value;if(!customer)return;
+ const box=$('receiptHistory');box.textContent='Loading verified receipts and invoice credits…';
+ try{
+  const [receiptRows,allAllocations]=await Promise.all([
+   query('customer_receipts','*',q=>q.eq('customer_id',customer)),
+   query('receipt_allocations','*')
+  ]);
+  receiptHistoryCache=receiptRows.slice().sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||''));
+  const sales=data.sales.filter(x=>x.customer_id===customer&&!x.voided);
+  invoiceCapacityCache=sales.map(s=>{
+   const credit=data.payments.filter(p=>p.sale_id===s.id&&p.method==='Credit').reduce((n,p)=>n+Number(p.amount_cents),0);
+   const allocated=allAllocations.filter(a=>a.sale_id===s.id).reduce((n,a)=>n+Number(a.amount_cents),0);
+   return {id:s.id,label:(s.invoice_no||s.id)+' — '+s.sale_date,credit,allocated,remaining:Math.max(0,credit-allocated)};
+  }).filter(x=>x.remaining>0).sort((a,b)=>a.label.localeCompare(b.label));
+  receiptAllocationRows=[];selectedAdvance=null;drawReceiptAllocations();
+  const pending=receiptHistoryCache.filter(x=>Number(x.unapplied_cents)>0);
+  box.innerHTML='<p><b>'+receiptHistoryCache.length+' customer receipts</b> in the new receipt ledger. '+pending.length+' have an unallocated amount.</p>'+
+  '<div class="finance-rows"><table><tr><th>Date</th><th>Receiving account</th><th>Received</th><th>Unapplied / advance</th><th>Reference</th><th>Action</th></tr>'+
+  receiptHistoryCache.map(x=>'<tr><td>'+esc(x.receipt_date)+'</td><td>'+esc(data.accounts.find(a=>a.id===x.account_id)?.name||x.account_id)+'</td><td>'+money(x.received_cents)+'</td><td>'+money(x.unapplied_cents)+'</td><td>'+esc(x.reference||'—')+'</td><td>'+(Number(x.unapplied_cents)>0?'<button class="secondary" data-apply-advance="'+esc(x.id)+'">Allocate</button>':'Allocated')+'</td></tr>').join('')+'</table></div>'+
+  (pending.length?'<p class="muted">Select Allocate on an advance to connect previously received money to one or more invoices.</p>':'');
+  box.querySelectorAll('[data-apply-advance]').forEach(b=>b.onclick=()=>{
+   const found=receiptHistoryCache.find(x=>x.id===b.dataset.applyAdvance);
+   selectedAdvance=found;
+   $('receiptAmount').value=(Number(found.unapplied_cents)/100).toFixed(2);
+   $('receiptAmount').disabled=true;$('receiptAccount').disabled=true;$('receiptDate').disabled=true;$('receiptReference').disabled=true;
+   $('receiptSubmit').textContent='Allocate existing advance';
+   receiptAllocationRows=[];drawReceiptAllocations();
+   $('receiptAddAllocation').scrollIntoView({block:'center',behavior:'smooth'});
+  });
+ }catch(e){box.textContent='Could not load customer receipts: '+(e.message||e);uiError(e)}
+}
+function drawReceiptAllocations(){
+ const el=$('receiptInvoiceLines');if(!el)return;
+ el.innerHTML=receiptAllocationRows.map((r,i)=>'<div class="row receipt-allocate-row"><div><label>Credit invoice</label><select data-allocation-invoice="'+i+'">'+invoiceCapacityCache.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===r.sale_id?'selected':'')+'>'+esc(c.label)+' (up to '+money(c.remaining)+')</option>').join('')+'</select></div><div><label>Amount ETB</label><input data-allocation-amount="'+i+'" type="number" min=".01" step=".01" value="'+(r.amount_cents/100||'')+'"></div><div><button data-allocation-delete="'+i+'" class="secondary">Remove</button></div></div>').join('');
+ el.querySelectorAll('[data-allocation-invoice]').forEach(x=>x.onchange=()=>{receiptAllocationRows[+x.dataset.allocationInvoice].sale_id=x.value;updateReceiptAmounts()});
+ el.querySelectorAll('[data-allocation-amount]').forEach(x=>x.oninput=()=>{receiptAllocationRows[+x.dataset.allocationAmount].amount_cents=cents(x.value||0);updateReceiptAmounts()});
+ el.querySelectorAll('[data-allocation-delete]').forEach(x=>x.onclick=()=>{receiptAllocationRows.splice(+x.dataset.allocationDelete,1);drawReceiptAllocations()});
+ updateReceiptAmounts();
+}
+function updateReceiptAmounts(){
+ const box=$('receiptTotals');if(!box)return;
+ const amount=selectedAdvance?Number(selectedAdvance.unapplied_cents):cents($('receiptAmount').value||0);
+ const used=receiptAllocationRows.reduce((n,x)=>n+Number(x.amount_cents||0),0);
+ box.innerHTML='Received / available: <b>'+money(amount)+'</b> · Applied to invoices: <b>'+money(used)+'</b> · Unapplied advance: <b>'+money(amount-used)+'</b>';
+ box.style.color=used>amount?'#af3030':'';
+}
+async function submitCustomerReceipt(){
+ const button=$('receiptSubmit');if(button.disabled)return;
+ try{
+  const allocations=receiptAllocationRows.map(x=>({sale_id:x.sale_id,amount_cents:x.amount_cents}));
+  const amount=selectedAdvance?Number(selectedAdvance.unapplied_cents):cents($('receiptAmount').value);
+  if(!Number.isSafeInteger(amount)||amount<=0)throw Error('Enter a positive receipt amount.');
+  const applied=allocations.reduce((n,x)=>n+Number(x.amount_cents),0);
+  if(applied>amount)throw Error('Cannot allocate more than the received amount.');
+  if(allocations.some(x=>!x.sale_id||!Number.isSafeInteger(x.amount_cents)||x.amount_cents<=0))throw Error('Select an invoice and enter a positive allocation.');
+  for(const line of allocations){const target=invoiceCapacityCache.find(c=>c.id===line.sale_id);if(!target||line.amount_cents>target.remaining)throw Error('Allocation exceeds remaining credit for an invoice.');}
+  const account=$('receiptAccount').value,ref=$('receiptReference').value.trim();
+  if(!selectedAdvance&&data.accounts.find(a=>a.id===account)?.kind==='bank'&&ref.length<3)throw Error('Bank receipts require a reference.');
+  if(selectedAdvance&&!allocations.length)throw Error('Choose at least one invoice for this advance.');
+  button.disabled=true;button.textContent='Saving to Supabase…';
+  if(selectedAdvance){
+   await rpc('pos_allocate_customer_receipt',{p_receipt:selectedAdvance.id,p_allocations:allocations});
+   note('✅ Advance allocated to invoice(s); no extra money or sale was posted.');
+  }else{
+   const id=await rpc('pos_record_customer_receipt',{p_request:receiptRequestKey,p_customer:$('receiptCustomer').value,p_account:account,p_amount:amount,p_date:$('receiptDate').value,p_reference:ref,p_allocations:allocations});
+   receiptRequestKey=crypto.randomUUID();
+   note('✅ Customer receipt recorded: '+id+'. Allocations tracked separately from sales.');
+  }
+  selectedAdvance=null;
+  try{await refresh()}catch(e){note('✅ Receipt saved, but the screen could not refresh. Use Refresh; do not create another receipt.')}
+ }catch(e){uiError(e)}
+ finally{if($('receiptSubmit')){$('receiptSubmit').disabled=false;$('receiptSubmit').textContent=selectedAdvance?'Allocate existing advance':'Record customer receipt'}}
+}
 function packLabel(q,p){const count=Math.max(1,Number(p?.pieces_per_pack||1));const pieces=Math.max(0,Number(q||0));return count>1?Math.floor(pieces/count)+' ctn + '+(pieces%count)+' pcs':pieces+' units'}
 
 async function loadStockMovements(){
