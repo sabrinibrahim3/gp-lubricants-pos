@@ -182,7 +182,17 @@ async function query(table,columns='*',apply){
   offset+=size;if(offset>100000)throw new Error('Too many '+table+' records for direct browser loading. Use a filtered report.');
  }
 }
-let refreshBusy=false,lastRefresh=0;async function refresh(){requireProfile();const tables=['locations','products','inventory','customers','sales','sale_items','payments','accounts','account_transactions','tranche_dispatches'];const rows=await Promise.all(tables.map(t=>query(t)));data=Object.fromEntries(tables.map((t,i)=>[t,rows[i]]));lastRefresh=Date.now();render()}
+let refreshBusy=false,lastRefresh=0;
+async function refresh(){
+ requireProfile();if(refreshBusy)return;
+ refreshBusy=true;
+ try{
+  const tables=['locations','products','inventory','customers','sales','sale_items','payments','accounts','account_transactions','tranche_dispatches'];
+  const rows=await Promise.all(tables.map(t=>query(t)));
+  data=Object.fromEntries(tables.map((t,i)=>[t,rows[i]]));
+  lastRefresh=Date.now();render();
+ }finally{refreshBusy=false}
+}
 async function checkProfile(){
  const {data:sd}=await db.auth.getSession();session=sd.session;
  if(!session){profile=null;$('authBox').classList.remove('hidden');$('pending').classList.add('hidden');$('workspace').classList.add('hidden');$('identity').textContent='Signed out';return}
@@ -224,26 +234,57 @@ function render(){
 }
 let syncBusy=false,lastSync=0;
 async function syncRemote(){
- if(!profile||syncBusy||busy||document.hidden)return;
+ // Lightweight polling: never reload full sales/payment/account histories while staff type.
+ if(!profile||syncBusy||refreshBusy||busy||salePosting||document.hidden)return;
  syncBusy=true;
  try{
- const tables=['locations','products','inventory','customers','sales','sale_items','payments','accounts','account_transactions','tranche_dispatches'];
- const rows=await Promise.all(tables.map(t=>query(t)));
- data=Object.fromEntries(tables.map((t,i)=>[t,rows[i]]));lastSync=Date.now();
- const ac=data.accounts.filter(a=>roleAdmin()||a.shop_id===assigned());
- $('balances').innerHTML=ac.map(a=>'<div class="kpi '+(a.kind==='bank'?'b':a.kind==='petty_cash'?'p':'c')+'"><small>'+esc(a.name)+'</small><b>'+money(a.balance_cents)+'</b>'+(roleAdmin()?'<button class="secondary" data-balance-open="'+esc(a.id)+'">View statement</button>':'')+'</div>').join('');document.querySelectorAll('[data-balance-open]').forEach(b=>b.onclick=()=>chooseAccount(b.dataset.balanceOpen));
- if(tab==='reports'){showReport();showPetty();showReconciliation()}
- else if(['dashboard','stock'].includes(tab)&&!document.activeElement?.matches('#screen input, #screen select'))renderPreservingForms();
- else if(tab==='sell'){
-  const chosen=$('cust')?.value,type=$('custType')?.value;if(type){const rows=data.customers.filter(c=>c.customer_type===type);$('cust').innerHTML=type==='walk'?'<option value="">Walk-in</option>':'<option value="">Select customer</option>'+elOptions(rows,'id',c=>c.name+' · owes '+money(c.balance_cents));if(rows.some(c=>c.id===chosen))$('cust').value=chosen}
-  updateStockHint();if($('recentSalesList'))$('recentSalesList').innerHTML=salesTable(data.sales.slice(0,15));
- }else if(tab==='customers'){if(!document.activeElement?.matches('#screen input, #screen select'))renderPreservingForms()}
- else if(tab==='cash'&&$('accountSelected'))accountRows();
- else if(tab==='tranche'&&!document.activeElement?.matches('#screen input, #screen select'))renderPreservingForms();
- }catch(e){console.error('Live refresh unavailable',e)}finally{syncBusy=false}
+  const [inventory,accounts,customers,recentSales,dispatches]=await Promise.all([
+   query('inventory'),query('accounts'),query('customers'),
+   db.from('sales').select('*').order('created_at',{ascending:false}).limit(30),
+   db.from('tranche_dispatches').select('*').order('dispatched_at',{ascending:false}).limit(30)
+  ]);
+  if(recentSales.error)throw recentSales.error;
+  if(dispatches.error)throw dispatches.error;
+  data.inventory=inventory;data.accounts=accounts;data.customers=customers;
+  function mergeRecent(table,rows,key='id'){
+   const byId=new Map((data[table]||[]).map(x=>[x[key],x]));
+   for(const x of rows)byId.set(x[key],x);
+   data[table]=[...byId.values()];
+  }
+  mergeRecent('sales',recentSales.data||[]);
+  mergeRecent('tranche_dispatches',dispatches.data||[]);
+  const ids=(recentSales.data||[]).map(x=>x.id);
+  if(ids.length){
+   const [items,paymentsNow]=await Promise.all([
+    db.from('sale_items').select('*').in('sale_id',ids),
+    db.from('payments').select('*').in('sale_id',ids)
+   ]);
+   if(items.error)throw items.error;if(paymentsNow.error)throw paymentsNow.error;
+   mergeRecent('sale_items',items.data||[]);
+   mergeRecent('payments',paymentsNow.data||[]);
+  }
+  lastSync=Date.now();
+  const ac=data.accounts.filter(a=>roleAdmin()||a.shop_id===assigned());
+  $('balances').innerHTML=ac.map(a=>'<div class="kpi '+(a.kind==='bank'?'b':a.kind==='petty_cash'?'p':'c')+'"><small>'+esc(a.name)+'</small><b>'+money(a.balance_cents)+'</b>'+(roleAdmin()?'<button class="secondary" data-balance-open="'+esc(a.id)+'">View statement</button>':'')+'</div>').join('');
+  document.querySelectorAll('[data-balance-open]').forEach(b=>b.onclick=()=>chooseAccount(b.dataset.balanceOpen));
+  if(tab==='sell'){
+   const chosen=$('cust')?.value,type=$('custType')?.value;
+   if(type&&document.activeElement?.id!=='cust'){
+    const rows=data.customers.filter(c=>c.customer_type===type);
+    $('cust').innerHTML=type==='walk'?'<option value="">Walk-in</option>':'<option value="">Select customer</option>'+elOptions(rows,'id',c=>c.name+' · owes '+money(c.balance_cents));
+    if(rows.some(c=>c.id===chosen))$('cust').value=chosen;
+   }
+   updateStockHint();
+   if($('recentSalesList'))$('recentSalesList').innerHTML=salesTable(data.sales.slice().sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||'')).slice(0,15));
+  }
+  // Historical reports, full statements, and in-progress dispatch forms are never auto-rerendered.
+  // Use the visible Refresh button when a complete transaction history is needed.
+ }catch(e){console.error('Live balances unavailable; use Refresh to retry',e)}
+ finally{syncBusy=false}
 }
-setInterval(syncRemote,30000);
+setInterval(syncRemote,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncRemote()});
+
 async function saveNewPin(){
  if(!roleAdmin())return;
  const target=$('changeRole').value,current=$('currentAdminPin').value,next=$('newRolePin').value,repeated=$('repeatRolePin').value;
@@ -308,7 +349,7 @@ function sell(){
  $('custType').onchange=filterCust;$('cust').onchange=()=>{};$('mode').onchange=()=>{};filterCust();
  $('saleSearch').oninput=filterSaleProducts;
  $('saleProduct').onchange=autoPrice;$('saleUnit').onchange=autoPrice;
- if($('saleShop'))$('saleShop').onchange=updateStockHint;
+ if($('shop'))$('shop').onchange=updateStockHint;
  autoPrice();
  $('addCart').onclick=()=>{try{makeCart()}catch(e){uiError(e)}};$('saleVat').onchange=drawTotal;$('saleWh').onchange=drawTotal;drawCart();
  $('addPay').onclick=()=>{payments[0].userEdited=true;payments.push({method:'Cash',amount_cents:0,reference:'',userEdited:true});paymentUI();updatePaymentBalance()};$('submitSale').onclick=submitSale;paymentUI();
