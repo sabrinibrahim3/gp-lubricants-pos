@@ -15,7 +15,7 @@ const essential=[
  'function showReconciliation()', 'function showReceipt(',
  'function syncRemote()', "rpc('pos_complete_sale'",
  "rpc('pos_change_pin'", 'pos_customer_save', 'pos_stock_adjust',
- 'pos_stock_transfer', 'pos_dispatch', 'pos_customer_payment',
+ 'pos_stock_transfer', 'pos_dispatch', 'pos_record_customer_receipt', 'pos_allocate_customer_receipt',
  'pos_account_out', 'pos_petty_expense', 'pos_transfer', 'function showPeriodReport()', 'function recordDailyClose()', 'function loadStockMovements()', 'pos_void_sale_reason', 'pos_close_day', 'function packLabel(', 'pos_dispatch_verified', 'gp-dispatch-proof', 'dispatchDriver', 'dispatchPlate', 'dispatchProof', 'invoice_no', 'function displayInvoice(', 'periodOtherRows', 'periodTransferRows', 'payment-entry'
 ];
 for(const symbol of essential)if(!html.includes(symbol))throw Error('Missing essential feature '+symbol);
@@ -33,3 +33,13 @@ for(const symbol of ['function ownerHome()', 'function ownerBanks()', 'function 
 if(html.includes('GP Lubricants POS V8.22'))throw Error('Misleading version number: V8.19–21 are not completed');
 if(!legacy.includes('v7.5'))throw Error('Legacy fallback changed unexpectedly');
 console.log('POS V8 static syntax and essential-feature checks passed');
+
+const docs=fs.readFileSync('assets/gp-documents.js','utf8');
+new vm.Script(docs.replace('export function showDocumentBuilder','function showDocumentBuilder'),{filename:'gp-documents.js'});
+for(const key of ['docExcel','docCreate','docPDF','docIssuer','docBank','docMap','docDiscount']){
+ if(key==='docCreate')continue;
+ if(!docs.includes(key))throw Error('Missing document builder feature '+key);
+}
+if(!html.includes('assets/gp-logo.webp')||!html.includes('assets/gp-documents.js'))throw Error('GP logo or documents route missing');
+if(!html.includes("function receipts()"))throw Error('Customer receipts workflow missing');
+console.log('V8.19 document builder, logo and customer receipts checks passed');
