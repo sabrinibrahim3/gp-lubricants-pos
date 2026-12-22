@@ -207,10 +207,13 @@ function createDocumentPdf(){
   doc.setFont('helvetica',bold?'bold':'normal');
   doc.setFontSize(size);
   const wrap=doc.splitTextToSize(clean,width-indent);
-  const height=Math.max(4,wrap.length*(size*.45)+space);
-  if(y+height>bottom)nextPage();
-  doc.text(wrap,left+indent,y);
-  y+=height;
+  const lineHeight=Math.max(4.4,size*.45);
+  for(const textLine of wrap){
+   if(y+lineHeight>bottom)nextPage();
+   doc.text(textLine,left+indent,y);
+   y+=lineHeight;
+  }
+  y+=space;
  };
  const render=(el)=>{
   const tag=el.tagName?.toUpperCase();if(!tag)return;
