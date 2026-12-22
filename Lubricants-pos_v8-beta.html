@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GP Lubricants POS V8.18.2 PDF Export Beta</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GP Lubricants POS V8.22 Owner Home Beta</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#edf2f6;color:#1b2937;font:15px system-ui,Segoe UI,sans-serif}main{max-width:1300px;margin:auto;padding:12px}header{background:#1d2b3a;color:white;padding:17px;border-radius:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}h2{font-size:1.14rem;margin:0 0 12px}h3{font-size:1rem}p{line-height:1.55}nav{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.card{background:white;border:1px solid #d9e1e8;border-radius:11px;padding:15px;margin-bottom:12px;overflow-x:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:12px}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}label{font-weight:650;display:block;font-size:.81rem;color:#455a6c;margin:5px 0}input,select{padding:10px;width:100%;border-radius:6px;border:1px solid #b4c2cf;background:white;font:inherit}input[type=checkbox]{width:auto;margin:0 6px}button{border:0;padding:10px 13px;border-radius:8px;background:#1d2b3a;color:white;font:inherit;font-weight:650;cursor:pointer;margin:3px}button.secondary{background:#e2e8f0;color:#17212b}button.active{background:#eba717;color:#1c2a37}button:disabled{opacity:.5;cursor:not-allowed}table{width:100%;border-collapse:collapse;font-size:.84rem}th,td{padding:8px 6px;border-bottom:1px solid #dce2e8;text-align:left;vertical-align:top}th{background:#f0f4f7}small,.muted{color:#64748b}.green{color:#15803d}.red{color:#b91c1c}.banner{background:#fff1c2;padding:12px;border-radius:8px;margin:12px 0}.stat{border-left:4px solid #15803d;padding:10px;background:#f5f9f7;border-radius:5px}#notice{padding:10px;display:none;margin:10px 0;border-radius:7px;background:#e3f8ea;white-space:pre-wrap}#notice.error{background:#fde8e8;color:#9f1239}.hidden{display:none!important}.toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.right{margin-left:auto}dialog{max-width:95vw;width:850px;border:0;border-radius:12px;padding:20px;box-shadow:0 15px 60px #0005}dialog::backdrop{background:#0f172a99}@media print{header,nav,.no-print,#notice,.banner,dialog button{display:none!important}body{background:white}main{max-width:none}.card{border:0}dialog{display:block;position:static;box-shadow:none;width:auto;max-width:none}}
 
@@ -150,7 +150,38 @@ input[type="checkbox"]{display:inline-block}
 .pdf-file-link{display:inline-flex;padding:11px 14px;border-radius:8px;background:#1d2b3a;color:white!important;font-weight:700;text-decoration:none;margin:4px 6px 4px 0;min-height:44px;align-items:center}
 @media(max-width:650px){.pdf-actions{display:grid;grid-template-columns:1fr 1fr}.pdf-actions #createPdfBtn{grid-column:1/-1}.pdf-actions #printDesktopBtn{display:none}.pdf-actions button{width:100%;margin:0}.pdf-file-link{width:100%;justify-content:center}.pdf-result{line-height:1.5}}
 @media print{.pdf-result,.pdf-actions{display:none!important}}
-</style></head><body><main><header><div><b>🛢️ GP Lubricants POS · V8.18.2 PDF EXPORT BETA</b><div style="font-size:.8rem;color:#cad5df">Connected to Supabase · Separate testing version</div></div><div id="identity"></div></header>
+
+/* Owner-first navigation — responsive, uncluttered and keeps V8.17 shop screens */
+.gp-heading{display:flex;align-items:center;gap:11px;min-width:0}
+.gp-brand-mark{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:12px;background:#f0b234;color:#15283b;font-size:1.08rem;font-weight:900;letter-spacing:-.07em;border:2px solid #ffdf89}
+.owner-welcome{background:#1d2b3a;color:white;border-radius:12px;padding:17px 19px;margin-bottom:10px}
+.owner-welcome h2{font-size:1.42rem;margin:3px 0}
+.owner-welcome p{margin:5px 0;color:#dce7f1;line-height:1.5}
+.owner-eyebrow{font-size:.72rem!important;font-weight:800;letter-spacing:.1em;color:#ffc75d!important}
+.owner-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:10px 0}
+.owner-metric{background:#fff;border:1px solid #dce4ec;padding:13px;border-radius:10px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.owner-metric small{font-weight:700;color:#576d7d;font-size:.8rem}
+.owner-metric b{font-size:1.17rem;overflow-wrap:anywhere}
+.owner-metric span{font-size:.76rem;color:#718194}
+.owner-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.owner-action{display:flex;gap:11px;align-items:center;text-align:left;background:#f8fafc;color:#192d3c;border:1px solid #dbe4ec;border-radius:11px;padding:14px;margin:0;min-width:0;min-height:75px}
+.owner-action:hover,.owner-action:focus-visible{background:#fff6dd;border-color:#e5ac37}
+.owner-action span:nth-child(2){flex:1;min-width:0}
+.owner-action b,.owner-action small{display:block}
+.owner-action b{font-size:.97rem;line-height:1.4}
+.owner-action small{margin-top:3px;font-size:.76rem;color:#617287;font-weight:400;line-height:1.3}
+.owner-action-icon{font-size:1.45rem}
+.owner-arrow{font-size:1.6rem;color:#8295a6}
+.owner-secondary{margin-top:10px}
+.owner-section-head{display:flex;justify-content:space-between;align-items:start;gap:14px;flex-wrap:wrap}
+.owner-bank-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.owner-bank-card{background:#fff;color:#1b2937;border:1px solid #d9e1e8;border-left:5px solid #1b5e9a;border-radius:10px;margin:0;padding:13px;display:flex;flex-direction:column;text-align:left;min-height:102px;gap:6px;min-width:0}
+.owner-bank-card span{font-weight:700;color:#66798b}
+.owner-bank-card b{font-size:1.13rem;overflow-wrap:anywhere}
+.owner-bank-card small{font-size:.76rem;color:#587c9d}
+@media(max-width:700px){.owner-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.owner-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.owner-bank-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:440px){.gp-brand-mark{width:38px;height:38px;flex-basis:38px}.owner-welcome{padding:14px}.owner-action{padding:10px 8px;gap:7px}.owner-action b{font-size:.85rem}.owner-action-icon{font-size:1.18rem}.owner-arrow{display:none}.owner-metric{padding:10px}.owner-metric b{font-size:1.02rem}.owner-bank-grid{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><main><header><div class="gp-heading"><span class="gp-brand-mark" aria-label="GP monogram">GP</span><div><b>GP Lubricants POS · V8.22 OWNER HOME BETA</b><div style="font-size:.8rem;color:#cad5df">Connected to Supabase · Separate testing version</div></div></div><div id="identity"></div></header>
 <div class="banner">TEST VERSION: Imported data is real. Authorized saves write to Supabase. Do not run trial sales on real balances. V7.5 is still the existing production website.</div>
 <div id="notice"></div>
 <section id="authBox" class="card" style="max-width:480px;margin:18px auto"><h2>🛢️ Lubricants POS — Sign in</h2><p class="muted">Select your shop and enter its PIN. Your session connects to the shared Supabase database.</p><div class="toolbar"><button class="active" data-role-choice="s1">Shop 1</button><button class="secondary" data-role-choice="s2">Shop 2</button><button class="secondary" data-role-choice="admin">Owner / Admin</button></div><p class="muted" id="roleHint">Shop 1 selected</p>
@@ -172,7 +203,7 @@ const cents=v=>Math.round(Number(v||0)*100);
 const fmtDate=()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const LOC={s1:'Shop 1',s2:'Shop 2',w1:'Warehouse 1',w2:'Warehouse 2',w3:'Warehouse 3'};
 const BANKS=['CBE-1','CBE-2','CBE-BA','BOA','Awash'];
-let chosenRole='s1';let profile=null,session=null,tab='sell',data={},cart=[],payments=[{method:'Cash',amount_cents:0,reference:'',userEdited:false}],loaded=[],saleKey=crypto.randomUUID(),busy=false,salePosting=false,bankView=null;
+let chosenRole='s1';let profile=null,session=null,tab='sell',ownerHomeInitialized=false,data={},cart=[],payments=[{method:'Cash',amount_cents:0,reference:'',userEdited:false}],loaded=[],saleKey=crypto.randomUUID(),busy=false,salePosting=false,bankView=null;
 function note(msg,bad=false){$('notice').style.display='block';$('notice').className=bad?'error':'';$('notice').textContent=msg}
 function elOptions(rows,valueKey,labelFn,empty=''){return empty+' '+rows.map(x=>'<option value="'+esc(x[valueKey])+'">'+esc(labelFn(x))+'</option>').join('')}
 function uiError(e){note((e&&e.message)||String(e),true)}
@@ -304,9 +335,9 @@ async function checkProfile(){
  if(error)throw error;profile=p&&p.active?p:null;
  $('authBox').classList.add('hidden');$('identity').innerHTML=esc(p?.display_name||'Pending approval')+' <button class="secondary" id="logout">Sign out</button>';$('logout').onclick=signout;
  $('pending').classList.toggle('hidden',!!profile);$('workspace').classList.toggle('hidden',!profile);
- if(profile)await refresh();
+ if(profile){if(roleAdmin()&&!ownerHomeInitialized){tab='home';ownerHomeInitialized=true}else if(!roleAdmin()){tab='sell';ownerHomeInitialized=false}await refresh()}
 }
-async function signout(){await db.auth.signOut();profile=null;session=null;await checkProfile()}
+async function signout(){await db.auth.signOut();profile=null;session=null;ownerHomeInitialized=false;tab='sell';await checkProfile()}
 document.querySelectorAll('[data-role-choice]').forEach(b=>b.onclick=()=>{chosenRole=b.dataset.roleChoice;document.querySelectorAll('[data-role-choice]').forEach(x=>x.className=x===b?'active':'secondary');$('roleHint').textContent=chosenRole==='admin'?'Owner / Admin selected':chosenRole==='s1'?'Shop 1 selected':'Shop 2 selected';});
 $('signin').onclick=async()=>{const button=$('signin');button.disabled=true;try{
  const pin=$('rolePin').value;
@@ -327,15 +358,18 @@ $('refreshProfile').onclick=async()=>{try{await checkProfile();if(!profile)note(
 $('logoutPending').onclick=signout;$('closeDlg').onclick=()=>$('printDlg').close();
 db.auth.onAuthStateChange(()=>{setTimeout(()=>checkProfile().catch(uiError),0)});
 function render(){
- const tabs=[['sell','🧾 Sell'],['tranche','📦 Tranche'],['cash','💵 Cash'],['stock','🛢️ Stock'],['customers','🏢 Customers'],['reports','📊 Reports']];
- if(roleAdmin())tabs.push(['dashboard','⚙️ Admin']);
+ const tabs=roleAdmin()?
+ [['home','🏠 Home'],['sell','🧾 Sell'],['tranche','📦 Tranche'],['cash','💵 Cash'],['stock','🛢️ Stock'],['customers','🏢 Customers'],['reports','📊 Reports'],['banks','🏦 Banks'],['dashboard','⚙️ Tools']]:
+ [['sell','🧾 Sell'],['tranche','📦 Tranche'],['cash','💵 Cash'],['stock','🛢️ Stock'],['customers','🏢 Customers'],['reports','📊 Reports']];
  $('tabs').innerHTML=tabs.map(([value,label])=>'<button data-tab="'+value+'" class="'+(tab===value?'active':'secondary')+'">'+label+'</button>').join('')+'<button id="reload" class="secondary">↻ Refresh</button>';
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
  $('reload').onclick=()=>refresh().then(()=>note('Shared data refreshed')).catch(uiError);
  let ac=data.accounts.filter(a=>roleAdmin()||a.shop_id===assigned());
- $('balances').innerHTML=ac.map(a=>'<div class="kpi '+(a.kind==='bank'?'b':a.kind==='petty_cash'?'p':'c')+'"><small>'+esc(a.name)+'</small><b>'+money(a.balance_cents)+'</b>'+(roleAdmin()?'<button class="secondary" data-balance-open="'+esc(a.id)+'">Transactions</button>':'')+'</div>').join('');document.querySelectorAll('[data-balance-open]').forEach(b=>b.onclick=()=>chooseAccount(b.dataset.balanceOpen));
- ({dashboard:dashboard,sell:sell,customers:customers,stock:stock,tranche:tranche,cash:cash,reports:reports})[tab]();
+ // Do not show a wall of bank balances above the Owner's home screen.
+ $('balances').innerHTML=roleAdmin()?'':ac.map(a=>'<div class="kpi '+(a.kind==='bank'?'b':a.kind==='petty_cash'?'p':'c')+'"><small>'+esc(a.name)+'</small><b>'+money(a.balance_cents)+'</b></div>').join('');
+ ({home:ownerHome,banks:ownerBanks,dashboard:dashboard,sell:sell,customers:customers,stock:stock,tranche:tranche,cash:cash,reports:reports})[tab]();
 }
+
 let syncBusy=false,lastSync=0;
 async function syncRemote(){
  // Lightweight polling: never reload full sales/payment/account histories while staff type.
@@ -369,8 +403,12 @@ async function syncRemote(){
   }
   lastSync=Date.now();
   const ac=data.accounts.filter(a=>roleAdmin()||a.shop_id===assigned());
-  $('balances').innerHTML=ac.map(a=>'<div class="kpi '+(a.kind==='bank'?'b':a.kind==='petty_cash'?'p':'c')+'"><small>'+esc(a.name)+'</small><b>'+money(a.balance_cents)+'</b>'+(roleAdmin()?'<button class="secondary" data-balance-open="'+esc(a.id)+'">View statement</button>':'')+'</div>').join('');
-  document.querySelectorAll('[data-balance-open]').forEach(b=>b.onclick=()=>chooseAccount(b.dataset.balanceOpen));
+  if(!roleAdmin()){
+   $('balances').innerHTML=ac.map(a=>'<div class="kpi '+(a.kind==='bank'?'b':a.kind==='petty_cash'?'p':'c')+'"><small>'+esc(a.name)+'</small><b>'+money(a.balance_cents)+'</b></div>').join('');
+  }
+  if(tab==='home')refreshOwnerHomeKPIs();
+  if(tab==='banks')refreshOwnerBanksBalances();
+
   if(tab==='sell'){
    const chosen=$('cust')?.value,type=$('custType')?.value;
    if(type&&document.activeElement?.id!=='cust'){
@@ -417,6 +455,47 @@ function renderPreservingForms(){
  if(tab==='stock'&&open&&$('stockSearch'))$('stockSearch').dispatchEvent(new Event('input'));
  if(tab==='reports'){showReport();showPetty();showReconciliation()}
  if(tab==='cash'&&$('accountSelected'))accountRows();
+}
+
+function ownerHome(){
+ if(!roleAdmin()){tab='sell';render();return}
+ $('screen').innerHTML='<section class="owner-welcome"><p class="owner-eyebrow">OWNER / ADMIN CONTROL CENTER</p><h2>Business overview</h2><p>Choose where you want to work. Bank accounts and daily closing are available on demand, not crowded across the home screen.</p></section>'+
+ '<div class="owner-metrics" id="ownerMetrics"></div>'+
+ '<div class="card"><h2>Quick access</h2><div class="owner-actions">'+
+ [['sell','🧾','New sale','Create or review invoices'],['banks','🏦','Banks & accounts','Balances and transactions'],['cash','💵','Cash & deposits','Expenses and transfers'],['stock','🛢️','Stock & warehouses','Inventory at all five locations'],['tranche','📦','Tranche dispatch','Load orders with photo proof'],['customers','👥','Customers & credit','Customer records and statements'],['reports','📊','Reports','Sales and collection periods'],['dashboard','⚙️','Admin tools','PIN, adjustments and backups']].map(v=>'<button type="button" class="owner-action" data-owner-tab="'+v[0]+'"><span class="owner-action-icon">'+v[1]+'</span><span><b>'+v[2]+'</b><small>'+v[3]+'</small></span><span class="owner-arrow">›</span></button>').join('')+
+ '</div></div><div class="card owner-secondary"><h2>Shop management</h2><p class="muted">Daily cash closing is primarily a Shop 1 / Shop 2 workflow. Owners may review or perform it when necessary.</p><button class="secondary" id="ownerDailyClose">View daily closing</button></div>';
+ document.querySelectorAll('[data-owner-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.ownerTab;render()});
+ $('ownerDailyClose').onclick=()=>{tab='cash';render();const d=$('adminCloseDetails');if(d){d.open=true;d.scrollIntoView({block:'start'})}};
+ refreshOwnerHomeKPIs();
+}
+function refreshOwnerHomeKPIs(){
+ const box=$('ownerMetrics');if(!roleAdmin()||!box)return;
+ const accounts=data.accounts||[],sales=data.sales||[],customers=data.customers||[];
+ const sum=(a)=>a.reduce((n,x)=>n+Number(x.balance_cents||0),0);
+ const bank=accounts.filter(a=>a.kind==='bank'),cash=accounts.filter(a=>a.id==='s1Sales'||a.id==='s2Sales'),owed=customers.filter(c=>Number(c.balance_cents)>0);
+ const pending=(data.sale_items||[]).filter(i=>{const s=sales.find(x=>x.id===i.sale_id);return s&&!s.voided&&s.pickup_mode==='TR'&&Number(i.loaded_pieces)<Number(i.quantity_pieces)});
+ const metrics=[
+ ['Shop cash (POS)',money(sum(cash)),'Cash balances — both shops'],
+ ['Bank accounts (POS)',String(bank.length),'Open Banks to inspect balances'],
+ ['Customer receivables',money(sum(owed)),'Recorded customer balances'],
+ ['Tranche orders',String(pending.length),'Order lines awaiting loading']
+ ];
+ box.innerHTML=metrics.map(([label,value,sub])=>'<div class="owner-metric"><small>'+esc(label)+'</small><b>'+esc(value)+'</b><span>'+esc(sub)+'</span></div>').join('');
+}
+function ownerBanks(){
+ if(!roleAdmin()){tab='cash';render();return}
+ $('screen').innerHTML='<div class="card"><div class="owner-section-head"><div><h2>🏦 Banks & accounts</h2><p class="muted">Select any account to inspect its transactions. These figures are current POS test balances, not finalized bank statements.</p></div><button class="secondary" data-owner-home>← Home</button></div><div id="ownerBankCards" class="owner-bank-grid"></div></div>'+
+ '<div class="card"><h3>More financial actions</h3><button class="secondary" id="ownerCashActions">Cash, deposits & expenses</button> <button class="secondary" id="ownerBankReports">Financial reports</button></div>';
+ $('ownerCashActions').onclick=()=>{tab='cash';render()};
+ $('ownerBankReports').onclick=()=>{tab='reports';render()};
+ document.querySelector('[data-owner-home]').onclick=()=>{tab='home';render()};
+ refreshOwnerBanksBalances();
+}
+function refreshOwnerBanksBalances(){
+ const box=$('ownerBankCards');if(!box||!roleAdmin())return;
+ const ac=(data.accounts||[]).filter(a=>a.kind==='bank').slice().sort((a,b)=>a.name.localeCompare(b.name));
+ box.innerHTML=ac.map(a=>'<button class="owner-bank-card" type="button" data-owner-bank="'+esc(a.id)+'"><span>'+esc(a.name)+'</span><b>'+money(a.balance_cents)+'</b><small>View transactions & statement ›</small></button>').join('')||'<p class="muted">No bank accounts configured.</p>';
+ box.querySelectorAll('[data-owner-bank]').forEach(b=>b.onclick=()=>chooseAccount(b.dataset.ownerBank));
 }
 function dashboard(){
  if(!roleAdmin()){tab='sell';render();return}
