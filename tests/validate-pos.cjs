@@ -22,5 +22,10 @@ for(const symbol of essential)if(!html.includes(symbol))throw Error('Missing ess
 if(html.includes('SUPABASE_SERVICE_ROLE_KEY')||html.includes('sb_secret_'))throw Error('Privileged secret appears in client');
 if(html.includes('id="reportStockPrint"'))throw Error('Stock report still duplicated in Reports tab');
 if(html.includes("perform('pos_dispatch',"))throw Error('Old unverified dispatch path is still present');
+if(!html.includes('function filterSaleProducts()'))throw Error('V8.18 product search missing');
+if(!html.includes('function recentSales('))throw Error('V8.18 recent receipt sorting missing');
+if(!html.includes("setInterval(syncRemote,60000)"))throw Error('Expected lightweight polling schedule missing');
+if(html.includes("setInterval(syncRemote,30000)"))throw Error('Old full-history 30-second polling retained');
+if(!html.includes("db.from('sales').select('*').order('created_at'"))throw Error('Expected bounded recent-sales query missing');
 if(!legacy.includes('v7.5'))throw Error('Legacy fallback changed unexpectedly');
 console.log('POS V8 static syntax and essential-feature checks passed');
