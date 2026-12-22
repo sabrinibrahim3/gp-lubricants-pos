@@ -648,10 +648,51 @@ document.addEventListener('click',e=>{
   perform('pos_void_sale_reason',{p_sale:b.dataset.void,p_reason:reason.trim()},'Receipt voided with documented reason');
  }
 });
-function customerStatement(id){
+
+async function customerStatement(id){
  const c=data.customers.find(x=>x.id===id);if(!c)return;
- const sales=data.sales.filter(x=>x.customer_id===id&&!x.voided),pays=data.payments.filter(x=>x.customer_id===id&&!x.sale_id);
- printPanel('Customer account statement — '+c.name,'<p>Type '+esc(c.customer_type)+' · Limit '+money(c.credit_limit_cents)+' · Outstanding <b>'+money(c.balance_cents)+'</b></p><h3>Sales / credit</h3><table><tr><th>Date</th><th>Receipt</th><th>Net</th><th>Credit</th></tr>'+sales.map(x=>'<tr><td>'+esc(x.sale_date)+'</td><td>'+esc(x.id)+'</td><td>'+money(x.net_cents)+'</td><td>'+money(data.payments.filter(p=>p.sale_id===x.id&&p.method==='Credit').reduce((t,p)=>t+Number(p.amount_cents),0))+'</td></tr>').join('')+'</table><h3>Payments</h3><table><tr><th>Date</th><th>Account</th><th>Amount</th></tr>'+pays.map(p=>'<tr><td>'+esc(p.payment_date)+'</td><td>'+esc(data.accounts.find(a=>a.id===p.account_id)?.name||p.account_id)+'</td><td>'+money(p.amount_cents)+'</td></tr>').join('')+'</table>');
+ try{
+  const [newReceipts,newAllocations]=await Promise.all([
+   query('customer_receipts','*',q=>q.eq('customer_id',id)),query('receipt_allocations','*')
+  ]);
+  const invoices=data.sales.filter(s=>s.customer_id===id&&!s.voided);
+  const eligible=new Set(invoices.map(x=>x.id));
+  const events=[];
+  for(const inv of invoices){
+   const credit=data.payments.filter(p=>p.sale_id===inv.id&&p.method==='Credit').reduce((n,p)=>n+Number(p.amount_cents),0);
+   if(credit>0)events.push({date:inv.sale_date,time:inv.created_at,kind:'Invoice credit',ref:inv.invoice_no||inv.id,plus:credit,minus:0,advance:0});
+  }
+  for(const payment of data.payments.filter(p=>p.customer_id===id&&!p.sale_id&&!p.customer_receipt_id)){
+   if(payment.method==='Credit')continue;
+   events.push({date:payment.payment_date,time:payment.created_at,kind:'Legacy repayment — invoice not identified',ref:payment.reference||'—',plus:0,minus:Number(payment.amount_cents),advance:0});
+  }
+  for(const rec of newReceipts){
+   events.push({date:rec.receipt_date,time:rec.created_at,kind:'Customer receipt — bank/cash',ref:rec.reference||String(rec.id).slice(0,10),plus:0,minus:0,advance:Number(rec.received_cents)});
+  }
+  const receiptById=new Map(newReceipts.map(r=>[r.id,r]));
+  for(const alloc of newAllocations.filter(a=>eligible.has(a.sale_id)&&receiptById.has(a.receipt_id))){
+   const sale=invoices.find(s=>s.id===alloc.sale_id);
+   events.push({date:alloc.created_at?.slice(0,10)||'',time:alloc.created_at,kind:'Receipt applied to invoice',ref:sale?.invoice_no||alloc.sale_id,plus:0,minus:Number(alloc.amount_cents),advance:-Number(alloc.amount_cents)});
+  }
+  events.sort((a,b)=>String(a.time||a.date).localeCompare(String(b.time||b.date)));
+  let movement=0,advances=0;
+  const lines=events.map(x=>{
+   movement+=x.plus-x.minus;advances+=x.advance;
+   return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.kind)+'</td><td>'+esc(x.ref)+'</td><td>'+(x.plus?money(x.plus):'')+'</td><td>'+(x.minus?money(x.minus):'')+'</td><td>'+money(movement)+'</td></tr>'
+  }).join('');
+  const current=Number(c.balance_cents);
+  const unexplained=current-movement;
+  const totalUnapplied=newReceipts.reduce((n,r)=>n+Number(r.unapplied_cents),0);
+  const legacyWarning='<p class="notice-important"><b>Historical balance caution:</b> The running column shows recorded debt movements from the available ledger, starting at zero; it is <b>not</b> an authorized opening balance. Older repayments were not linked to individual invoices. The difference below remains visible until your historic balances are verified; no artificial balancing entries have been created.</p>';
+  printPanel('Customer account statement — '+c.name,
+   '<p><b>Customer:</b> '+esc(c.name)+' | Type: '+esc(c.customer_type)+'</p>'+
+   '<p><b>Current POS outstanding:</b> '+money(current)+' | Credit limit: '+money(c.credit_limit_cents)+
+   ' | <b>Unapplied customer funds:</b> '+money(totalUnapplied)+'</p>'+
+   '<p><b>Unverified opening / legacy difference:</b> '+money(unexplained)+'</p>'+legacyWarning+
+   '<h3>Chronological credit, repayment and advance activity</h3>'+
+   '<div class="finance-rows"><table><tr><th>Date</th><th>Movement type</th><th>Invoice / reference</th><th>Debt increase</th><th>Debt reduction</th><th>Movement-only running debt</th></tr>'+lines+'</table></div>'+
+   '<p>Note: New receipts are counted once as money received, and only their allocations reduce debt. Unapplied advances remain separate from invoice balances.</p>');
+ }catch(e){uiError(e)}
 }
 
 function customers(){
