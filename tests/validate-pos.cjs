@@ -27,5 +27,7 @@ if(!html.includes('function recentSales('))throw Error('V8.18 recent receipt sor
 if(!html.includes("setInterval(syncRemote,60000)"))throw Error('Expected lightweight polling schedule missing');
 if(html.includes("setInterval(syncRemote,30000)"))throw Error('Old full-history 30-second polling retained');
 if(!html.includes("db.from('sales').select('*').order('created_at'"))throw Error('Expected bounded recent-sales query missing');
+if(html.includes('onclick="window.print()">Print / Save PDF'))throw Error('Old iOS-unfriendly print button still exists');
+for(const symbol of ['function createDocumentPdf()', 'function createPdfForDownload()', 'openPdfFile', 'downloadPdfFile', 'createPdfBtn', 'jspdf.umd.min.js'])if(!html.includes(symbol))throw Error('PDF export missing '+symbol);
 if(!legacy.includes('v7.5'))throw Error('Legacy fallback changed unexpectedly');
 console.log('POS V8 static syntax and essential-feature checks passed');
