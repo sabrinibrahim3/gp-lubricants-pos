@@ -62,7 +62,7 @@ for(const feature of ['const numberWords','function syncAmountWords','function l
 console.log('V8.19.3 A4 print, direct-edit preview, amount words and quick import checks passed');
 
 for(const issuer of ["nova","bahr","gp","semira"]){
- if(!docs.includes('data-issuer-card')||!docs.includes("value=\\""+issuer+"\\""))throw Error('Missing company chooser '+issuer);
+ if(!docs.includes('data-issuer-card')||!docs.includes('value="'+issuer+'"'))throw Error('Missing company chooser '+issuer);
 }
 for(const asset of ['assets/doc-nova.webp','assets/doc-semira.webp']){
  if(!fs.existsSync(asset)||fs.statSync(asset).size<1000)throw Error('Missing stationery template '+asset);
