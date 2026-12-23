@@ -32,7 +32,7 @@ export function showDocumentBuilder(root,props){
  const setMsg=t=>{const elStatus=el('docStatus');if(elStatus)elStatus.textContent=t};
  const actions='<div class="doc-library card"><div class="doc-library-heading"><div><h2>📂 GP / Bahr Al Ahmar documents</h2><p class="muted">Choose the issuing company. Each company uses its own letterhead, stamp and reference numbers.</p></div><button id="docOwnerHome" class="secondary">Owner Home</button></div><label>Issuing company for new documents</label><select id="docNewIssuer"><option value="gp">General Petroleum (GP)</option><option value="bahr">Bahr Al Ahmar</option></select><details class="doc-brand-settings"><summary>⚙ Company letterhead and stamp settings (Admin)</summary><p class="muted">Upload each company’s approved images once. Files are saved in Admin-restricted company settings.</p><label>Company</label><select id="brandCompany"><option value="gp">General Petroleum</option><option value="bahr">Bahr Al Ahmar</option></select><label>Full official letterhead image (optional)</label><input id="brandHeaderUpload" type="file" accept="image/png,image/jpeg,image/webp"><label>Approved company stamp</label><input id="brandStampUpload" type="file" accept="image/png,image/jpeg,image/webp"><label>Approved signature (optional)</label><input id="brandSignUpload" type="file" accept="image/png,image/jpeg,image/webp"><div id="brandImagePreview"></div><label>English company name</label><input id="brandEnglishName"><label>English address and contact</label><textarea id="brandEnglishAddress" rows="2"></textarea><label>Arabic company details</label><textarea id="brandArabic" rows="2" dir="rtl"></textarea><label>Signatory label</label><input id="brandSignatory"><button id="brandSaveSettings">Save company settings</button><p id="brandStatus" class="muted"></p></details><div class="doc-start-actions"><button data-doc-start="proforma">+ Proforma</button><button data-doc-start="permit">+ Permit supporting draft</button><button data-doc-start="commercial">+ Commercial invoice</button><button data-doc-start="custom">+ Other document</button></div><div class="doc-list-search"><input id="docSearchHistory" placeholder="Search number or customer"><button id="docReloadHistory" class="secondary">Refresh</button></div><div id="docHistory">Loading documents…</div><button id="docRestoreUnsaved" class="secondary" hidden>Restore unsaved draft from this device</button></div>';
  root.insertAdjacentHTML('afterbegin',actions);
- const style=document.createElement('style');style.textContent="\n .doc-check{display:flex!important;align-items:center;gap:9px}.doc-check input{width:20px;height:20px;flex:0 0 auto}\n .doc-paper{font-family:Arial,sans-serif;color:#151515;background:#fff;box-shadow:none;border:1px solid #b8c3cd;padding:18px;min-height:940px;max-width:794px;margin:auto}\n .gp-letterhead{display:grid;grid-template-columns:1fr 1.2fr 1fr;align-items:start;gap:12px;min-height:105px}\n .gp-letter-en,.gp-letter-ar{font-size:11px;white-space:normal;overflow-wrap:anywhere}.gp-letter-en b{font-size:14px}.gp-letter-ar{text-align:right}\n .gp-letterhead img{display:block;width:100%;max-height:90px;object-fit:contain;background:transparent}\n .doc-paper h2{text-align:center;font:bold 16px Arial,sans-serif;margin:12px 0 17px}\n .doc-paper table{table-layout:fixed;border-collapse:collapse;width:100%;font-size:10px}\n .doc-paper th,.doc-paper td{border:1px solid #161616;padding:4px 5px;overflow-wrap:anywhere;vertical-align:top}\n .doc-paper th{text-align:left}.doc-paper .numeric{text-align:right}\n .gp-meta-table th{width:13%}.gp-meta-table td{width:20%}\n .gp-line-table{overflow-x:auto}.gp-line-table th{text-align:center}.gp-line-table td{font-size:10px}\n .gp-totals th{width:26%}.gp-terms{display:grid;grid-template-columns:1fr 1fr;min-height:170px;border:1px solid #111;margin-top:34px}\n .gp-terms>div{padding:8px;font-size:10px;overflow-wrap:anywhere}.gp-terms>div+div{border-left:1px solid #111}.gp-terms b{display:block;border-bottom:1px solid #111;padding-bottom:7px}.gp-terms p{white-space:pre-wrap;line-height:1.55}\n .gp-bottom{min-height:112px;display:flex;align-items:end;justify-content:space-between;gap:12px;margin-top:22px}\n .gp-bottom>div{align-self:center}.gp-bottom figure{width:180px;margin:0;text-align:center}.gp-bottom img{display:block;max-height:86px;max-width:166px;object-fit:contain;margin:auto}.gp-bottom figcaption{border-top:1px solid #444;padding-top:5px}\n .doc-library{width:100%}.doc-library-heading{display:flex;justify-content:space-between;align-items:start;gap:12px}\n .doc-start-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:13px 0}.doc-start-actions button{min-height:65px;white-space:normal}\n .doc-list-search{display:flex;gap:8px;margin:10px 0}.doc-list-search input{max-width:350px}\n .doc-history-row{display:grid;grid-template-columns:minmax(140px,1.1fr) minmax(110px,.7fr) minmax(180px,1.2fr);gap:10px;align-items:center;border-bottom:1px solid #e2e8ee;padding:11px 0}\n .doc-history-row small{display:block;color:#667c8c}.doc-history-buttons{display:flex;gap:5px;flex-wrap:wrap}.doc-history-buttons button{padding:7px 9px;margin:0;font-size:.84rem}\n @media(max-width:680px){.doc-start-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.doc-history-row{grid-template-columns:1fr 1fr}.doc-history-buttons{grid-column:1/-1}.doc-paper{padding:9px;min-height:0}.gp-letterhead{min-height:65px;gap:5px}.gp-letterhead img{max-height:55px}.gp-letter-en,.gp-letter-ar{font-size:6.5px}.gp-letter-en b{font-size:8px}.doc-paper th,.doc-paper td{font-size:7px;padding:2px}.gp-terms>div{font-size:8px}.gp-terms{min-height:130px}}\n";root.appendChild(style);const brandStyle=document.createElement('style');brandStyle.textContent="\n.company-full-letterhead{display:block;width:100%;max-height:143px;height:auto;object-fit:contain;margin-bottom:5px;}\n.bahr-wordmark{font-size:18px;font-weight:900;color:#a8323e;text-align:center;align-self:center}\n.doc-brand-settings{padding:12px;border:1px solid #c8d5e0;border-radius:10px;background:#f8fafc;margin:13px 0}\n.doc-brand-settings>summary{cursor:pointer;font-size:.96rem;font-weight:750;min-height:38px}\n.doc-brand-settings input[type=file]{max-width:100%}\n@media(max-width:650px){.company-full-letterhead{max-height:82px}.bahr-wordmark{font-size:12px}}\n";root.appendChild(brandStyle);
+ const style=document.createElement('style');style.textContent="\n .doc-check{display:flex!important;align-items:center;gap:9px}.doc-check input{width:20px;height:20px;flex:0 0 auto}\n .doc-paper{font-family:Arial,sans-serif;color:#151515;background:#fff;box-shadow:none;border:1px solid #b8c3cd;padding:18px;min-height:940px;max-width:794px;margin:auto}\n .gp-letterhead{display:grid;grid-template-columns:1fr 1.2fr 1fr;align-items:start;gap:12px;min-height:105px}\n .gp-letter-en,.gp-letter-ar{font-size:11px;white-space:normal;overflow-wrap:anywhere}.gp-letter-en b{font-size:14px}.gp-letter-ar{text-align:right}\n .gp-letterhead img{display:block;width:100%;max-height:90px;object-fit:contain;background:transparent}\n .doc-paper h2{text-align:center;font:bold 16px Arial,sans-serif;margin:12px 0 17px}\n .doc-paper table{table-layout:fixed;border-collapse:collapse;width:100%;font-size:10px}\n .doc-paper th,.doc-paper td{border:1px solid #161616;padding:4px 5px;overflow-wrap:anywhere;vertical-align:top}\n .doc-paper th{text-align:left}.doc-paper .numeric{text-align:right}\n .gp-meta-table th{width:13%}.gp-meta-table td{width:20%}\n .gp-line-table{overflow-x:auto}.gp-line-table th{text-align:center}.gp-line-table td{font-size:10px}\n .gp-totals th{width:26%}.gp-terms{display:grid;grid-template-columns:1fr 1fr;min-height:170px;border:1px solid #111;margin-top:34px}\n .gp-terms>div{padding:8px;font-size:10px;overflow-wrap:anywhere}.gp-terms>div+div{border-left:1px solid #111}.gp-terms b{display:block;border-bottom:1px solid #111;padding-bottom:7px}.gp-terms p{white-space:pre-wrap;line-height:1.55}\n .gp-bottom{min-height:112px;display:flex;align-items:end;justify-content:space-between;gap:12px;margin-top:22px}\n .gp-bottom>div{align-self:center}.gp-bottom figure{width:180px;margin:0;text-align:center}.gp-bottom img{display:block;max-height:86px;max-width:166px;object-fit:contain;margin:auto}.gp-bottom figcaption{border-top:1px solid #444;padding-top:5px}\n .doc-library{width:100%}.doc-library-heading{display:flex;justify-content:space-between;align-items:start;gap:12px}\n .doc-start-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:13px 0}.doc-start-actions button{min-height:65px;white-space:normal}\n .doc-list-search{display:flex;gap:8px;margin:10px 0}.doc-list-search input{max-width:350px}\n .doc-history-row{display:grid;grid-template-columns:minmax(140px,1.1fr) minmax(110px,.7fr) minmax(180px,1.2fr);gap:10px;align-items:center;border-bottom:1px solid #e2e8ee;padding:11px 0}\n .doc-history-row small{display:block;color:#667c8c}.doc-history-buttons{display:flex;gap:5px;flex-wrap:wrap}.doc-history-buttons button{padding:7px 9px;margin:0;font-size:.84rem}\n @media(max-width:680px){.doc-start-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.doc-history-row{grid-template-columns:1fr 1fr}.doc-history-buttons{grid-column:1/-1}.doc-paper{padding:9px;min-height:0}.gp-letterhead{min-height:65px;gap:5px}.gp-letterhead img{max-height:55px}.gp-letter-en,.gp-letter-ar{font-size:6.5px}.gp-letter-en b{font-size:8px}.doc-paper th,.doc-paper td{font-size:7px;padding:2px}.gp-terms>div{font-size:8px}.gp-terms{min-height:130px}}\n";root.appendChild(style);const brandStyle=document.createElement('style');brandStyle.textContent="\n.company-full-letterhead{display:block;width:100%;max-height:143px;height:auto;object-fit:contain;margin-bottom:5px;}\n.bahr-wordmark{font-size:18px;font-weight:900;color:#a8323e;text-align:center;align-self:center}\n.doc-brand-settings{padding:12px;border:1px solid #c8d5e0;border-radius:10px;background:#f8fafc;margin:13px 0}\n.doc-brand-settings>summary{cursor:pointer;font-size:.96rem;font-weight:750;min-height:38px}\n.doc-brand-settings input[type=file]{max-width:100%}\n@media(max-width:650px){.company-full-letterhead{max-height:82px}.bahr-wordmark{font-size:12px}}\n";root.appendChild(brandStyle);const quickStyle=document.createElement('style');quickStyle.textContent="\n/* Fixed A4 paper size: mobile scrolls instead of squeezing or cropping table columns. */\n.doc-layout{grid-template-columns:minmax(0,1fr)!important;}\n.doc-form{display:none;}\n.doc-layout.advanced-open{grid-template-columns:minmax(250px,360px) minmax(0,1fr)!important;}\n.doc-layout.advanced-open .doc-form{display:block;}\n.doc-preview{min-width:0;overflow:auto}\n.doc-paper{box-sizing:border-box!important;width:794px!important;max-width:none!important;min-width:794px!important;min-height:1123px!important;margin:0 auto!important;padding:35px!important;overflow:visible!important;}\n.gp-meta-table,.gp-totals,.gp-line-table table{width:100%!important;table-layout:fixed!important}\n.gp-line-table{overflow:visible!important;}\n.doc-live-edit{cursor:text;display:inline-block;min-width:12px;max-width:100%;overflow-wrap:anywhere;white-space:pre-wrap}\n.doc-live-edit:focus{outline:2px solid #d7a027;background:#fff9e7;outline-offset:1px}\n.doc-edit-placeholder{opacity:.35}\n.doc-quick-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:12px 0;}\n.doc-quick-actions button,.doc-quick-actions label{margin:0;min-height:42px}\n.doc-preview h3{margin:0 0 8px}\n@media(max-width:950px){.doc-layout.advanced-open{display:block!important;}.doc-layout.advanced-open .doc-form{margin-bottom:12px;}}\n@media(max-width:840px){.doc-paper{margin:0!important;}.doc-preview{overflow-x:auto!important}}\n@media print{.doc-live-edit{outline:none!important;}.doc-edit-placeholder{display:none}}\n";root.appendChild(quickStyle);
  root.querySelector('.doc-welcome').hidden=true;
  root.querySelector('.doc-toolstrip').hidden=true;
  root.querySelector('.doc-layout').hidden=true;
@@ -177,6 +177,31 @@ export function showDocumentBuilder(root,props){
  const model=()=>Object.fromEntries(fieldIds.map(id=>[id,el(id).type==='checkbox'?el(id).checked:el(id).value]));
  const totals=()=>rows.reduce((sum,r)=>sum+Number(r.qty||0)*Number(r.price||0),0);
  const net=()=>Math.max(0,totals()-Number(el('docDiscount').value||0));
+
+ const numberWords=(amount,currency)=>{
+  const unit={USD:['US dollar','US dollars','cent','cents'],ETB:['Ethiopian birr','Ethiopian birr','cent','cents'],AED:['UAE dirham','UAE dirhams','fils','fils'],EUR:['euro','euros','cent','cents']}[currency]||['unit','units','cent','cents'];
+  if(!Number.isFinite(+amount)||+amount<0||+amount>999999999999.99)return 'Amount outside supported range';
+  const ones=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+  const tens=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+  const small=n=>n<20?ones[n]:n<100?tens[Math.floor(n/10)]+(n%10?'-'+ones[n%10]:''):ones[Math.floor(n/100)]+' hundred'+(n%100?' '+small(n%100):'');
+  const cardinal=n=>{
+   if(!n)return 'zero';
+   let parts=[];
+   for(const [div,name] of [[1000000000,'billion'],[1000000,'million'],[1000,'thousand'],[1,'']]){
+    const chunk=Math.floor(n/div);n%=div;
+    if(chunk)parts.push(small(chunk)+(name?' '+name:''));
+   }
+   return parts.join(' ');
+  };
+  const value=Math.round(Number(amount)*100),whole=Math.floor(value/100),minor=value%100;
+  return (cardinal(whole)+' '+(whole===1?unit[0]:unit[1])+(minor?' and '+cardinal(minor)+' '+(minor===1?unit[2]:unit[3]):' only')).replace(/^./,c=>c.toUpperCase());
+ };
+ function syncAmountWords(){
+  const result=numberWords(net(),el('docCurrency').value);
+  el('docWords').value=result;
+  return result;
+ }
+
  function drawLines(){
   el('docLines').innerHTML=rows.map((r,i)=>'<div class="doc-line">'+
    '<div class="doc-line-main"><label>Item '+(i+1)+' description</label><input data-i="'+i+'" data-k="description" value="'+esc(r.description)+'"></div>'+
@@ -186,29 +211,59 @@ export function showDocumentBuilder(root,props){
   el('docLines').querySelectorAll('[data-delete]').forEach(button=>button.onclick=()=>{rows.splice(+button.dataset.delete,1);if(!rows.length)rows.push({hs:'',description:'',unit:'',origin:'',qty:1,price:0});drawLines();preview()});
  }
 
+
+ function editable(value,field,index){
+  return '<span class="doc-live-edit" contenteditable="true" spellcheck="false" role="textbox" tabindex="0" data-edit-field="'+esc(field)+'" '+(index===undefined?'':'data-edit-row="'+index+'"')+' aria-label="Edit '+esc(field)+'" title="Click to edit">'+(esc(String(value??'')).replace(/\n/g,'<br>')||'<span class="doc-edit-placeholder">Edit</span>')+'</span>';
+ }
+ function liveEdit(event){
+  const target=event.target.closest('[data-edit-field]');if(!target||!el('docPreview').contains(target))return;
+  const field=target.dataset.editField,raw=target.innerText.trim();
+  if(target.dataset.editRow!==undefined){
+   const row=rows[Number(target.dataset.editRow)];
+   if(!row)return;
+   const key=field==='brand'?'brand':field;
+   if(['qty','price'].includes(key)){
+    const val=Number(raw.replace(/,/g,''));
+    if(!Number.isFinite(val)||val<0){alert('Enter a valid nonnegative number');preview();return}
+    row[key]=val;
+   }else row[key]=raw;
+   drawLines();
+  }else{
+   const id=el(field);if(!id)return;
+   if(id.type==='number'){const n=Number(raw.replace(/,/g,''));if(!Number.isFinite(n)||n<0){preview();return}id.value=n;}
+   else if(id.type==='date'){if(!/^\d{4}-\d\d-\d\d$/.test(raw)){preview();return}id.value=raw;}
+   else id.value=raw;
+  }
+  syncAmountWords();backupLocal();preview();
+ }
+ el('docPreview').addEventListener('focusout',liveEdit);
+ el('docPreview').addEventListener('keydown',e=>{
+  if(e.target.closest('[data-edit-field]')&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.target.blur();}
+ });
+
  function preview(){
-  const m=model(),currency=m.docCurrency,breaks=s=>esc(s).replace(/\n/g,'<br>'),amount=x=>nums(x)+' '+currency;
+  syncAmountWords();const m=model(),currency=m.docCurrency,breaks=s=>esc(s).replace(/\n/g,'<br>'),amount=x=>nums(x)+' '+currency;
   const ref=activeDraft?.document_no||'ASSIGNED ON SAVE';
-  const tableRows=rows.map(r=>'<tr><td>'+esc(r.hs)+'</td><td>'+esc(r.description)+'</td><td>'+esc(r.unit)+'</td><td>GP</td><td>'+esc(r.origin)+'</td><td class="numeric">'+esc(r.qty)+'</td><td class="numeric">'+nums(r.price)+'</td><td class="numeric">'+nums(Number(r.qty)*Number(r.price))+'</td></tr>').join('');
+  const tableRows=rows.map((r,i)=>'<tr><td>'+editable(r.hs,'hs',i)+'</td><td>'+editable(r.description,'description',i)+'</td><td>'+editable(r.unit,'unit',i)+'</td><td>'+editable(r.brand||'GP','brand',i)+'</td><td>'+editable(r.origin,'origin',i)+'</td><td class="numeric">'+editable(r.qty,'qty',i)+'</td><td class="numeric">'+editable(r.price,'price',i)+'</td><td class="numeric">'+nums(Number(r.qty)*Number(r.price))+'</td></tr>').join('');
   const company=m.docCompany||'gp';
   const fullHeader=letterheadImage?'<img class="company-full-letterhead" src="'+letterheadImage+'" alt="'+esc(brandNames[company])+' approved letterhead">':null;
   const header=fullHeader||('<div class="gp-letterhead"><div class="gp-letter-en"><b>'+esc(m.docIssuer)+'</b><p>'+breaks(m.docIssuerAddress)+'</p></div>'+
    (company==='gp'?'<img src="'+esc(logo)+'" alt="General Petroleum logo">':'<div class="bahr-wordmark">Bahr Al Ahmar</div>')+
    '<div class="gp-letter-ar" dir="rtl">'+breaks(m.docIssuerArabic)+'</div></div>');
   el('docPreview').innerHTML=header+
-   '<h2>'+esc(m.docTitle)+'</h2>'+
-   '<table class="gp-meta-table"><tbody><tr><th>Customer</th><td>'+esc(m.docCustomer)+'</td><th>Ship To</th><td>'+esc(m.docShip)+'</td><th>P.I No.</th><td>'+esc(ref)+'</td></tr>'+
-   '<tr><th>Address</th><td>'+breaks(m.docAddress)+'</td><th>Phone</th><td>'+esc(m.docPhone)+'</td><th>Date</th><td>'+esc(m.docDate)+'</td></tr>'+
+   '<h2>'+editable(m.docTitle,'docTitle')+'</h2>'+
+   '<table class="gp-meta-table"><tbody><tr><th>Customer</th><td>'+editable(m.docCustomer,'docCustomer')+'</td><th>Ship To</th><td>'+editable(m.docShip,'docShip')+'</td><th>P.I No.</th><td>'+esc(ref)+'</td></tr>'+
+   '<tr><th>Address</th><td>'+editable(m.docAddress,'docAddress')+'</td><th>Phone</th><td>'+editable(m.docPhone,'docPhone')+'</td><th>Date</th><td>'+esc(m.docDate)+'</td></tr>'+
    '<tr><th></th><td></td><th></th><td></td><th>Valid Up To</th><td>'+esc(m.docValid)+'</td></tr></tbody></table>'+
    '<div class="gp-line-table"><table><colgroup><col width="12%"><col width="32%"><col width="8%"><col width="8%"><col width="8%"><col width="8%"><col width="12%"><col width="12%"></colgroup>'+
    '<thead><tr><th>HS Code</th><th>Description</th><th>Unit</th><th>Brand</th><th>Origin</th><th>QTY</th><th>Rate<br>'+esc(currency)+'</th><th>T. Amount<br>'+esc(currency)+'</th></tr></thead>'+
    '<tbody>'+tableRows+'</tbody></table></div>'+
-   '<table class="gp-totals"><tr><th>TOTAL</th><td class="numeric">'+amount(totals())+'</td></tr><tr><th>Discount</th><td class="numeric">'+amount(m.docDiscount)+'</td></tr><tr><th>Net Amount '+esc(currency)+'</th><td class="numeric"><b>'+amount(net())+'</b></td></tr><tr><th>Amount in Words</th><td>'+esc(m.docWords)+'</td></tr></table>'+
-   '<div class="gp-terms"><div><b>Terms &amp; Conditions</b><p>'+breaks(m.docTerms)+'</p></div><div><b>Please note below our bank details:</b><p>'+breaks(m.docBank)+'</p></div></div>'+
-   '<div class="gp-bottom"><div>'+breaks(m.docFooter)+'</div><figure>'+
+   '<table class="gp-totals"><tr><th>TOTAL</th><td class="numeric">'+amount(totals())+'</td></tr><tr><th>Discount</th><td class="numeric">'+editable(m.docDiscount,'docDiscount')+' '+esc(currency)+'</td></tr><tr><th>Net Amount '+esc(currency)+'</th><td class="numeric"><b>'+amount(net())+'</b></td></tr><tr><th>Amount in Words</th><td>'+esc(m.docWords)+'</td></tr></table>'+
+   '<div class="gp-terms"><div><b>Terms &amp; Conditions</b><p>'+editable(m.docTerms,'docTerms')+'</p></div><div><b>Please note below our bank details:</b><p>'+editable(m.docBank,'docBank')+'</p></div></div>'+
+   '<div class="gp-bottom"><div>'+editable(m.docFooter,'docFooter')+'</div><figure>'+
    (el('docStampOn')?.checked&&stampImage?'<img src="'+stampImage+'" alt="Approved GP stamp">':'')+
    (el('docSignatureOn')?.checked&&signatureImage?'<img src="'+signatureImage+'" alt="Authorized signature">':'')+
-   '<figcaption>'+esc(m.docSignatory||'For General Petroleum')+'</figcaption></figure></div>';
+   '<figcaption>'+editable(m.docSignatory||'For General Petroleum','docSignatory')+'</figcaption></figure></div>';
  }
 
 
