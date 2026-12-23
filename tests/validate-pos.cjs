@@ -87,7 +87,7 @@ for(const flag of [
 if(docs.includes("frame.contentWindow.print()"))throw Error('Old independently scaled HTML print path remains');
 console.log('V8.19.5 branding isolation and single HD A4 export/print path verified');
 
-for(const required of ["node.querySelectorAll('img')","docBankPreset","docSaveBankPreset","docDeleteBankPreset","loadBankPresets(company)","docBankOn","docStampStatus","pos_document_bank_presets","'docStampOn'"]){
+for(const required of ["node.querySelectorAll('img')","docBankPreset","docSaveBankPreset","docDeleteBankPreset","loadBankPresets(company)","docBankOn","docStampStatus","pos_doc_bank_preset_save","'docStampOn'"]){
  if(!docs.includes(required))throw Error('V8.19.6 PDF/stamp/bank feature missing: '+required);
 }
 if(docs.includes('[...node.images]'))throw Error('Preview image selection bug has returned');
