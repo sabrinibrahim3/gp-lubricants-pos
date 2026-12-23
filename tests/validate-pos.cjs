@@ -49,3 +49,9 @@ for(const sym of ['docRestoreUnsaved','pos_document_create','pos_document_save',
 }
 if(!fs.existsSync('assets/gp-general-petroleum-official.webp'))throw Error('White GP logo asset missing');
 console.log('Document Center three-phase static tests passed');
+
+for(const name of ['docCompany','docNewIssuer','brandCompany','brandHeaderUpload','brandStampUpload','brandSaveSettings','pos_document_branding_save','p_company:el(\'docCompany\').value','company-full-letterhead']){
+ if(!docs.includes(name))throw Error('Two-company document feature missing: '+name);
+}
+if(!html.includes('V8.19.2 TWO-COMPANY DOCUMENTS BETA'))throw Error('Expected two-company beta version label');
+console.log('Separate GP/Bahr document selector and private branding controls verified');
