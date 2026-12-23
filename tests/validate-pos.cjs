@@ -29,7 +29,7 @@ if(html.includes("setInterval(syncRemote,30000)"))throw Error('Old full-history 
 if(!html.includes("db.from('sales').select('*').order('created_at'"))throw Error('Expected bounded recent-sales query missing');
 if(html.includes('onclick="window.print()">Print / Save PDF'))throw Error('Old iOS-unfriendly print button still exists');
 for(const symbol of ['function createDocumentPdf()', 'function createPdfForDownload()', 'openPdfFile', 'downloadPdfFile', 'createPdfBtn', 'jspdf.umd.min.js'])if(!html.includes(symbol))throw Error('PDF export missing '+symbol);
-for(const symbol of ['function ownerHome()', 'function ownerBanks()', 'function refreshOwnerHomeKPIs()', 'adminCloseDetails', 'data-owner-tab', 'owner-bank-card', 'gp-brand-mark'])if(!html.includes(symbol))throw Error('Owner Home feature missing '+symbol);
+for(const symbol of ['function ownerHome()', 'function ownerBanks()', 'function refreshOwnerHomeKPIs()', 'adminCloseDetails', 'data-owner-tab', 'owner-bank-card', 'gp-real-logo'])if(!html.includes(symbol))throw Error('Owner Home feature missing '+symbol);
 if(html.includes('GP Lubricants POS V8.22'))throw Error('Misleading version number: V8.19–21 are not completed');
 if(!legacy.includes('v7.5'))throw Error('Legacy fallback changed unexpectedly');
 console.log('POS V8 static syntax and essential-feature checks passed');
@@ -40,6 +40,12 @@ for(const key of ['docExcel','docCreate','docPDF','docIssuer','docBank','docMap'
  if(key==='docCreate')continue;
  if(!docs.includes(key))throw Error('Missing document builder feature '+key);
 }
-if(!html.includes('assets/gp-logo.webp')||!html.includes('assets/gp-documents.js'))throw Error('GP logo or documents route missing');
+if(!html.includes('assets/gp-general-petroleum-official.webp')||!html.includes('assets/gp-documents.js'))throw Error('Official General Petroleum logo or document route missing');
 if(!html.includes("function receipts()"))throw Error('Customer receipts workflow missing');
 console.log('V8.19 document builder, logo and customer receipts checks passed');
+
+for(const sym of ['docRestoreUnsaved','pos_document_create','pos_document_save','function pdfFromPreview','function createWord','docStampOn','docSignatureOn','docPrint','docWord','docHistory']){
+ if(!docs.includes(sym))throw Error('Final three-phase Document Center feature missing '+sym);
+}
+if(!fs.existsSync('assets/gp-general-petroleum-official.webp'))throw Error('White GP logo asset missing');
+console.log('Document Center three-phase static tests passed');
