@@ -203,15 +203,23 @@ export function showDocumentBuilder(root,props){
   return result;
  }
 
+
  function drawLines(){
   el('docLines').innerHTML=rows.map((r,i)=>'<div class="doc-line">'+
-   '<div class="doc-line-main"><label>Item '+(i+1)+' description</label><input data-i="'+i+'" data-k="description" value="'+esc(r.description)+'"></div>'+
-   [['hs','HS Code'],['unit','Unit'],['origin','Origin'],['qty','Quantity'],['price','Unit price']].map(([k,l])=>'<div><label>'+l+'</label><input '+(['qty','price'].includes(k)?'type="number" min="0" step="any" ':'')+'data-i="'+i+'" data-k="'+k+'" value="'+esc(r[k])+'"></div>').join('')+
-   '<div><button class="secondary" data-delete="'+i+'" title="Remove row">×</button></div></div>').join('');
-  el('docLines').querySelectorAll('[data-i]').forEach(input=>input.oninput=()=>{const k=input.dataset.k;rows[Number(input.dataset.i)][k]=['qty','price'].includes(k)?Number(input.value)||0:input.value;preview()});
-  el('docLines').querySelectorAll('[data-delete]').forEach(button=>button.onclick=()=>{rows.splice(+button.dataset.delete,1);if(!rows.length)rows.push({hs:'',description:'',unit:'',origin:'',qty:1,price:0});drawLines();preview()});
+   '<div class="doc-line-main"><label>Product description · item '+(i+1)+'</label><input data-i="'+i+'" data-k="description" value="'+esc(r.description)+'"></div>'+
+   '<div class="doc-line-fields">'+
+   [['hs','HS Code'],['unit','Unit'],['brand','Brand'],['origin','Origin'],['qty','Quantity'],['price','Price']].map(([k,label])=>
+    '<div><label>'+label+'</label><input '+(['qty','price'].includes(k)?'type="number" min="0" step="any" ':'')+'data-i="'+i+'" data-k="'+k+'" value="'+esc(r[k]??'')+'"></div>'
+   ).join('')+'</div><button class="secondary" data-delete="'+i+'" title="Delete line '+(i+1)+'">×</button></div>').join('');
+  el('docLines').querySelectorAll('[data-i]').forEach(input=>input.oninput=()=>{
+   const k=input.dataset.k;rows[+input.dataset.i][k]=['qty','price'].includes(k)?Number(input.value)||0:input.value;backupLocal();preview();
+  });
+  el('docLines').querySelectorAll('[data-delete]').forEach(button=>button.onclick=()=>{
+   rows.splice(+button.dataset.delete,1);
+   if(!rows.length)rows.push({hs:'27101960',description:'',unit:'CTN',brand:'GP',origin:'UAE',qty:1,price:0});
+   drawLines();backupLocal();preview();
+  });
  }
-
 
  function editable(value,field,index){
   return '<span class="doc-live-edit" contenteditable="true" spellcheck="false" role="textbox" tabindex="0" data-edit-field="'+esc(field)+'" '+(index===undefined?'':'data-edit-row="'+index+'"')+' aria-label="Edit '+esc(field)+'" title="Click to edit">'+(esc(String(value??'')).replace(/\n/g,'<br>')||'<span class="doc-edit-placeholder">Edit</span>')+'</span>';
