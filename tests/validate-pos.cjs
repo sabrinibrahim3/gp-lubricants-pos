@@ -53,10 +53,21 @@ console.log('Document Center three-phase static tests passed');
 for(const name of ['docCompany','docNewIssuer','brandCompany','brandHeaderUpload','brandStampUpload','brandSaveSettings','pos_document_branding_save','p_company:el(\'docCompany\').value','company-full-letterhead']){
  if(!docs.includes(name))throw Error('Two-company document feature missing: '+name);
 }
-if(!html.includes('V8.19.3 QUICK DOCUMENT BUILDER BETA'))throw Error('Expected two-company beta version label');
+if(!html.includes('V8.19.4 FOUR-TEMPLATE DOCUMENTS BETA'))throw Error('Expected two-company beta version label');
 console.log('Separate GP/Bahr document selector and private branding controls verified');
 
 for(const feature of ['const numberWords','function syncAmountWords','function liveEdit','contenteditable="true"','quickExcel','quickAddLine','docAdvanced','advanced-open','width:190mm','company-full-letterhead']){
  if(!docs.includes(feature))throw Error('Quick document builder feature missing '+feature);
 }
 console.log('V8.19.3 A4 print, direct-edit preview, amount words and quick import checks passed');
+
+for(const issuer of ["nova","bahr","gp","semira"]){
+ if(!docs.includes('data-issuer-card')||!docs.includes("value=\\""+issuer+"\\""))throw Error('Missing company chooser '+issuer);
+}
+for(const asset of ['assets/doc-nova.webp','assets/doc-semira.webp']){
+ if(!fs.existsSync(asset)||fs.statSync(asset).size<1000)throw Error('Missing stationery template '+asset);
+}
+for(const marker of ['doc-preview-stage','fitPreview','paper.style.zoom','doc-stationery-image','doc-full-stationery','doc-optional','doc-line-fields']){
+ if(!docs.includes(marker))throw Error('Document layout or preview missing '+marker);
+}
+console.log('V8.19.4 four-company template assets, compact preview and expanded editor checks passed');
