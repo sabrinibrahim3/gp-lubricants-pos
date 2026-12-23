@@ -345,16 +345,31 @@ export function showDocumentBuilder(root,props){
    validateIssuedAppearance();
    if(!activeDraft)await saveDocument();
    if(/iPad|iPhone|iPod/i.test(navigator.userAgent)){await pdfFromPreview();setMsg('Open PDF and choose Share → Print on iPhone.');return}
+
+   // Print the exact paper markup at a fixed A4 width; never shrink to the form column.
    const frame=document.createElement('iframe');
-   frame.style.cssText='position:fixed;top:0;left:-15000px;width:1200px;height:1px;opacity:0;pointer-events:none';
+   frame.style.cssText='position:fixed;top:0;left:-20000px;width:800px;height:1123px;border:0';
    document.body.appendChild(frame);
    const doc=frame.contentDocument;
-   const sourceCSS=root.querySelector('style')?.textContent||'';
-   doc.open();
-   doc.write('<html><head><title>'+esc(activeDraft?.document_no||'GP Document')+'</title><style>@page{size:A4;margin:8mm}body{margin:0;background:#fff}.doc-paper{width:100%;max-width:none;min-height:0;border:0;box-shadow:none;padding:0}'+sourceCSS+'</style></head><body><div class="doc-paper">'+el('docPreview').innerHTML+'</div></body></html>');
-   doc.close();
-   const doPrint=()=>{try{frame.contentWindow.focus();frame.contentWindow.print();setTimeout(()=>frame.remove(),30000)}catch(e){frame.remove();alert('Your browser blocked print. Choose Create PDF, then Share → Print.')}};
-   frame.onload=()=>setTimeout(doPrint,400);
+   const sourceCSS=Array.from(root.querySelectorAll('style')).map(x=>x.textContent).join('\n');
+   const printCSS='@page{size:A4 portrait;margin:10mm;}html,body{padding:0!important;margin:0!important;background:#fff!important;width:190mm!important;}' +
+    '.doc-paper{box-sizing:border-box!important;width:190mm!important;max-width:190mm!important;min-width:190mm!important;min-height:0!important;margin:0!important;border:0!important;box-shadow:none!important;padding:0!important;overflow:visible!important;}' +
+    '.gp-line-table,.doc-v2-tablewrap{overflow:visible!important;}.doc-paper table{width:100%!important;table-layout:fixed!important;}' +
+    '.doc-live-edit{outline:none!important;background:transparent!important;}.doc-edit-placeholder{visibility:hidden!important;}' +
+    '.gp-bottom,.gp-terms,tr{break-inside:avoid;}.company-full-letterhead{max-width:100%;object-fit:contain;}';
+   doc.open();doc.write('<!doctype html><html><head><meta charset="UTF-8"><title>'+esc(activeDraft?.document_no||'Company Document')+'</title><style>'+sourceCSS+'\n'+printCSS+'</style></head><body><div class="doc-paper">'+el('docPreview').innerHTML+'</div></body></html>');doc.close();
+   let fired=false;
+   const doPrint=async()=>{
+    if(fired)return;fired=true;
+    try{await Promise.all(Array.from(doc.images).map(img=>img.decode().catch(()=>{})));
+     await (doc.fonts?.ready||Promise.resolve());
+     frame.contentWindow.focus();frame.contentWindow.print();
+    }catch(e){alert('Print blocked. Choose Save PDF and print it from your PDF viewer.')}
+    setTimeout(()=>frame.remove(),20000);
+   };
+   frame.onload=()=>setTimeout(doPrint,150);
+   setTimeout(doPrint,900);
+
   }catch(e){alert('Print: '+e.message)}
  };
  // Genuine Office Open XML document (not JSON or HTML renamed as .docx).
