@@ -8,9 +8,9 @@ export function showDocumentBuilder(root,props){
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const nums=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
  const presets={proforma:['PROFORMA INVOICE','Partial shipment: Not Allowed\nDelivery Terms: FOB\nPort of Loading:\nPort of Discharge:\nPayment Mode: Telegraphic Transfer (TT)'],permit:['PERMIT SUPPORTING DOCUMENT — DRAFT','Purpose:\nCountry of Origin:\nPort of Loading:\nPort of Discharge:\nSupporting references:'],commercial:['COMMERCIAL INVOICE','Delivery Terms:\nPayment Terms:\nPort of Loading:\nPort of Discharge:'],custom:['CUSTOM BUSINESS DOCUMENT','Terms and conditions:']};
- let rows=[{hs:'27101960',description:'',unit:'PAIL',origin:'UAE',qty:1,price:0}],workbook=null,sheetRows=[],headers=[],pdfBlobUrl=null;
+ let rows=[{hs:'27101960',description:'',unit:'PAIL',brand:'GP',origin:'UAE',qty:1,price:0}],workbook=null,sheetRows=[],headers=[],pdfBlobUrl=null;
  root.innerHTML='<section class="doc-welcome"><h2>📄 GP Document Builder</h2><p>Admin-only editable proforma, permit supporting document and custom templates. Your spreadsheet items are imported here without posting transactions to the POS.</p><button class="secondary" id="docBack">← Owner Home</button></section>'+
- '<div class="doc-toolstrip"><button id="docNew">New draft</button><button id="docSave" class="secondary">Save Draft</button><button id="docPDF">Create / Save PDF</button></div>'+
+ '<div class="doc-toolstrip"><button id="docNew">New document</button><button id="quickExcel">📊 Import Excel</button><button id="quickAddLine" class="secondary">+ Item</button><button id="docAdvanced" class="secondary">⚙ More fields</button><button id="docSave" class="secondary">Save Draft</button><button id="docPDF">Save PDF</button></div>'+
  '<div class="doc-layout"><section class="card doc-form"><h3>Template and references</h3><div class="row">'+
  '<div><label>Issuing company</label><select id="docCompany"><option value="gp">General Petroleum (GP)</option><option value="bahr">Bahr Al Ahmar</option></select></div><div><label>Type</label><select id="docType"><option value="proforma">Proforma invoice</option><option value="permit">Permit supporting document</option><option value="commercial">Commercial invoice</option><option value="custom">Other / custom</option></select></div>'+
  '<div><label>Document title</label><input id="docTitle" value="PROFORMA INVOICE"></div><div><label>Document number</label><input id="docNumber" placeholder="GP-PI-001"></div>'+
@@ -21,7 +21,7 @@ export function showDocumentBuilder(root,props){
  '<div id="docMapArea" hidden><label>Excel worksheet</label><select id="docSheet"></select><div id="docMap"></div><button id="docImport">Import selected worksheet lines</button><p id="docImportStatus"></p></div>'+
  '<div id="docLines"></div><button class="secondary" id="docAdd">+ Add item</button><label>Discount</label><input id="docDiscount" type="number" min="0" step="0.01" value="0"><label>Amount in words (optional)</label><input id="docWords">'+
  '<h3>Editable footer and authorized seals</h3><label>Terms and conditions</label><textarea id="docTerms" rows="6"></textarea><label>Beneficiary / bank details</label><textarea id="docBank" rows="5" placeholder="Enter authorized GP bank details only"></textarea><label>Thank-you/footer</label><textarea id="docFooter" rows="3">Thank you for your order.</textarea><label>Signatory label</label><input id="docSignatory" value="For General Petroleum"><label class="doc-check"><input type="checkbox" id="docStampOn"> Include approved company stamp</label><input id="docStampFile" type="file" accept="image/png,image/jpeg,image/webp"><label class="doc-check"><input type="checkbox" id="docSignatureOn"> Include signature image</label><input id="docSignatureFile" type="file" accept="image/png,image/jpeg,image/webp"><p class="doc-warning">Upload only your own authorized GP stamp/signature. No third-party sample seals will be transferred.</p><p class="doc-warning">Draft only. A permit supporting document is not an official permit. An editable proforma is not a posted POS invoice, and creating it will not affect stock or balances.</p></section>'+
- '<section class="card doc-preview-section"><h3>Live document preview</h3><div class="doc-paper" id="docPreview"></div><div class="doc-ready" id="docReady" hidden><p>PDF ready. On iPhone, open it then Share → Save to Files.</p><a id="docOpenPDF" target="_blank" rel="noopener" class="doc-filepick">Open PDF</a><a id="docDownloadPDF" class="doc-filepick" download>Download PDF</a></div></section></div>';
+ '<section class="card doc-preview-section"><h3>A4 document — click text or item quantities to edit directly</h3><div class="doc-paper" id="docPreview"></div><div class="doc-ready" id="docReady" hidden><p>PDF ready. On iPhone, open it then Share → Save to Files.</p><a id="docOpenPDF" target="_blank" rel="noopener" class="doc-filepick">Open PDF</a><a id="docDownloadPDF" class="doc-filepick" download>Download PDF</a></div></section></div>';
 
  const db=props.db;
  let activeDraft=null,stampImage='',signatureImage='',letterheadImage='',savingDraft=false;
@@ -114,7 +114,7 @@ export function showDocumentBuilder(root,props){
   setMsg(d?'Opened '+d.document_no+' — version '+d.version:'New document. Number is generated on first Save Draft.');
  };
  const newDoc=(type)=>{
-  activeDraft=null;rows=[{hs:'27101960',description:'',unit:'CTN',origin:'UAE',qty:1,price:0}];stampImage='';signatureImage='';letterheadImage='';
+  activeDraft=null;rows=[{hs:'27101960',description:'',unit:'CTN',brand:'GP',origin:'UAE',qty:1,price:0}];stampImage='';signatureImage='';letterheadImage='';
   el('docType').disabled=false;el('docCompany').disabled=false;el('docType').value=type;
   el('docCompany').value=el('docNewIssuer').value||'gp';
   for(const id of fieldIds)if(!['docCompany','docType','docCurrency','docDate'].includes(id)&&el(id))el(id).value='';
@@ -281,7 +281,11 @@ export function showDocumentBuilder(root,props){
  el('docSignatureOn').onchange=()=>{backupLocal();preview()};
  fieldIds.forEach(id=>el(id).addEventListener(id==='docType'?'change':'input',()=>{if(id==='docType'){const p=presets[el('docType').value];el('docTitle').value=p[0];el('docTerms').value=p[1]}preview()}));
  el('docAdd').onclick=()=>{rows.push({hs:'27101960',description:'',unit:'CTN',origin:'UAE',qty:1,price:0});drawLines();preview()};
- el('docNew').onclick=()=>{if(confirm('Start a new document? Save Draft first if you need to keep current changes.'))newDoc(el('docType').value)};
+ el('docNew').onclick=()=>{if(confirm('Start a new document? Save Draft first if you need to keep current changes.')){el('docNewIssuer').value=el('docCompany').value;newDoc(el('docType').value)}};
+ el('quickExcel').onclick=()=>el('docExcel').click();
+ el('quickAddLine').onclick=()=>el('docAdd').click();
+ el('docAdvanced').onclick=()=>{const advanced=root.querySelector('.doc-layout').classList.toggle('advanced-open');el('docAdvanced').textContent=advanced?'✓ Hide extra fields':'⚙ More fields'};
+
  function saveFile(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
  // Saved documents use the restricted Supabase drafts table; Word export is available below.
  // Document drafts are stored in the Owner library, not downloaded as raw JSON files.
@@ -300,7 +304,7 @@ export function showDocumentBuilder(root,props){
  el('docExcel').onchange=async()=>{
   try{const file=el('docExcel').files?.[0];if(!file)return;if(file.size>8*1024*1024)throw Error('Excel file must be 8 MB or smaller');
    if(!window.XLSX)throw Error('Excel reader is unavailable. Reload online to enable it.');
-   workbook=window.XLSX.read(await file.arrayBuffer(),{type:'array'});el('docSheet').innerHTML=workbook.SheetNames.map(s=>'<option>'+esc(s)+'</option>').join('');el('docMapArea').hidden=false;parseSheet();
+   workbook=window.XLSX.read(await file.arrayBuffer(),{type:'array'});el('docSheet').innerHTML=workbook.SheetNames.map(s=>'<option>'+esc(s)+'</option>').join('');el('docMapArea').hidden=false;root.querySelector('.doc-layout').classList.add('advanced-open');el('docAdvanced').textContent='✓ Hide extra fields';parseSheet();
   }catch(e){alert('Excel import: '+e.message)}
  };
  el('docSheet').onchange=parseSheet;
@@ -310,7 +314,7 @@ export function showDocumentBuilder(root,props){
   const val=(row,key)=>index[key]>=0?String(row[index[key]]??'').trim():'';
   const imported=sheetRows.map(x=>({hs:val(x,'hs'),description:val(x,'description'),unit:val(x,'unit'),origin:val(x,'origin'),qty:Number(val(x,'qty').replace(/,/g,''))||0,price:Number(val(x,'price').replace(/,/g,''))||0})).filter(r=>r.description&&!/^(total|subtotal|net amount)/i.test(r.description)&&r.qty>0);
   if(!imported.length)return alert('No valid rows: check the Excel columns and quantities.');
-  rows=imported.slice(0,300);drawLines();preview();el('docImportStatus').textContent='Imported '+rows.length+' rows. Check units and prices before exporting.';
+  rows=imported.slice(0,300).map(r=>({...r,brand:'GP'}));drawLines();preview();backupLocal();el('docImportStatus').textContent='Imported '+rows.length+' rows; click the A4 preview to edit.';root.querySelector('.doc-layout').classList.remove('advanced-open');el('docAdvanced').textContent='⚙ More fields';
  };
 
  async function pdfFromPreview(){
