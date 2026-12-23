@@ -26,7 +26,7 @@ export function showDocumentBuilder(root,props){
  const currentType=()=>el('docType').value;
  const typeCodes={proforma:'PI',permit:'PM',commercial:'CI',custom:'OT'};
  const takeSnapshot=()=>({fields:model(),items:rows.map(x=>({...x})),stamp:stampImage,signature:signatureImage});
- const backupLocal=()=>{try{localStorage.setItem('gp-document-edit-cache',JSON.stringify({saved:activeDraft,doc:takeSnapshot(),at:Date.now()}))}catch(e){}};
+ const backupLocal=()=>{try{const payload=takeSnapshot();delete payload.stamp;delete payload.signature;localStorage.setItem('gp-document-edit-cache',JSON.stringify({saved:activeDraft,doc:payload,at:Date.now()}))}catch(e){}};
  const setMsg=t=>{const elStatus=el('docStatus');if(elStatus)elStatus.textContent=t};
  const actions='<div class="doc-library card"><div class="doc-library-heading"><div><h2>📂 Saved GP documents</h2><p class="muted">Open, edit, duplicate or archive a previous draft. Only Admin can access these records.</p></div><button id="docOwnerHome" class="secondary">Owner Home</button></div><div class="doc-start-actions"><button data-doc-start="proforma">+ Proforma</button><button data-doc-start="permit">+ Permit supporting draft</button><button data-doc-start="commercial">+ Commercial invoice</button><button data-doc-start="custom">+ Other document</button></div><div class="doc-list-search"><input id="docSearchHistory" placeholder="Search number or customer"><button id="docReloadHistory" class="secondary">Refresh</button></div><div id="docHistory">Loading documents…</div><button id="docRestoreUnsaved" class="secondary" hidden>Restore unsaved draft from this device</button></div>';
  root.insertAdjacentHTML('afterbegin',actions);
@@ -35,7 +35,7 @@ export function showDocumentBuilder(root,props){
  root.querySelector('.doc-toolstrip').hidden=true;
  root.querySelector('.doc-layout').hidden=true;
  root.querySelector('.doc-toolstrip').insertAdjacentHTML('beforeend','<button id="docWord" class="secondary">Export Word (.docx)</button><button id="docPrint" class="secondary">Print</button><button id="docDuplicate" class="secondary">Duplicate</button><button id="docComplete" class="secondary">Mark Completed</button>');
- root.querySelector('.doc-welcome').insertAdjacentHTML('beforeend','<div id="docStatus" class="doc-warning">Changes are cached while editing. Use Save Draft to store a document for reopening on other devices.</div>');
+ root.querySelector('.doc-welcome').insertAdjacentHTML('beforeend','<div id="docStatus" class="doc-warning">Text and items are cached on this device. Uploaded stamp/signature images are saved only with an Admin Save Draft, not stored in the browser cache.</div>');
  el('docNumber').readOnly=true;
  const revealEditor=()=>{try{sessionStorage.setItem('gp-doc-active','1')}catch(e){}root.querySelector('.doc-library').hidden=true;root.querySelector('.doc-welcome').hidden=false;root.querySelector('.doc-toolstrip').hidden=false;root.querySelector('.doc-layout').hidden=false};
  const revealLibrary=()=>{try{sessionStorage.setItem('gp-doc-active','0')}catch(e){}backupLocal();root.querySelector('.doc-library').hidden=false;root.querySelector('.doc-welcome').hidden=true;root.querySelector('.doc-toolstrip').hidden=true;root.querySelector('.doc-layout').hidden=true;loadHistory()};
