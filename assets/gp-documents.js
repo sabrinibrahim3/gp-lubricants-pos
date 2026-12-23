@@ -4,6 +4,7 @@ export function showDocumentBuilder(root,props){
  const brandNames={nova:'NOVA Energy Services PLC',bahr:'Bahr Al Ahmar General Trading L.L.C.',gp:'General Petroleum (GP)',semira:'Semira Umer Importer'};
  let brands={nova:null,bahr:null,gp:null,semira:null};
  const presetLetterheads={nova:'./assets/doc-nova.webp',semira:'./assets/doc-semira.webp'};
+ let nativePreviewCompany='';const nativePreviewCache={};
 
  const el=id=>root.querySelector('#'+id);
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -150,6 +151,8 @@ export function showDocumentBuilder(root,props){
    el('docStampOn').checked=false;el('docSignatureOn').checked=false;
   }
   letterheadImage=brand.header_image||presetLetterheads[company]||'';
+  nativePreviewCompany='';
+  hydrateOriginalPreview(company).catch(e=>setMsg('HD preview unavailable: '+e.message));
   stampImage=brand.stamp_image||'';
   signatureImage=brand.signature_image||'';
   el('docStampStatus').textContent=stampImage?'✓ Company stamp is ready; tick the box to include it.':'No approved stamp has been saved for this company. Admin can add it once under Company Settings.';
@@ -174,6 +177,27 @@ export function showDocumentBuilder(root,props){
   if(!root.querySelector('.doc-layout').hidden&&!activeDraft&&!letterheadImage){applyBrand(el('docCompany').value,false)}
  }
 
+
+ async function hydrateOriginalPreview(company){
+  if(!window.pdfjsLib)return;
+  let imageUrl=nativePreviewCache[company];
+  if(!imageUrl){
+   const original=await loadOriginalPdf(company);
+   if(!original)return;
+   const bytes=Uint8Array.from(atob(original.split(',')[1]),c=>c.charCodeAt(0));
+   window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+   const task=window.pdfjsLib.getDocument({data:bytes});
+   const pdf=await task.promise,page=await pdf.getPage(1),viewport0=page.getViewport({scale:1});
+   const viewport=page.getViewport({scale:794/viewport0.width});
+   const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+   await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+   imageUrl=canvas.toDataURL('image/png');nativePreviewCache[company]=imageUrl;
+   await pdf.destroy();
+  }
+  if(el('docCompany').value!==company)return;
+  nativePreviewCompany=company;letterheadImage=imageUrl;preview();
+ }
+
  async function loadOriginalPdf(company){
   const {data,error}=await db.from('pos_document_branding').select('letterhead_pdf')
    .eq('issuer_company',company).single();
@@ -194,6 +218,7 @@ export function showDocumentBuilder(root,props){
   }
   let chunks='';for(let i=0;i<raw.length;i+=8192)chunks+=String.fromCharCode(...raw.subarray(i,i+8192));
   await docRpc('pos_document_pdf_letterhead_save',{p_company:company,p_pdf:'data:application/pdf;base64,'+btoa(chunks)});
+  delete nativePreviewCache[company];await hydrateOriginalPreview(company);
   feedback.textContent='✓ HD letterhead saved for '+brandNames[company]+'. All future PDF exports use the original quality.';
  }
  el('docQuickPdf').onclick=()=>el('docQuickPdfFile').click();
@@ -430,7 +455,7 @@ export function showDocumentBuilder(root,props){
   const ref=activeDraft?.document_no||'ASSIGNED ON SAVE';
   const tableRows=rows.map((r,i)=>'<tr><td>'+editable(r.hs,'hs',i)+'</td><td>'+editable(r.description,'description',i)+'</td><td>'+editable(r.unit,'unit',i)+'</td><td>'+editable(r.brand||'GP','brand',i)+'</td><td>'+editable(r.origin,'origin',i)+'</td><td class="numeric">'+editable(r.qty,'qty',i)+'</td><td class="numeric">'+editable(r.price,'price',i)+'</td><td class="numeric">'+nums(Number(r.qty)*Number(r.price))+'</td></tr>').join('');
   const company=m.docCompany||'gp';
-  const fullStationery=(company==='nova'||company==='semira')&&!!letterheadImage;
+  const fullStationery=(company==='nova'||company==='semira'||nativePreviewCompany===company)&&!!letterheadImage;
   const fullHeader=!fullStationery&&letterheadImage?'<img class="company-full-letterhead" src="'+letterheadImage+'" alt="'+esc(brandNames[company])+' approved letterhead">':null;
   const header=fullStationery?'<div class="doc-stationery-clearance"></div>':fullHeader||('<div class="gp-letterhead"><div class="gp-letter-en"><b>'+esc(m.docIssuer)+'</b><p>'+breaks(m.docIssuerAddress)+'</p></div>'+
    (company==='gp'?'<img src="'+esc(logo)+'" alt="General Petroleum logo">':'<div class="bahr-wordmark">'+esc(brandNames[company])+'</div>')+
