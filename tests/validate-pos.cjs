@@ -53,7 +53,7 @@ console.log('Document Center three-phase static tests passed');
 for(const name of ['docCompany','docNewIssuer','brandCompany','brandHeaderUpload','brandStampUpload','brandSaveSettings','pos_document_branding_save','p_company:el(\'docCompany\').value','company-full-letterhead']){
  if(!docs.includes(name))throw Error('Two-company document feature missing: '+name);
 }
-if(!html.includes('V8.19.4 FOUR-TEMPLATE DOCUMENTS BETA'))throw Error('Expected two-company beta version label');
+if(!html.includes('V8.19.5 FINAL DOCUMENT BUILDER BETA'))throw Error('Expected two-company beta version label');
 console.log('Separate GP/Bahr document selector and private branding controls verified');
 
 for(const feature of ['const numberWords','function syncAmountWords','function liveEdit','contenteditable="true"','quickExcel','quickAddLine','docAdvanced','advanced-open','width:190mm','company-full-letterhead']){
@@ -71,3 +71,18 @@ for(const marker of ['doc-preview-stage','fitPreview','paper.style.zoom','doc-st
  if(!docs.includes(marker))throw Error('Document layout or preview missing '+marker);
 }
 console.log('V8.19.4 four-company template assets, compact preview and expanded editor checks passed');
+
+// V8.19.5: exact company-brand ownership, crisp A4 output, and one print/PDF renderer.
+for(const flag of [
+ 'issuerCompany:el(\'docCompany\').value',
+ 'const trustedIdentity=payload.issuerCompany===docIssuer',
+ 'presetLetterheads[docIssuer]',
+ 'canvas=await window.html2canvas(node,{scale:3',
+ "piece.toDataURL('image/png')",
+ "pdf.addImage(piece.toDataURL('image/png'),'PNG'",
+ 'async function pdfFromPreview(download=true)',
+ 'await pdfFromPreview(false)',
+ "popup.location.replace(pdfBlobUrl)"
+]) { if(!docs.includes(flag))throw Error('V8.19.5 document guard or high-resolution export missing: '+flag); }
+if(docs.includes("frame.contentWindow.print()"))throw Error('Old independently scaled HTML print path remains');
+console.log('V8.19.5 branding isolation and single HD A4 export/print path verified');
