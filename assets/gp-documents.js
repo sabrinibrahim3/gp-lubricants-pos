@@ -473,26 +473,77 @@ export function showDocumentBuilder(root,props){
   rows=imported.slice(0,300);drawLines();preview();backupLocal();el('docImportStatus').textContent='Imported '+rows.length+' rows; click the A4 preview to edit.';el('docAdvanced').textContent='⚙ More fields';
  };
 
+
+ async function pdfUsingOriginalLetterhead(pdfData){
+  if(!window.PDFLib)throw Error('Original PDF renderer not loaded. Refresh the page.');
+  const original=await window.PDFLib.PDFDocument.load(
+   Uint8Array.from(atob(pdfData.split(',')[1]),c=>c.charCodeAt(0)));
+  if(original.getPageCount()!==1)throw Error('The original letterhead must contain exactly one A4 page.');
+  const origPage=original.getPage(0),size=origPage.getSize();
+  if(Math.abs(size.width/size.height-210/297)>.025)throw Error('The original letterhead must be A4 portrait.');
+  const pageNode=el('docPreview'),wasZoom=pageNode.style.zoom;
+  pageNode.style.zoom='1';
+  let canvas;
+  try{
+   await document.fonts.ready;
+   canvas=await window.html2canvas(pageNode,{
+    scale:2,backgroundColor:null,logging:false,useCORS:true,windowWidth:1200,
+    onclone(doc){
+     const sheet=doc.getElementById('docPreview');
+     if(!sheet)return;
+     sheet.style.background='transparent';sheet.style.boxShadow='none';sheet.style.border='0';
+     for(const item of sheet.querySelectorAll('.doc-stationery-image,.gp-letterhead,.company-full-letterhead,.bahr-wordmark'))item.style.visibility='hidden';
+     for(const item of sheet.querySelectorAll('.gp-terms'))item.style.background='transparent';
+    }
+   });
+  }finally{pageNode.style.zoom=wasZoom;requestAnimationFrame(fitPreview)}
+  const final=await window.PDFLib.PDFDocument.create();
+  final.setTitle((activeDraft?.document_no||'Company document')+' — '+brandNames[el('docCompany').value]);
+  const pagePixelHeight=Math.round(canvas.width*size.height/size.width);
+  for(let top=0;top<canvas.height;top+=pagePixelHeight){
+   const height=Math.min(pagePixelHeight,canvas.height-top),part=document.createElement('canvas');
+   part.width=canvas.width;part.height=height;
+   part.getContext('2d').drawImage(canvas,0,top,canvas.width,height,0,0,part.width,part.height);
+   const [page]=await final.copyPages(original,[0]);final.addPage(page);
+   const layer=await final.embedPng(part.toDataURL('image/png'));
+   const layerHeight=height/canvas.width*size.width;
+   page.drawImage(layer,{x:0,y:size.height-layerHeight,width:size.width,height:layerHeight});
+  }
+  return new Blob([await final.save()],{type:'application/pdf'});
+ }
+
  async function pdfFromPreview(download=true){
   validateIssuedAppearance();
   if(!window.html2canvas||!window.jspdf?.jsPDF)throw Error('PDF renderer unavailable. Reload online.');
   if(!activeDraft)await saveDocument();
-  const node=el('docPreview');
-  // A PDF rasterized directly from the same A4 preview keeps layout, seals, image and table positions.
-  const oldZoom=node.style.zoom;node.style.zoom='1';
-  let canvas;
-  try{await document.fonts.ready;await Promise.all(Array.from(node.querySelectorAll('img')).map(x=>x.decode().catch(()=>{})));canvas=await window.html2canvas(node,{scale:3,windowWidth:1200,backgroundColor:'#ffffff',logging:false,useCORS:true})}
-  finally{node.style.zoom=oldZoom;requestAnimationFrame(fitPreview)}
-  const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true}),margin=8,usable=194,pix=Math.floor(canvas.width*(281/usable));
-  let page=0;
-  for(let top=0;top<canvas.height;top+=pix){
-   const height=Math.min(pix,canvas.height-top),piece=document.createElement('canvas');piece.width=canvas.width;piece.height=height;
-   piece.getContext('2d').drawImage(canvas,0,top,canvas.width,height,0,0,canvas.width,height);
-   if(page++)pdf.addPage();
-   pdf.addImage(piece.toDataURL('image/png'),'PNG',margin,margin,usable,height/canvas.width*usable);
+
+  const originalLetterhead=await loadOriginalPdf(el('docCompany').value);
+  let output;
+  if(originalLetterhead){
+   output=await pdfUsingOriginalLetterhead(originalLetterhead);
+  }else{
+   // Fallback when the Admin has not yet supplied a native PDF letterhead.
+   const node=el('docPreview'),oldZoom=node.style.zoom;node.style.zoom='1';
+   let canvas;
+   try{
+    await document.fonts.ready;
+    await Promise.all(Array.from(node.querySelectorAll('img')).map(x=>x.decode().catch(()=>{})));
+    canvas=await window.html2canvas(node,{scale:3,windowWidth:1200,backgroundColor:'#fff',logging:false,useCORS:true});
+   }finally{node.style.zoom=oldZoom;requestAnimationFrame(fitPreview)}
+   const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true}),
+    margin=8,usable=194,pix=Math.floor(canvas.width*(281/usable));
+   let page=0;
+   for(let top=0;top<canvas.height;top+=pix){
+    const height=Math.min(pix,canvas.height-top),piece=document.createElement('canvas');
+    piece.width=canvas.width;piece.height=height;
+    piece.getContext('2d').drawImage(canvas,0,top,canvas.width,height,0,0,canvas.width,height);
+    if(page++)pdf.addPage();
+    pdf.addImage(piece.toDataURL('image/png'),'PNG',margin,margin,usable,height/canvas.width*usable);
+   }
+   output=pdf.output('blob');
   }
   if(pdfBlobUrl)URL.revokeObjectURL(pdfBlobUrl);
-  pdfBlobUrl=URL.createObjectURL(pdf.output('blob'));
+  pdfBlobUrl=URL.createObjectURL(output);
   el('docOpenPDF').href=pdfBlobUrl;el('docDownloadPDF').href=pdfBlobUrl;
   el('docDownloadPDF').download=(activeDraft?.document_no||'GP-DRAFT')+'.pdf';
   el('docReady').hidden=false;
