@@ -425,7 +425,7 @@ export function showDocumentBuilder(root,props){
   if(!file||file.size>4*1024*1024)throw Error('Image exceeds 4MB');
   const img=new Image(),url=URL.createObjectURL(file);
   try{img.src=url;await img.decode();const canvas=document.createElement('canvas'),scale=Math.min(1,(fullHeader?1450:650)/Math.max(img.width,img.height));
-   canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+   canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);const ctx=canvas.getContext('2d');if(fullHeader){ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)}ctx.drawImage(img,0,0,canvas.width,canvas.height);
    return canvas.toDataURL('image/png');
   }finally{URL.revokeObjectURL(url)}
  }
@@ -609,8 +609,9 @@ export function showDocumentBuilder(root,props){
 
   types.push('<Default Extension="webp" ContentType="image/webp"/>');
   if(isPageStationery||(el('docStampOn').checked&&stampImage)||(el('docSignatureOn').checked&&signatureImage))types.push('<Default Extension="jpg" ContentType="image/jpeg"/>');
-  const relStamp=el('docStampOn').checked&&stampImage?await attachImage(stampImage,'stamp.jpg'):null;
-  const relSignature=el('docSignatureOn').checked&&signatureImage?await attachImage(signatureImage,'sign.jpg'):null;
+  types.push('<Default Extension="png" ContentType="image/png"/>');
+  const relStamp=el('docStampOn').checked&&stampImage?await attachImage(stampImage,'stamp.png'):null;
+  const relSignature=el('docSignatureOn').checked&&signatureImage?await attachImage(signatureImage,'sign.png'):null;
   const m=model(),parts=[
    docPara(letterheadImage?'':m.docIssuer),relLogo?docImage(relLogo,letterheadImage?5600000:2400000,isPageStationery?1000000:letterheadImage?1300000:1100000):'',docPara(letterheadImage?'':m.docIssuerAddress),docPara(letterheadImage?'':m.docIssuerArabic),docPara(m.docTitle),
    docTable([['Customer',m.docCustomer,'Ship To',m.docShip],['Address',m.docAddress,'P.I No.',activeDraft.document_no],['Phone',m.docPhone,'Date',m.docDate],['Valid until',m.docValid,'Currency',m.docCurrency]]),
