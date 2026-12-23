@@ -37,8 +37,8 @@ export function showDocumentBuilder(root,props){
  root.querySelector('.doc-toolstrip').insertAdjacentHTML('beforeend','<button id="docWord" class="secondary">Export Word (.docx)</button><button id="docPrint" class="secondary">Print</button><button id="docDuplicate" class="secondary">Duplicate</button><button id="docComplete" class="secondary">Mark Completed</button>');
  root.querySelector('.doc-welcome').insertAdjacentHTML('beforeend','<div id="docStatus" class="doc-warning">Changes are cached while editing. Use Save Draft to store a document for reopening on other devices.</div>');
  el('docNumber').readOnly=true;
- const revealEditor=()=>{root.querySelector('.doc-library').hidden=true;root.querySelector('.doc-welcome').hidden=false;root.querySelector('.doc-toolstrip').hidden=false;root.querySelector('.doc-layout').hidden=false};
- const revealLibrary=()=>{backupLocal();root.querySelector('.doc-library').hidden=false;root.querySelector('.doc-welcome').hidden=true;root.querySelector('.doc-toolstrip').hidden=true;root.querySelector('.doc-layout').hidden=true;loadHistory()};
+ const revealEditor=()=>{try{sessionStorage.setItem('gp-doc-active','1')}catch(e){}root.querySelector('.doc-library').hidden=true;root.querySelector('.doc-welcome').hidden=false;root.querySelector('.doc-toolstrip').hidden=false;root.querySelector('.doc-layout').hidden=false};
+ const revealLibrary=()=>{try{sessionStorage.setItem('gp-doc-active','0')}catch(e){}backupLocal();root.querySelector('.doc-library').hidden=false;root.querySelector('.doc-welcome').hidden=true;root.querySelector('.doc-toolstrip').hidden=true;root.querySelector('.doc-layout').hidden=true;loadHistory()};
  const loadDoc=(d)=>{
   activeDraft=d||null;
   const payload=d?.doc_payload;if(payload?.fields){
@@ -94,7 +94,7 @@ export function showDocumentBuilder(root,props){
  el('docDuplicate').onclick=()=>{if(!activeDraft){alert('Save the original draft first');return}const d=activeDraft;activeDraft=null;el('docNumber').value='Assigned when you save';el('docType').disabled=false;preview();backupLocal();setMsg('Duplicate draft. Save to generate a new reference.')};
  const cached=(()=>{try{return JSON.parse(localStorage.getItem('gp-document-edit-cache')||'null')}catch{return null}})();
  if(cached?.doc&&Date.now()-cached.at<7*86400000){
-  el('docRestoreUnsaved').hidden=false;el('docRestoreUnsaved').onclick=()=>{loadDoc(cached.saved);for(const [k,v] of Object.entries(cached.doc.fields||{}))if(el(k)){if(el(k).type==='checkbox')el(k).checked=!!v;else el(k).value=v;}rows=cached.doc.items||rows;stampImage=cached.doc.stamp||'';signatureImage=cached.doc.signature||'';drawLines();preview()};
+  el('docRestoreUnsaved').hidden=false;el('docRestoreUnsaved').onclick=()=>{loadDoc(cached.saved);for(const [k,v] of Object.entries(cached.doc.fields||{}))if(el(k)){if(el(k).type==='checkbox')el(k).checked=!!v;else el(k).value=v;}rows=cached.doc.items||rows;stampImage=cached.doc.stamp||'';signatureImage=cached.doc.signature||'';drawLines();preview();backupLocal()};
  }
  // Local cache survives when the user switches browser tabs or navigates away.
  root.addEventListener('input',e=>{if(!e.target.closest('.doc-layout'))return;backupLocal()});
@@ -264,4 +264,5 @@ export function showDocumentBuilder(root,props){
  el('docWord').onclick=async()=>{try{el('docWord').disabled=true;await createWord()}catch(e){alert('Word export: '+e.message)}finally{el('docWord').disabled=false}};
 
  drawLines();preview();
+ if(cached?.doc&&sessionStorage.getItem('gp-doc-active')==='1'){setTimeout(()=>el('docRestoreUnsaved')?.click(),0)}
 }
