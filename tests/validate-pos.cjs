@@ -53,7 +53,7 @@ console.log('Document Center three-phase static tests passed');
 for(const name of ['docCompany','docNewIssuer','brandCompany','brandHeaderUpload','brandStampUpload','brandSaveSettings','pos_document_branding_save','p_company:el(\'docCompany\').value','company-full-letterhead']){
  if(!docs.includes(name))throw Error('Two-company document feature missing: '+name);
 }
-if(!html.includes('V8.19.7 HD DOCUMENT TEMPLATES BETA'))throw Error('Expected two-company beta version label');
+if(!html.includes('V8.19.8 THREE-COMPANY DOCUMENTS BETA'))throw Error('Expected two-company beta version label');
 console.log('Separate GP/Bahr document selector and private branding controls verified');
 
 for(const feature of ['const numberWords','function syncAmountWords','function liveEdit','contenteditable="true"','quickExcel','quickAddLine','docAdvanced','advanced-open','company-full-letterhead']){
@@ -101,3 +101,13 @@ for(const key of ['pdfUsingOriginalLetterhead','pos_document_pdf_letterhead_save
 }
 if(!html.includes('pdf-lib@1.17.1')||!html.includes('pdf.js/3.11.174'))throw Error('Native A4 PDF renderer dependencies missing');
 console.log('V8.19.7 original A4 PDF background, preview, stamp and simple editor checks passed');
+
+for(const issuer of ['semira','nova','bahr']){
+ if(!docs.includes("['"+issuer+"'")&&!docs.includes("value=\""+issuer+"\""))throw Error('Missing three company issuer: '+issuer);
+}
+if(!docs.includes("const choices=[['semira','1'"))throw Error('Document builder should offer Semira, Nova, Bahr only');
+if(docs.includes("['gp','3','General Petroleum (GP)']"))throw Error('Old four-company chooser is still present');
+for(const name of ['pos_doc_bank_preset_save','pos_doc_bank_preset_list','pos_doc_bank_preset_delete','simple-details-open','doc-quick-area','doc-quick-checkbox','checkCompanyDocumentIdentity','doc-company-note']){
+ if(!docs.includes(name))throw Error('Three-company workflow missing '+name);
+}
+console.log('V8.19.8: three issuers, secure bank presets, clean document-first screen, cross-company validation');
