@@ -318,7 +318,7 @@ export function showDocumentBuilder(root,props){
   const relStamp=el('docStampOn').checked&&stampImage?await attachImage(stampImage,'stamp.jpg'):null;
   const relSignature=el('docSignatureOn').checked&&signatureImage?await attachImage(signatureImage,'sign.jpg'):null;
   const m=model(),parts=[
-   docPara(m.docIssuer),relLogo?docImage(relLogo,letterheadImage?5600000:2400000,letterheadImage?1300000:1100000):'',docPara(letterheadImage?'':m.docIssuerAddress),docPara(letterheadImage?'':m.docIssuerArabic),docPara(m.docTitle),
+   docPara(letterheadImage?'':m.docIssuer),relLogo?docImage(relLogo,letterheadImage?5600000:2400000,letterheadImage?1300000:1100000):'',docPara(letterheadImage?'':m.docIssuerAddress),docPara(letterheadImage?'':m.docIssuerArabic),docPara(m.docTitle),
    docTable([['Customer',m.docCustomer,'Ship To',m.docShip],['Address',m.docAddress,'P.I No.',activeDraft.document_no],['Phone',m.docPhone,'Date',m.docDate],['Valid until',m.docValid,'Currency',m.docCurrency]]),
    docTable([['HS Code','Description','Unit','Brand','Origin','QTY','Rate','T. Amount'],...rows.map(x=>[x.hs,x.description,x.unit,'GP',x.origin,String(x.qty),nums(x.price),nums(Number(x.qty)*Number(x.price))])]),
    docTable([['TOTAL',nums(totals())+' '+m.docCurrency],['Discount',nums(m.docDiscount)+' '+m.docCurrency],['Net Amount',nums(net())+' '+m.docCurrency],['Amount in words',m.docWords]]),
