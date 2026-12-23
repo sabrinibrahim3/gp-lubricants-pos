@@ -242,6 +242,15 @@ export function showDocumentBuilder(root,props){
    const {width,height}=pdf.getPage(0).getSize();
    if(Math.abs(width/height-210/297)>.025)throw Error('Letterhead must be A4 portrait.');
   }
+  if(window.pdfjsLib){
+   const doc=await window.pdfjsLib.getDocument({data:raw.slice()}).promise;
+   try{
+    const page=await doc.getPage(1);
+    const text=(await page.getTextContent()).items.map(x=>x.str||'').join(' ').toLowerCase();
+    if(/proforma invoice|commercial invoice|\b[a-z]{2}-pi-20[0-9]{2}|\bamount in words\b/.test(text))
+     throw Error('This file contains an invoice, not a blank company letterhead. Upload the original empty A4 stationery PDF instead.');
+   }finally{await doc.destroy()}
+  }
   let chunks='';for(let i=0;i<raw.length;i+=8192)chunks+=String.fromCharCode(...raw.subarray(i,i+8192));
   await docRpc('pos_document_pdf_letterhead_save',{p_company:company,p_pdf:'data:application/pdf;base64,'+btoa(chunks)});
   delete nativePreviewCache[company];await hydrateOriginalPreview(company);
@@ -260,20 +269,10 @@ export function showDocumentBuilder(root,props){
 
  el('brandSavePdf').onclick=async()=>{
   const company=el('brandCompany').value,file=el('brandPdfUpload').files?.[0],status=el('brandStatus');
-  if(!file){status.textContent='Choose the original PDF letterhead first.';return}
-  if(file.size>900000){status.textContent='This PDF exceeds 900 KB. Use an optimized full-resolution PDF.';return}
   el('brandSavePdf').disabled=true;
-  try{
-   const raw=new Uint8Array(await file.arrayBuffer());
-   const signature=String.fromCharCode(...raw.subarray(0,5));
-   if(signature!=='%PDF-')throw Error('Not a valid PDF document');
-   let binary='';for(let i=0;i<raw.length;i+=8192)binary+=String.fromCharCode(...raw.subarray(i,i+8192));
-   const data='data:application/pdf;base64,'+btoa(binary);
-   await docRpc('pos_document_pdf_letterhead_save',{p_company:company,p_pdf:data});
-   el('brandPdfUpload').value='';
-   status.textContent='✓ Original HD PDF letterhead saved privately for '+brandNames[company]+'. New PDFs and prints use this original quality.';
-  }catch(e){status.textContent='HD letterhead not saved: '+e.message}
-  finally{el('brandSavePdf').disabled=false}
+  try{await saveOriginalPdfFile(company,file,status)}
+  catch(e){status.textContent='HD letterhead not saved: '+e.message}
+  finally{el('brandSavePdf').disabled=false;el('brandPdfUpload').value=''}
  };
 
  el('brandCompany').onchange=fillBrandSettings;
