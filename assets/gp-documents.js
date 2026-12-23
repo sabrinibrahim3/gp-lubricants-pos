@@ -451,21 +451,33 @@ export function showDocumentBuilder(root,props){
    relationships.push('<Relationship Id="'+rel+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/'+fileName+'"/>');
    return rel;
   }
-  const issuer=model().docCompany||'gp';
-  const chosenHeader=letterheadImage||(issuer==='gp'?logo:'');
+
+  const issuer=model().docCompany||'gp',isPageStationery=['nova','semira'].includes(issuer)&&!!letterheadImage;
+  async function cropStationery(src,area){
+   const image=new Image();image.src=src;await image.decode();
+   const top=area==='top'?0:Math.floor(image.height*.90);
+   const cropHeight=area==='top'?Math.floor(image.height*.17):image.height-top;
+   const canvas=document.createElement('canvas');canvas.width=Math.max(1,image.width);canvas.height=Math.max(1,cropHeight);
+   const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+   ctx.drawImage(image,0,top,image.width,cropHeight,0,0,canvas.width,cropHeight);
+   return canvas.toDataURL('image/jpeg',.9);
+  }
+  const chosenHeader=isPageStationery?await cropStationery(letterheadImage,'top'):(letterheadImage||(issuer==='gp'?logo:''));
   const isJpeg=chosenHeader.startsWith('data:image/jpeg');
   const relLogo=chosenHeader?await attachImage(chosenHeader,isJpeg?'letterhead.jpg':'letterhead.webp'):null;
+  const relFooter=isPageStationery?await attachImage(await cropStationery(letterheadImage,'footer'),'page-footer.jpg'):null;
+
   types.push('<Default Extension="webp" ContentType="image/webp"/>');
-  if((el('docStampOn').checked&&stampImage)||(el('docSignatureOn').checked&&signatureImage))types.push('<Default Extension="jpg" ContentType="image/jpeg"/>');
+  if(isPageStationery||(el('docStampOn').checked&&stampImage)||(el('docSignatureOn').checked&&signatureImage))types.push('<Default Extension="jpg" ContentType="image/jpeg"/>');
   const relStamp=el('docStampOn').checked&&stampImage?await attachImage(stampImage,'stamp.jpg'):null;
   const relSignature=el('docSignatureOn').checked&&signatureImage?await attachImage(signatureImage,'sign.jpg'):null;
   const m=model(),parts=[
-   docPara(letterheadImage?'':m.docIssuer),relLogo?docImage(relLogo,letterheadImage?5600000:2400000,letterheadImage?1300000:1100000):'',docPara(letterheadImage?'':m.docIssuerAddress),docPara(letterheadImage?'':m.docIssuerArabic),docPara(m.docTitle),
+   docPara(letterheadImage?'':m.docIssuer),relLogo?docImage(relLogo,letterheadImage?5600000:2400000,isPageStationery?1000000:letterheadImage?1300000:1100000):'',docPara(letterheadImage?'':m.docIssuerAddress),docPara(letterheadImage?'':m.docIssuerArabic),docPara(m.docTitle),
    docTable([['Customer',m.docCustomer,'Ship To',m.docShip],['Address',m.docAddress,'P.I No.',activeDraft.document_no],['Phone',m.docPhone,'Date',m.docDate],['Valid until',m.docValid,'Currency',m.docCurrency]]),
    docTable([['HS Code','Description','Unit','Brand','Origin','QTY','Rate','T. Amount'],...rows.map(x=>[x.hs,x.description,x.unit,x.brand||'GP',x.origin,String(x.qty),nums(x.price),nums(Number(x.qty)*Number(x.price))])]),
    docTable([['TOTAL',nums(totals())+' '+m.docCurrency],['Discount',nums(m.docDiscount)+' '+m.docCurrency],['Net Amount',nums(net())+' '+m.docCurrency],['Amount in words',m.docWords]]),
    docTable([['Terms & Conditions','Bank details'],[m.docTerms,m.docBank]]),docPara(m.docFooter),
-   relStamp?docImage(relStamp,2200000,1100000):'',relSignature?docImage(relSignature,2000000,900000):'',docPara(m.docSignatory)
+   relStamp?docImage(relStamp,2200000,1100000):'',relSignature?docImage(relSignature,2000000,900000):'',docPara(m.docSignatory),relFooter?docImage(relFooter,5600000,480000):''
   ];
   zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+types.join('')+'<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
   zip.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
