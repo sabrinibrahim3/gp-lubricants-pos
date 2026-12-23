@@ -467,8 +467,15 @@ export function showDocumentBuilder(root,props){
    return canvas.toDataURL('image/jpeg',.9);
   }
   const chosenHeader=isPageStationery?await cropStationery(letterheadImage,'top'):(letterheadImage||(issuer==='gp'?logo:''));
-  const isJpeg=chosenHeader.startsWith('data:image/jpeg');
-  const relLogo=chosenHeader?await attachImage(chosenHeader,isJpeg?'letterhead.jpg':'letterhead.webp'):null;
+  async function wordCompatible(src){
+   if(!src||src.startsWith('data:image/jpeg'))return src;
+   const pic=new Image();pic.src=src;await pic.decode();
+   const canvas=document.createElement('canvas');canvas.width=pic.naturalWidth;canvas.height=pic.naturalHeight;
+   const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(pic,0,0);
+   return canvas.toDataURL('image/jpeg',.92);
+  }
+  const wordHeader=await wordCompatible(chosenHeader);
+  const relLogo=wordHeader?await attachImage(wordHeader,'letterhead.jpg'):null;
   const relFooter=isPageStationery?await attachImage(await cropStationery(letterheadImage,'footer'),'page-footer.jpg'):null;
 
   types.push('<Default Extension="webp" ContentType="image/webp"/>');
