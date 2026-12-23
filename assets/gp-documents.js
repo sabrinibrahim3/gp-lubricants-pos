@@ -385,7 +385,7 @@ export function showDocumentBuilder(root,props){
   rows=imported.slice(0,300);drawLines();preview();backupLocal();el('docImportStatus').textContent='Imported '+rows.length+' rows; click the A4 preview to edit.';el('docAdvanced').textContent='⚙ More fields';
  };
 
- async function pdfFromPreview(){
+ async function pdfFromPreview(download=true){
   validateIssuedAppearance();
   if(!window.html2canvas||!window.jspdf?.jsPDF)throw Error('PDF renderer unavailable. Reload online.');
   if(!activeDraft)await saveDocument();
@@ -409,41 +409,22 @@ export function showDocumentBuilder(root,props){
   el('docDownloadPDF').download=(activeDraft?.document_no||'GP-DRAFT')+'.pdf';
   el('docReady').hidden=false;
   setMsg('PDF ready. You can download it or print the same A4 layout.');
-  if(!/iPhone|iPad|iPod/i.test(navigator.userAgent)){const a=document.createElement('a');a.href=pdfBlobUrl;a.download=el('docDownloadPDF').download;document.body.appendChild(a);a.click();a.remove()}
+  if(download&&!/iPhone|iPad|iPod/i.test(navigator.userAgent)){const a=document.createElement('a');a.href=pdfBlobUrl;a.download=el('docDownloadPDF').download;document.body.appendChild(a);a.click();a.remove()}
  }
  el('docPDF').onclick=async()=>{try{el('docPDF').disabled=true;await pdfFromPreview()}catch(e){alert('PDF export: '+e.message)}finally{el('docPDF').disabled=false}};
+
  el('docPrint').onclick=async()=>{
+  // Printing the exported PDF avoids browser HTML page scaling, clipping and accidental blank pages.
+  const popup=window.open('about:blank','_blank');
   try{
-   validateIssuedAppearance();
-   if(!activeDraft)await saveDocument();
-   if(/iPad|iPhone|iPod/i.test(navigator.userAgent)){await pdfFromPreview();setMsg('Open PDF and choose Share → Print on iPhone.');return}
-
-   // Print the exact paper markup at a fixed A4 width; never shrink to the form column.
-   const frame=document.createElement('iframe');
-   frame.style.cssText='position:fixed;top:0;left:-20000px;width:800px;height:1123px;border:0';
-   document.body.appendChild(frame);
-   const doc=frame.contentDocument;
-   const sourceCSS=Array.from(root.querySelectorAll('style')).map(x=>x.textContent).join('\n');
-   const printCSS='@page{size:A4 portrait;margin:10mm;}html,body{padding:0!important;margin:0!important;background:#fff!important;width:190mm!important;}' +
-    '.doc-paper{box-sizing:border-box!important;width:190mm!important;max-width:190mm!important;min-width:190mm!important;min-height:277mm!important;margin:0!important;border:0!important;box-shadow:none!important;padding:0!important;overflow:visible!important;}' +
-    '.gp-line-table,.doc-v2-tablewrap{overflow:visible!important;}.doc-paper table{width:100%!important;table-layout:fixed!important;}' +
-    '.doc-live-edit{outline:none!important;background:transparent!important;}.doc-edit-placeholder{visibility:hidden!important;}' +
-    '.gp-bottom,.gp-terms,tr{break-inside:avoid;}.company-full-letterhead{max-width:100%;object-fit:contain;}';
-   doc.open();doc.write('<!doctype html><html><head><meta charset="UTF-8"><title>'+esc(activeDraft?.document_no||'Company Document')+'</title><style>'+sourceCSS+'\n'+printCSS+'</style></head><body><div class="doc-paper '+(el('docPreview').classList.contains('doc-full-stationery')?'doc-full-stationery':'')+'">'+el('docPreview').innerHTML+'</div></body></html>');doc.close();
-   let fired=false;
-   const doPrint=async()=>{
-    if(fired)return;fired=true;
-    try{await Promise.all(Array.from(doc.images).map(img=>img.decode().catch(()=>{})));
-     await (doc.fonts?.ready||Promise.resolve());
-     frame.contentWindow.focus();frame.contentWindow.print();
-    }catch(e){alert('Print blocked. Choose Save PDF and print it from your PDF viewer.')}
-    setTimeout(()=>frame.remove(),20000);
-   };
-   frame.onload=()=>setTimeout(doPrint,150);
-   setTimeout(doPrint,900);
-
-  }catch(e){alert('Print: '+e.message)}
+   el('docPrint').disabled=true;
+   await pdfFromPreview(false);
+   if(popup){popup.location.replace(pdfBlobUrl);setMsg('Print-ready A4 PDF opened. Choose Print in the PDF viewer (Ctrl+P on desktop).')}
+   else{el('docReady').hidden=false;setMsg('Your browser blocked the new tab. Click Open PDF and choose Print.')}
+  }catch(e){if(popup)popup.close();alert('Print: '+e.message)}
+  finally{el('docPrint').disabled=false}
  };
+
  // Genuine Office Open XML document (not JSON or HTML renamed as .docx).
  function docRun(v){return '<w:r><w:t xml:space="preserve">'+esc(String(v??'')).replace(/\n/g,' ')+'</w:t></w:r>'}
  function docPara(v){return '<w:p>'+docRun(v)+'</w:p>'}
