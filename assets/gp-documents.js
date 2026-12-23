@@ -50,6 +50,10 @@ export function showDocumentBuilder(root,props){
   const wrapper=document.createElement('label');wrapper.className='doc-quick-checkbox';
   input.before(wrapper);wrapper.append(input,document.createTextNode(label));
  }
+ // Remove empty legacy label wrappers after moving the controls to the quick bar.
+ for(const label of mainForm.querySelectorAll('label.doc-check')){
+  if(!label.querySelector('input'))label.remove();
+ }
  const bankFields=quickArea.querySelector('.doc-quick-bank-fields');
  for(const id of ['docBank','docBankPresetName','docSaveBankPreset','docDeleteBankPreset','docBankStatus','docStampStatus'])bankFields.append(el(id));
  function syncQuickCompany(){
@@ -487,7 +491,7 @@ export function showDocumentBuilder(root,props){
  }
 
  function editable(value,field,index){
-  return '<span class="doc-live-edit" contenteditable="true" spellcheck="false" role="textbox" tabindex="0" data-edit-field="'+esc(field)+'" '+(index===undefined?'':'data-edit-row="'+index+'"')+' aria-label="Edit '+esc(field)+'" title="Click to edit">'+(esc(String(value??'')).replace(/\n/g,'<br>')||'<span class="doc-edit-placeholder">Edit</span>')+'</span>';
+  return '<span class="doc-live-edit" contenteditable="true" spellcheck="false" role="textbox" tabindex="0" data-edit-field="'+esc(field)+'" '+(index===undefined?'':'data-edit-row="'+index+'"')+' aria-label="Edit '+esc(field)+'" title="Click to edit">'+(esc(String(value??'')).replace(/\n/g,'<br>')||'&nbsp;')+'</span>';
  }
  function liveEdit(event){
   const target=event.target.closest('[data-edit-field]');if(!target||!el('docPreview').contains(target))return;
