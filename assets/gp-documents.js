@@ -116,6 +116,7 @@ export function showDocumentBuilder(root,props){
   const {data,error}=await db.from('pos_document_branding').select('*');if(error)throw error;
   for(const b of data||[])brands[b.issuer_company]=b;
   fillBrandSettings();
+  if(!root.querySelector('.doc-layout').hidden&&!activeDraft&&!letterheadImage){applyBrand(el('docCompany').value,false)}
  }
  el('brandCompany').onchange=fillBrandSettings;
  el('docCompany').onchange=()=>{
