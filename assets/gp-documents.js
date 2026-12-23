@@ -413,7 +413,7 @@ export function showDocumentBuilder(root,props){
    const doc=frame.contentDocument;
    const sourceCSS=Array.from(root.querySelectorAll('style')).map(x=>x.textContent).join('\n');
    const printCSS='@page{size:A4 portrait;margin:10mm;}html,body{padding:0!important;margin:0!important;background:#fff!important;width:190mm!important;}' +
-    '.doc-paper{box-sizing:border-box!important;width:190mm!important;max-width:190mm!important;min-width:190mm!important;min-height:0!important;margin:0!important;border:0!important;box-shadow:none!important;padding:0!important;overflow:visible!important;}' +
+    '.doc-paper{box-sizing:border-box!important;width:190mm!important;max-width:190mm!important;min-width:190mm!important;min-height:277mm!important;margin:0!important;border:0!important;box-shadow:none!important;padding:0!important;overflow:visible!important;}' +
     '.gp-line-table,.doc-v2-tablewrap{overflow:visible!important;}.doc-paper table{width:100%!important;table-layout:fixed!important;}' +
     '.doc-live-edit{outline:none!important;background:transparent!important;}.doc-edit-placeholder{visibility:hidden!important;}' +
     '.gp-bottom,.gp-terms,tr{break-inside:avoid;}.company-full-letterhead{max-width:100%;object-fit:contain;}';
