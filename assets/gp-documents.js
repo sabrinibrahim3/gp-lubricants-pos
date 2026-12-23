@@ -21,7 +21,7 @@ export function showDocumentBuilder(root,props){
  '<h3>Excel items</h3><label class="doc-filepick">Pull items from Excel<input id="docExcel" type="file" accept=".xlsx,.xls,.csv" hidden></label>'+
  '<div id="docMapArea" hidden><label>Excel worksheet</label><select id="docSheet"></select><div id="docMap"></div><button id="docImport">Import selected worksheet lines</button><p id="docImportStatus"></p></div>'+
  '<div id="docLines"></div><button class="secondary" id="docAdd">+ Add item</button><label>Discount</label><input id="docDiscount" type="number" min="0" step="0.01" value="0"><label>Amount in words (optional)</label><input id="docWords">'+
- '<h3>Editable footer and authorized seals</h3><label>Terms and conditions</label><textarea id="docTerms" rows="6"></textarea><label>Bank details (optional)</label><select id="docBankPreset"><option value="">Choose a saved bank account</option></select><textarea id="docBank" rows="5" placeholder="Choose a saved bank or enter new authorized details"></textarea><div class="doc-bank-actions"><input id="docBankPresetName" placeholder="Save as: Bank name / currency"><button type="button" class="secondary" id="docSaveBankPreset">Save bank for future</button><button type="button" class="secondary" id="docDeleteBankPreset">Remove saved bank</button></div><small id="docBankStatus" class="muted"></small><label>Thank-you/footer</label><textarea id="docFooter" rows="3">Thank you for your order.</textarea><label>Signatory label</label><input id="docSignatory" value="For General Petroleum"><label class="doc-check"><input type="checkbox" id="docStampOn"> Include the saved company stamp (optional)</label><div id="docStampStatus" class="muted"></div><label class="doc-check"><input type="checkbox" id="docSignatureOn"> Include saved company signature (optional)</label><p class="muted">Admin can upload a company stamp/signature once in Company Settings, not for every document.</p><p class="doc-warning">Draft only. A permit supporting document is not an official permit. An editable proforma is not a posted POS invoice, and creating it will not affect stock or balances.</p></section>'+
+ '<h3>Editable footer and authorized seals</h3><label>Terms and conditions</label><textarea id="docTerms" rows="6"></textarea><label class="doc-check"><input type="checkbox" id="docBankOn"> Include bank details in document</label><select id="docBankPreset"><option value="">Choose a saved bank account</option></select><textarea id="docBank" rows="5" placeholder="Choose a saved bank or enter new authorized details"></textarea><div class="doc-bank-actions"><input id="docBankPresetName" placeholder="Save as: Bank name / currency"><button type="button" class="secondary" id="docSaveBankPreset">Save bank for future</button><button type="button" class="secondary" id="docDeleteBankPreset">Remove saved bank</button></div><small id="docBankStatus" class="muted"></small><label>Thank-you/footer</label><textarea id="docFooter" rows="3">Thank you for your order.</textarea><label>Signatory label</label><input id="docSignatory" value="For General Petroleum"><label class="doc-check"><input type="checkbox" id="docStampOn"> Include the saved company stamp (optional)</label><div id="docStampStatus" class="muted"></div><label class="doc-check"><input type="checkbox" id="docSignatureOn"> Include saved company signature (optional)</label><p class="muted">Admin can upload a company stamp/signature once in Company Settings, not for every document.</p><p class="doc-warning">Draft only. A permit supporting document is not an official permit. An editable proforma is not a posted POS invoice, and creating it will not affect stock or balances.</p></section>'+
  '<section class="card doc-preview-section"><h3>A4 document — click text or item quantities to edit directly</h3><div class="doc-paper" id="docPreview"></div><div class="doc-ready" id="docReady" hidden><p>PDF ready. On iPhone, open it then Share → Save to Files.</p><a id="docOpenPDF" target="_blank" rel="noopener" class="doc-filepick">Open PDF</a><a id="docDownloadPDF" class="doc-filepick" download>Download PDF</a></div></section></div>';
 
  const db=props.db;
@@ -102,7 +102,7 @@ export function showDocumentBuilder(root,props){
  el('docBankPreset').onchange=()=>{
   const bank=bankPresets.find(b=>b.id===el('docBankPreset').value);
   if(!bank)return;
-  el('docBank').value=bank.details;el('docBankPresetName').value=bank.preset_name;
+  el('docBank').value=bank.details;el('docBankOn').checked=true;el('docBankPresetName').value=bank.preset_name;
   preview();backupLocal();
  };
  el('docSaveBankPreset').onclick=async()=>{
@@ -139,7 +139,7 @@ export function showDocumentBuilder(root,props){
    el('docIssuerAddress').value=brand.english_address||'';
    el('docIssuerArabic').value=brand.arabic_details||'';
    el('docSignatory').value=brand.authorized_signatory||('For '+brandNames[company]);
-   el('docBank').value='';el('docBankPreset').value='';el('docBankPresetName').value=''; // Bank details never carry between companies.
+   el('docBank').value='';el('docBankOn').checked=false;el('docBankPreset').value='';el('docBankPresetName').value=''; // Bank details never carry between companies.
    if(company==='bahr')el('docTerms').value='Partial Shipment: Not Allowed\nDelivery Terms: FOB\nPort of Origin: Jebel Ali Port, UAE\nPort of discharge: Djibouti\nDestination: Modjo dry Port, Ethiopia\nPayment Terms: N/A\nPayment Mode: Telegraphic Transfer (TT)';
    el('docStampOn').checked=false;el('docSignatureOn').checked=false;
   }
@@ -199,6 +199,7 @@ export function showDocumentBuilder(root,props){
   activeDraft=d||null;
   const payload=d?.doc_payload;if(payload?.fields){
    for(const [k,v] of Object.entries(payload.fields))if(el(k)){if(el(k).type==='checkbox')el(k).checked=!!v;else el(k).value=v;}
+   if(payload.fields.docBankOn===undefined)el('docBankOn').checked=Boolean(payload.fields.docBank?.trim());
    rows=payload.items||rows;
    const docIssuer=d.issuer_company||'gp',issuerBrand=brands[docIssuer]||{};
    // Old drafts sometimes carried another issuer's letterhead/stamp. Never replay those.
@@ -288,7 +289,7 @@ export function showDocumentBuilder(root,props){
  root.addEventListener('change',e=>{if(!e.target.closest('.doc-layout'))return;backupLocal()});
  loadHistory();
 
- const fieldIds=['docCompany','docType','docTitle','docNumber','docDate','docValid','docCurrency','docIssuer','docIssuerAddress','docIssuerArabic','docCustomer','docPhone','docAddress','docShip','docDiscount','docWords','docTerms','docBank','docFooter','docSignatory','docStampOn','docSignatureOn'];
+ const fieldIds=['docCompany','docType','docTitle','docNumber','docDate','docValid','docCurrency','docIssuer','docIssuerAddress','docIssuerArabic','docCustomer','docPhone','docAddress','docShip','docDiscount','docWords','docTerms','docBankOn','docBank','docFooter','docSignatory','docStampOn','docSignatureOn'];
  el('docDate').value=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Addis_Ababa'});
  el('docTerms').value=presets.proforma[1];
  const model=()=>Object.fromEntries(fieldIds.map(id=>[id,el(id).type==='checkbox'?el(id).checked:el(id).value]));
@@ -386,7 +387,7 @@ export function showDocumentBuilder(root,props){
    '<thead><tr><th>HS Code</th><th>Description</th><th>Unit</th><th>Brand</th><th>Origin</th><th>QTY</th><th>Rate<br>'+esc(currency)+'</th><th>T. Amount<br>'+esc(currency)+'</th></tr></thead>'+
    '<tbody>'+tableRows+'</tbody></table></div>'+
    '<table class="gp-totals"><tr><th>TOTAL</th><td class="numeric">'+amount(totals())+'</td></tr><tr><th>Discount</th><td class="numeric">'+editable(m.docDiscount,'docDiscount')+' '+esc(currency)+'</td></tr><tr><th>Net Amount '+esc(currency)+'</th><td class="numeric"><b>'+amount(net())+'</b></td></tr><tr><th>Amount in Words</th><td>'+esc(m.docWords)+'</td></tr></table>'+
-   '<div class="gp-terms"><div><b>Terms &amp; Conditions</b><p>'+editable(m.docTerms,'docTerms')+'</p></div><div><b>Please note below our bank details:</b><p>'+editable(m.docBank,'docBank')+'</p></div></div>'+
+   '<div class="gp-terms" style="grid-template-columns:'+(m.docBankOn?'1fr 1fr':'1fr')+'"><div><b>Terms &amp; Conditions</b><p>'+editable(m.docTerms,'docTerms')+'</p></div>'+(m.docBankOn?'<div><b>Beneficiary / bank details:</b><p>'+editable(m.docBank,'docBank')+'</p></div>':'')+'</div>'+
    '<div class="gp-bottom"><div>'+editable(m.docFooter,'docFooter')+'</div><figure>'+
    (el('docStampOn')?.checked&&stampImage?'<img src="'+stampImage+'" alt="'+esc(brandNames[company])+' authorized stamp">':'')+
    (el('docSignatureOn')?.checked&&signatureImage?'<img src="'+signatureImage+'" alt="Authorized signature">':'')+
@@ -405,6 +406,8 @@ export function showDocumentBuilder(root,props){
  }
 
 
+ el('docBankOn').onchange=()=>{backupLocal();preview()};
+ el('docBank').addEventListener('input',()=>{if(el('docBank').value.trim())el('docBankOn').checked=true;preview()});
  el('docStampOn').onchange=()=>{backupLocal();preview()};
  el('docSignatureOn').onchange=()=>{backupLocal();preview()};
  fieldIds.forEach(id=>el(id).addEventListener(id==='docType'?'change':'input',()=>{if(id==='docType'){const p=presets[el('docType').value];el('docTitle').value=p[0];el('docTerms').value=p[1]}preview()}));
@@ -537,7 +540,7 @@ export function showDocumentBuilder(root,props){
    docTable([['Customer',m.docCustomer,'Ship To',m.docShip],['Address',m.docAddress,'P.I No.',activeDraft.document_no],['Phone',m.docPhone,'Date',m.docDate],['Valid until',m.docValid,'Currency',m.docCurrency]]),
    docTable([['HS Code','Description','Unit','Brand','Origin','QTY','Rate','T. Amount'],...rows.map(x=>[x.hs,x.description,x.unit,x.brand||'GP',x.origin,String(x.qty),nums(x.price),nums(Number(x.qty)*Number(x.price))])]),
    docTable([['TOTAL',nums(totals())+' '+m.docCurrency],['Discount',nums(m.docDiscount)+' '+m.docCurrency],['Net Amount',nums(net())+' '+m.docCurrency],['Amount in words',m.docWords]]),
-   docTable([['Terms & Conditions','Bank details'],[m.docTerms,m.docBank]]),docPara(m.docFooter),
+   docTable(m.docBankOn?[['Terms & Conditions','Bank details'],[m.docTerms,m.docBank]]:[['Terms & Conditions'],[m.docTerms]]),docPara(m.docFooter),
    relStamp?docImage(relStamp,2200000,1100000):'',relSignature?docImage(relSignature,2000000,900000):'',docPara(m.docSignatory),relFooter?docImage(relFooter,5600000,480000):''
   ];
   zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+types.join('')+'<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
