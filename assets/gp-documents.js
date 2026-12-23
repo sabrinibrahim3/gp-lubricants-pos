@@ -304,6 +304,23 @@ export function showDocumentBuilder(root,props){
     if(!safeStamp)el('docStampOn').checked=false;
     if(!safeSignature)el('docSignatureOn').checked=false;
    }
+   // Legacy documents remain accessible, but cross-company signatory/bank details
+   // are never accepted as ready-to-issue information.
+   const forbidden={
+    nova:['bahr al ahmar','semira umer','for general petroleum'],
+    semira:['bahr al ahmar','nova energy services'],
+    bahr:['semira umer','nova energy services','for general petroleum'],
+    gp:['bahr al ahmar','nova energy services','semira umer']
+   }[docIssuer]||[];
+   const bankString=String(el('docBank').value||'').toLowerCase();
+   if(forbidden.some(x=>bankString.includes(x))){
+    el('docBankOn').checked=false;
+    el('docBank').value='';
+    el('docBankStatus').textContent='A bank account belonging to another company was excluded. Choose an approved bank for this issuer.';
+   }
+   if(forbidden.some(x=>String(el('docSignatory').value||'').toLowerCase().includes(x))){
+    el('docSignatory').value=issuerBrand.authorized_signatory||'For '+brandNames[docIssuer];
+   }
   }
   el('docNumber').value=d?.document_no||'Assigned when you save the draft';
   if(d?.issuer_company==='gp'&&!el('docCompany').querySelector('option[value="gp"]')){const opt=document.createElement('option');opt.value='gp';opt.textContent='GP (historic document only)';el('docCompany').append(opt)}
@@ -321,7 +338,31 @@ export function showDocumentBuilder(root,props){
   el('docTitle').value=presets[type][0];el('docTerms').value=presets[type][1];el('docFooter').value='Thank you for your order.';
   el('docDiscount').value=0;loadDoc(null);applyBrand(el('docCompany').value,true);
  };
+
+ function checkCompanyDocumentIdentity(){
+  const issuer=el('docCompany').value;
+  if(!activeDraft&&issuer==='gp')throw Error('New GP-only documents are no longer offered. Choose Semira Umer (GP-branded).');
+  if(activeDraft&&activeDraft.issuer_company!==issuer)throw Error('Document issuer and saved reference do not match. Reopen the original or start a new document.');
+  const bank=el('docBank').value.toLowerCase();
+  const signature=el('docSignatory').value.toLowerCase();
+  const otherNames={
+    nova:['bahr al ahmar','semira umer','for general petroleum'],
+    semira:['bahr al ahmar','nova energy services'],
+    bahr:['semira umer','nova energy services','for general petroleum'],
+    gp:['bahr al ahmar','nova energy services','semira umer']
+  }[issuer]||[];
+  if(el('docBankOn').checked&&otherNames.some(x=>bank.includes(x))){
+   throw Error('The bank account details contain a different company name. Select a saved '+brandNames[issuer]+' bank or remove the bank section.');
+  }
+  if(otherNames.some(x=>signature.includes(x))){
+   throw Error('The signatory belongs to another company. Correct it before issuing this document.');
+  }
+  const issuerName=el('docIssuer').value.toLowerCase();
+  if(otherNames.some(x=>issuerName.includes(x)))throw Error('Document company name does not match selected issuer.');
+ }
+
  function validateIssuedAppearance(){
+  checkCompanyDocumentIdentity();
   const company=el('docCompany').value;
   const expected=brands[company]||{};
   if(activeDraft?.issuer_company&&activeDraft.issuer_company!==company)throw Error('Issuer does not match the saved document. Duplicate this document instead.');
@@ -334,6 +375,7 @@ export function showDocumentBuilder(root,props){
  async function docRpc(name,args){const {data,error}=await db.rpc(name,args);if(error)throw error;return data}
  async function saveDocument(state='draft'){
   if(state==='completed')validateIssuedAppearance();
+  else checkCompanyDocumentIdentity();
   if(savingDraft)return; savingDraft=true;el('docSave').disabled=true;
   try{
    const payload=takeSnapshot();let result;
