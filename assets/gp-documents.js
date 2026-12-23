@@ -183,26 +183,84 @@ export function showDocumentBuilder(root,props){
   if(!imported.length)return alert('No valid rows: check the Excel columns and quantities.');
   rows=imported.slice(0,300);drawLines();preview();el('docImportStatus').textContent='Imported '+rows.length+' rows. Check units and prices before exporting.';
  };
- el('docPDF').onclick=async()=>{
+
+ async function pdfFromPreview(){
+  if(!window.html2canvas||!window.jspdf?.jsPDF)throw Error('PDF renderer unavailable. Reload online.');
+  if(!activeDraft)await saveDocument();
+  const node=el('docPreview');
+  // A PDF rasterized directly from the same A4 preview keeps layout, seals, image and table positions.
+  const canvas=await window.html2canvas(node,{scale:2,backgroundColor:'#ffffff',logging:false,useCORS:true});
+  const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true}),margin=8,usable=194,pix=Math.floor(canvas.width*(281/usable));
+  let page=0;
+  for(let top=0;top<canvas.height;top+=pix){
+   const height=Math.min(pix,canvas.height-top),piece=document.createElement('canvas');piece.width=canvas.width;piece.height=height;
+   piece.getContext('2d').drawImage(canvas,0,top,canvas.width,height,0,0,canvas.width,height);
+   if(page++)pdf.addPage();
+   pdf.addImage(piece.toDataURL('image/jpeg',.9),'JPEG',margin,margin,usable,height/canvas.width*usable);
+  }
+  if(pdfBlobUrl)URL.revokeObjectURL(pdfBlobUrl);
+  pdfBlobUrl=URL.createObjectURL(pdf.output('blob'));
+  el('docOpenPDF').href=pdfBlobUrl;el('docDownloadPDF').href=pdfBlobUrl;
+  el('docDownloadPDF').download=(activeDraft?.document_no||'GP-DRAFT')+'.pdf';
+  el('docReady').hidden=false;
+  setMsg('PDF created to match the preview. Open or download it using the links.');
+ }
+ el('docPDF').onclick=async()=>{try{el('docPDF').disabled=true;await pdfFromPreview()}catch(e){alert('PDF export: '+e.message)}finally{el('docPDF').disabled=false}};
+ el('docPrint').onclick=async()=>{
   try{
-   el('docPDF').disabled=true;
-   const m=model(),doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'});if(typeof doc.autoTable!=='function')throw Error('PDF table engine not loaded. Reload with internet.');
-   try{const img=new Image();img.src=logo;await img.decode();const canvas=document.createElement('canvas');canvas.width=450;canvas.height=Math.round(450*img.height/img.width);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);doc.addImage(canvas.toDataURL('image/jpeg',.86),'JPEG',12,9,50,29)}catch(err){/* logo still displays in screen preview */ }
-   doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(m.docIssuer||'GP Lubricants',75,19);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(doc.splitTextToSize(m.docIssuerAddress||'',115),75,25);
-   doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text(m.docTitle||'DOCUMENT',105,46,{align:'center'});
-   doc.setFontSize(9);doc.setFont('helvetica','normal');let y=55;
-   for(const [k,v] of [['Customer',m.docCustomer],['Customer address',m.docAddress],['Ship to',m.docShip],['Reference',m.docNumber],['Date',m.docDate],['Valid until',m.docValid]]){
-    if(!v)continue;const lines=doc.splitTextToSize(k+': '+v.replace(/\n/g,' '),180);doc.text(lines,14,y);y+=Math.max(5,lines.length*4.5);
-   }
-   const body=rows.map((r,i)=>[String(i+1),String(r.hs),String(r.description),String(r.unit),String(r.origin),String(r.qty),nums(r.price),nums(Number(r.qty)*Number(r.price))]);
-   doc.autoTable({startY:y+5,margin:{left:10,right:10},head:[['#','HS Code','Description','Unit','Origin','Qty','Rate','Amount']],body,styles:{fontSize:7.3,cellPadding:2},headStyles:{fillColor:[29,43,58]},columnStyles:{2:{cellWidth:54}}});
-   y=doc.lastAutoTable.finalY+9;const add=(title,value)=>{if(!value)return;const lines=doc.splitTextToSize(title+': '+String(value).replace(/\n/g,'; '),180);if(y+lines.length*4.6>270){doc.addPage();y=18}doc.text(lines,14,y);y+=Math.max(6,lines.length*4.6+2)};
-   add('Subtotal',nums(totals())+' '+m.docCurrency);add('Discount',nums(m.docDiscount)+' '+m.docCurrency);doc.setFont('helvetica','bold');add('NET AMOUNT',nums(net())+' '+m.docCurrency);doc.setFont('helvetica','normal');
-   add('Amount in words',m.docWords);add('Terms and conditions',m.docTerms);add('Bank instructions',m.docBank);add('Footer',m.docFooter);
-   if(pdfBlobUrl)URL.revokeObjectURL(pdfBlobUrl);pdfBlobUrl=URL.createObjectURL(doc.output('blob'));
-   el('docOpenPDF').href=pdfBlobUrl;el('docDownloadPDF').href=pdfBlobUrl;el('docDownloadPDF').download=(m.docNumber||m.docTitle||'GP-document').replace(/[^A-Za-z0-9_-]+/g,'-')+'.pdf';el('docReady').hidden=false;
-   if(!/iPad|iPhone|iPod/.test(navigator.userAgent))doc.save(el('docDownloadPDF').download);
-  }catch(e){alert('PDF export: '+e.message)}finally{el('docPDF').disabled=false}
+   if(!activeDraft)await saveDocument();
+   const frame=document.createElement('iframe');
+   frame.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none';
+   document.body.appendChild(frame);
+   const doc=frame.contentDocument;
+   const sourceCSS=root.querySelector('style')?.textContent||'';
+   doc.open();
+   doc.write('<html><head><title>'+esc(activeDraft?.document_no||'GP Document')+'</title><style>@page{size:A4;margin:8mm}body{margin:0;background:#fff}.doc-paper{width:100%;max-width:none;min-height:0;border:0;box-shadow:none;padding:0}'+sourceCSS+'</style></head><body><div class="doc-paper">'+el('docPreview').innerHTML+'</div></body></html>');
+   doc.close();
+   const doPrint=()=>{try{frame.contentWindow.focus();frame.contentWindow.print();setTimeout(()=>frame.remove(),30000)}catch(e){frame.remove();alert('Your browser blocked print. Choose Create PDF, then Share → Print.')}};
+   frame.onload=()=>setTimeout(doPrint,400);
+  }catch(e){alert('Print: '+e.message)}
  };
+ // Genuine Office Open XML document (not JSON or HTML renamed as .docx).
+ function docRun(v){return '<w:r><w:t xml:space="preserve">'+esc(String(v??'')).replace(/\n/g,' ')+'</w:t></w:r>'}
+ function docPara(v){return '<w:p>'+docRun(v)+'</w:p>'}
+ function docCell(v){return '<w:tc><w:tcPr><w:tcW w:w="2100" w:type="dxa"/></w:tcPr>'+docPara(v)+'</w:tc>'}
+ function docTable(lines){return '<w:tbl><w:tblPr><w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(k=>'<w:'+k+' w:val="single" w:sz="5"/>').join('')+'</w:tblBorders></w:tblPr>'+lines.map(x=>'<w:tr>'+x.map(docCell).join('')+'</w:tr>').join('')+'</w:tbl>'}
+ function docImage(relId,width,height){
+  return '<w:p><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="'+width+'" cy="'+height+'"/><wp:docPr id="1" name="Company image"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="Company image"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="'+relId+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+width+'" cy="'+height+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+ }
+ async function createWord(){
+  if(!window.JSZip)throw Error('Word export library unavailable. Reload online.');
+  if(!activeDraft)await saveDocument();
+  const zip=new window.JSZip(),relationships=[],types=['<Default Extension="xml" ContentType="application/xml"/>','<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'];
+  async function attachImage(path,fileName){
+   let raw;if(path.startsWith('data:'))raw=Uint8Array.from(atob(path.split(',')[1]),c=>c.charCodeAt(0));
+   else{const response=await fetch(path);if(!response.ok)throw Error('Unable to load GP logo');raw=new Uint8Array(await response.arrayBuffer())}
+   const rel='rId'+(relationships.length+1);zip.file('word/media/'+fileName,raw);
+   relationships.push('<Relationship Id="'+rel+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/'+fileName+'"/>');
+   return rel;
+  }
+  const relLogo=await attachImage(logo,'logo.webp');
+  types.push('<Default Extension="webp" ContentType="image/webp"/>');
+  if((el('docStampOn').checked&&stampImage)||(el('docSignatureOn').checked&&signatureImage))types.push('<Default Extension="jpg" ContentType="image/jpeg"/>');
+  const relStamp=el('docStampOn').checked&&stampImage?await attachImage(stampImage,'stamp.jpg'):null;
+  const relSignature=el('docSignatureOn').checked&&signatureImage?await attachImage(signatureImage,'sign.jpg'):null;
+  const m=model(),parts=[
+   docPara(m.docIssuer),docImage(relLogo,2400000,1100000),docPara(m.docIssuerAddress),docPara(m.docIssuerArabic),docPara(m.docTitle),
+   docTable([['Customer',m.docCustomer,'Ship To',m.docShip],['Address',m.docAddress,'P.I No.',activeDraft.document_no],['Phone',m.docPhone,'Date',m.docDate],['Valid until',m.docValid,'Currency',m.docCurrency]]),
+   docTable([['HS Code','Description','Unit','Brand','Origin','QTY','Rate','T. Amount'],...rows.map(x=>[x.hs,x.description,x.unit,'GP',x.origin,String(x.qty),nums(x.price),nums(Number(x.qty)*Number(x.price))])]),
+   docTable([['TOTAL',nums(totals())+' '+m.docCurrency],['Discount',nums(m.docDiscount)+' '+m.docCurrency],['Net Amount',nums(net())+' '+m.docCurrency],['Amount in words',m.docWords]]),
+   docTable([['Terms & Conditions','Bank details'],[m.docTerms,m.docBank]]),docPara(m.docFooter),
+   relStamp?docImage(relStamp,2200000,1100000):'',relSignature?docImage(relSignature,2000000,900000):'',docPara(m.docSignatory)
+  ];
+  zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+types.join('')+'<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  zip.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  zip.file('word/_rels/document.xml.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+relationships.join('')+'</Relationships>');
+  zip.file('word/document.xml','<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>'+parts.join('')+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="850" w:bottom="850" w:left="850" w:right="850"/></w:sectPr></w:body></w:document>');
+  const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  saveFile(blob,(activeDraft?.document_no||'GP-Document')+'.docx');setMsg('Editable Word file ready.');
+ }
+ el('docWord').onclick=async()=>{try{el('docWord').disabled=true;await createWord()}catch(e){alert('Word export: '+e.message)}finally{el('docWord').disabled=false}};
+
  drawLines();preview();
 }
