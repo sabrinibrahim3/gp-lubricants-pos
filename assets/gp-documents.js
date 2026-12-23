@@ -19,7 +19,86 @@ export function showDocumentBuilder(root,props){
  '<div id="docLines"></div><button class="secondary" id="docAdd">+ Add item</button><label>Discount</label><input id="docDiscount" type="number" min="0" step="0.01" value="0"><label>Amount in words (optional)</label><input id="docWords">'+
  '<h3>Editable footer</h3><label>Terms and conditions</label><textarea id="docTerms" rows="6"></textarea><label>Beneficiary / bank details</label><textarea id="docBank" rows="5" placeholder="Fill with authorized bank details (sample bank details are intentionally not copied)"></textarea><label>Signature / footer</label><textarea id="docFooter" rows="3">Thank you for your order.</textarea><p class="doc-warning">Draft only. A permit supporting document is not an official permit. An editable proforma is not a posted POS invoice, and creating it will not affect stock or balances.</p></section>'+
  '<section class="card doc-preview-section"><h3>Live document preview</h3><div class="doc-paper" id="docPreview"></div><div class="doc-ready" id="docReady" hidden><p>PDF ready. On iPhone, open it then Share → Save to Files.</p><a id="docOpenPDF" target="_blank" rel="noopener" class="doc-filepick">Open PDF</a><a id="docDownloadPDF" class="doc-filepick" download>Download PDF</a></div></section></div>';
- el('docBack').onclick=props.onBack;
+
+ const db=props.db;
+ let activeDraft=null,stampImage='',signatureImage='',savingDraft=false;
+ const currentType=()=>el('docType').value;
+ const typeCodes={proforma:'PI',permit:'PM',commercial:'CI',custom:'OT'};
+ const takeSnapshot=()=>({fields:model(),items:rows.map(x=>({...x})),stamp:stampImage,signature:signatureImage});
+ const backupLocal=()=>{try{localStorage.setItem('gp-document-edit-cache',JSON.stringify({saved:activeDraft,doc:takeSnapshot(),at:Date.now()}))}catch(e){}};
+ const setMsg=t=>{const elStatus=el('docStatus');if(elStatus)elStatus.textContent=t};
+ const actions='<div class="doc-library card"><div class="doc-library-heading"><div><h2>📂 Saved GP documents</h2><p class="muted">Open, edit, duplicate or archive a previous draft. Only Admin can access these records.</p></div><button id="docOwnerHome" class="secondary">Owner Home</button></div><div class="doc-start-actions"><button data-doc-start="proforma">+ Proforma</button><button data-doc-start="permit">+ Permit supporting draft</button><button data-doc-start="commercial">+ Commercial invoice</button><button data-doc-start="custom">+ Other document</button></div><div class="doc-list-search"><input id="docSearchHistory" placeholder="Search number or customer"><button id="docReloadHistory" class="secondary">Refresh</button></div><div id="docHistory">Loading documents…</div><button id="docRestoreUnsaved" class="secondary" hidden>Restore unsaved draft from this device</button></div>';
+ root.insertAdjacentHTML('afterbegin',actions);
+ root.querySelector('.doc-welcome').hidden=true;
+ root.querySelector('.doc-toolstrip').hidden=true;
+ root.querySelector('.doc-layout').hidden=true;
+ root.querySelector('.doc-toolstrip').insertAdjacentHTML('beforeend','<button id="docWord" class="secondary">Export Word (.docx)</button><button id="docPrint" class="secondary">Print</button><button id="docDuplicate" class="secondary">Duplicate</button><button id="docComplete" class="secondary">Mark Completed</button>');
+ root.querySelector('.doc-welcome').insertAdjacentHTML('beforeend','<div id="docStatus" class="doc-warning">Changes are cached while editing. Use Save Draft to store a document for reopening on other devices.</div>');
+ el('docNumber').readOnly=true;
+ const revealEditor=()=>{root.querySelector('.doc-library').hidden=true;root.querySelector('.doc-welcome').hidden=false;root.querySelector('.doc-toolstrip').hidden=false;root.querySelector('.doc-layout').hidden=false};
+ const revealLibrary=()=>{backupLocal();root.querySelector('.doc-library').hidden=false;root.querySelector('.doc-welcome').hidden=true;root.querySelector('.doc-toolstrip').hidden=true;root.querySelector('.doc-layout').hidden=true;loadHistory()};
+ const loadDoc=(d)=>{
+  activeDraft=d||null;
+  const payload=d?.doc_payload;if(payload?.fields){
+   for(const [k,v] of Object.entries(payload.fields))if(el(k))el(k).value=v;
+   rows=payload.items||rows;stampImage=payload.stamp||'';signatureImage=payload.signature||'';
+  }
+  el('docNumber').value=d?.document_no||'Assigned when you save the draft';
+  el('docType').disabled=!!d;
+  revealEditor();drawLines();preview();backupLocal();
+  setMsg(d?'Opened '+d.document_no+' — version '+d.version:'New document. Number is generated on first Save Draft.');
+ };
+ const newDoc=(type)=>{
+  activeDraft=null;rows=[{hs:'27101960',description:'',unit:'CTN',origin:'UAE',qty:1,price:0}];stampImage='';signatureImage='';
+  el('docType').disabled=false;el('docType').value=type;
+  for(const id of fieldIds)if(!['docType','docCurrency','docDate','docIssuer'].includes(id)&&el(id))el(id).value='';
+  el('docTitle').value=presets[type][0];el('docTerms').value=presets[type][1];el('docFooter').value='Thank you for your order.';
+  el('docDiscount').value=0;loadDoc(null);
+ };
+ async function docRpc(name,args){const {data,error}=await db.rpc(name,args);if(error)throw error;return data}
+ async function saveDocument(state='draft'){
+  if(savingDraft)return; savingDraft=true;el('docSave').disabled=true;
+  try{
+   const payload=takeSnapshot();let result;
+   if(activeDraft)result=await docRpc('pos_document_save',{p_id:activeDraft.id,p_version:activeDraft.version,p_payload:payload,p_status:state});
+   else{result=await docRpc('pos_document_create',{p_type:currentType(),p_payload:payload});if(state==='completed')result=await docRpc('pos_document_save',{p_id:result.id,p_version:result.version,p_payload:payload,p_status:'completed'})}
+   activeDraft=result;el('docNumber').value=result.document_no;el('docType').disabled=true;
+   preview();backupLocal();setMsg('✓ '+result.document_no+' saved as '+result.status+'. Version '+result.version);return result;
+  }finally{savingDraft=false;el('docSave').disabled=false}
+ }
+ let docList=[];
+ async function loadHistory(){
+  const holder=el('docHistory');holder.textContent='Loading saved documents…';
+  try{const {data,error}=await db.from('pos_document_drafts').select('id,document_no,doc_type,status,version,updated_at,doc_payload').order('updated_at',{ascending:false}).limit(500);
+   if(error)throw error;docList=data||[];renderHistory();
+  }catch(e){holder.textContent='Unable to open drafts: '+e.message}
+ }
+ function renderHistory(){
+  const q=String(el('docSearchHistory').value||'').toLowerCase();
+  el('docHistory').innerHTML=docList.filter(d=>(d.document_no+' '+(d.doc_payload?.fields?.docCustomer||'')+' '+d.doc_type).toLowerCase().includes(q)).map(d=>
+    '<div class="doc-history-row"><div><b>'+esc(d.document_no)+'</b><small>'+esc(d.doc_payload?.fields?.docCustomer||'No customer')+'</small></div><div>'+esc(d.doc_type)+'<small>'+esc(d.status)+'</small></div><div class="doc-history-buttons"><button data-doc-open="'+d.id+'">Open / Edit</button><button class="secondary" data-doc-copy="'+d.id+'">Duplicate</button><button class="secondary" data-doc-archive="'+d.id+'">Archive</button></div></div>'
+   ).join('')||'<p>No saved documents match your search.</p>';
+  root.querySelectorAll('[data-doc-open]').forEach(b=>b.onclick=()=>loadDoc(docList.find(d=>d.id===b.dataset.docOpen)));
+  root.querySelectorAll('[data-doc-copy]').forEach(b=>b.onclick=()=>{const d=docList.find(x=>x.id===b.dataset.docCopy);newDoc(d.doc_type);for(const [k,v] of Object.entries(d.doc_payload.fields||{}))if(el(k))el(k).value=v;rows=d.doc_payload.items.map(x=>({...x}));stampImage=d.doc_payload.stamp||'';signatureImage=d.doc_payload.signature||'';drawLines();preview();backupLocal()});
+  root.querySelectorAll('[data-doc-archive]').forEach(b=>b.onclick=async()=>{const d=docList.find(x=>x.id===b.dataset.docArchive);if(!confirm('Archive '+d.document_no+'? The record remains available.'))return;try{await docRpc('pos_document_save',{p_id:d.id,p_version:d.version,p_payload:d.doc_payload,p_status:'archived'});await loadHistory()}catch(e){alert(e.message)}});
+ }
+ root.querySelectorAll('[data-doc-start]').forEach(b=>b.onclick=()=>newDoc(b.dataset.docStart));
+ el('docOwnerHome').onclick=props.onBack;
+ el('docBack').onclick=revealLibrary;
+ el('docReloadHistory').onclick=loadHistory;
+ el('docSearchHistory').oninput=renderHistory;
+ el('docSave').onclick=()=>saveDocument().catch(e=>alert('Save draft: '+e.message));
+ el('docComplete').onclick=()=>saveDocument('completed').catch(e=>alert(e.message));
+ el('docDuplicate').onclick=()=>{if(!activeDraft){alert('Save the original draft first');return}const d=activeDraft;activeDraft=null;el('docNumber').value='Assigned when you save';el('docType').disabled=false;preview();backupLocal();setMsg('Duplicate draft. Save to generate a new reference.')};
+ const cached=(()=>{try{return JSON.parse(localStorage.getItem('gp-document-edit-cache')||'null')}catch{return null}})();
+ if(cached?.doc&&Date.now()-cached.at<7*86400000){
+  el('docRestoreUnsaved').hidden=false;el('docRestoreUnsaved').onclick=()=>{loadDoc(cached.saved);for(const [k,v] of Object.entries(cached.doc.fields||{}))if(el(k))el(k).value=v;rows=cached.doc.items||rows;stampImage=cached.doc.stamp||'';signatureImage=cached.doc.signature||'';drawLines();preview()};
+ }
+ // Local cache survives when the user switches browser tabs or navigates away.
+ root.addEventListener('input',e=>{if(!e.target.closest('.doc-layout'))return;backupLocal()});
+ root.addEventListener('change',e=>{if(!e.target.closest('.doc-layout'))return;backupLocal()});
+ loadHistory();
+
  const fieldIds=['docType','docTitle','docNumber','docDate','docValid','docCurrency','docIssuer','docIssuerAddress','docCustomer','docAddress','docShip','docDiscount','docWords','docTerms','docBank','docFooter'];
  el('docDate').value=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Addis_Ababa'});
  el('docTerms').value=presets.proforma[1];
@@ -49,7 +128,7 @@ export function showDocumentBuilder(root,props){
  el('docAdd').onclick=()=>{rows.push({hs:'27101960',description:'',unit:'CTN',origin:'UAE',qty:1,price:0});drawLines();preview()};
  el('docNew').onclick=()=>{if(!confirm('Clear this document and start a new draft?'))return;rows=[{hs:'',description:'',unit:'CTN',origin:'UAE',qty:1,price:0}];fieldIds.filter(x=>!['docType','docDate','docCurrency','docIssuer'].includes(x)).forEach(id=>el(id).value='');el('docTitle').value=presets[el('docType').value][0];el('docTerms').value=presets[el('docType').value][1];el('docDiscount').value=0;drawLines();preview()};
  function saveFile(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
- el('docSave').onclick=()=>saveFile(new Blob([JSON.stringify({format:'gp-document-draft-v1',fields:model(),items:rows},null,2)],{type:'application/json'}),'GP-document-'+(model().docNumber||'draft').replace(/[^A-Za-z0-9_-]/g,'-')+'.json');
+ // Saved documents use the restricted Supabase drafts table; Word export is available below.
  el('docLoad').onchange=async()=>{try{const parsed=JSON.parse(await el('docLoad').files[0].text());if(parsed.format!=='gp-document-draft-v1'||!Array.isArray(parsed.items))throw Error('Not a GP document draft');fieldIds.forEach(id=>{if(parsed.fields[id]!==undefined)el(id).value=String(parsed.fields[id])});rows=parsed.items.slice(0,300);drawLines();preview()}catch(e){alert(e.message)}};
  const columnTypes=[['description','Description'],['hs','HS Code'],['unit','Unit'],['origin','Origin'],['qty','Quantity'],['price','Unit Price']];
  const synonyms={description:/description|product|item|goods/,hs:/hscode|tariff/,unit:/unit|pack|size/,origin:/origin|country/,qty:/qty|quantity|pieces|ctn/,price:/unitprice|price|rate/};
