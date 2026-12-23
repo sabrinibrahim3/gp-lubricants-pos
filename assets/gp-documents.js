@@ -1,6 +1,7 @@
 // GP Owner Document Builder: prepares draft documents only; never posts sales, stock, or cash.
 export function showDocumentBuilder(root,props){
  const logo=props.logoUrl;
+
  const el=id=>root.querySelector('#'+id);
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const nums=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -12,12 +13,12 @@ export function showDocumentBuilder(root,props){
  '<div><label>Type</label><select id="docType"><option value="proforma">Proforma invoice</option><option value="permit">Permit supporting document</option><option value="commercial">Commercial invoice</option><option value="custom">Other / custom</option></select></div>'+
  '<div><label>Document title</label><input id="docTitle" value="PROFORMA INVOICE"></div><div><label>Document number</label><input id="docNumber" placeholder="GP-PI-001"></div>'+
  '<div><label>Document date</label><input id="docDate" type="date"></div><div><label>Valid until</label><input id="docValid" type="date"></div><div><label>Currency</label><select id="docCurrency"><option>USD</option><option>ETB</option><option>AED</option><option>EUR</option></select></div></div>'+
- '<h3>Editable header</h3><label>Issuer / company</label><input id="docIssuer" value="GP Lubricants"><label>Issuer address / phone</label><textarea id="docIssuerAddress" rows="2" placeholder="Enter verified issuer details"></textarea>'+
- '<label>Customer</label><input id="docCustomer" placeholder="Customer name"><label>Customer address</label><textarea id="docAddress" rows="2"></textarea><label>Ship to / destination</label><input id="docShip" placeholder="Addis Ababa, Ethiopia">'+
+ '<h3>Letterhead — original proforma structure</h3><p class="doc-warning">The header follows the Bahr Al Ahmar three-column arrangement with authorized GP identity; the Bahr company text and stamp are not copied.</p><label>English company name</label><input id="docIssuer" value="General Petroleum (GP)"><label>English company address / contact</label><textarea id="docIssuerAddress" rows="2" placeholder="Verified GP company address and phone"></textarea><label>Arabic company details (optional, right side)</label><textarea id="docIssuerArabic" rows="2" dir="rtl" placeholder="الاسم والعنوان العربي"></textarea>'+
+ '<label>Customer</label><input id="docCustomer" placeholder="Customer name"><label>Customer phone</label><input id="docPhone" placeholder="Customer phone"><label>Customer address</label><textarea id="docAddress" rows="2"></textarea><label>Ship to / destination</label><input id="docShip" placeholder="Addis Ababa, Ethiopia">'+
  '<h3>Excel items</h3><label class="doc-filepick">Pull items from Excel<input id="docExcel" type="file" accept=".xlsx,.xls,.csv" hidden></label>'+
  '<div id="docMapArea" hidden><label>Excel worksheet</label><select id="docSheet"></select><div id="docMap"></div><button id="docImport">Import selected worksheet lines</button><p id="docImportStatus"></p></div>'+
  '<div id="docLines"></div><button class="secondary" id="docAdd">+ Add item</button><label>Discount</label><input id="docDiscount" type="number" min="0" step="0.01" value="0"><label>Amount in words (optional)</label><input id="docWords">'+
- '<h3>Editable footer</h3><label>Terms and conditions</label><textarea id="docTerms" rows="6"></textarea><label>Beneficiary / bank details</label><textarea id="docBank" rows="5" placeholder="Fill with authorized bank details (sample bank details are intentionally not copied)"></textarea><label>Signature / footer</label><textarea id="docFooter" rows="3">Thank you for your order.</textarea><p class="doc-warning">Draft only. A permit supporting document is not an official permit. An editable proforma is not a posted POS invoice, and creating it will not affect stock or balances.</p></section>'+
+ '<h3>Editable footer and authorized seals</h3><label>Terms and conditions</label><textarea id="docTerms" rows="6"></textarea><label>Beneficiary / bank details</label><textarea id="docBank" rows="5" placeholder="Enter authorized GP bank details only"></textarea><label>Thank-you/footer</label><textarea id="docFooter" rows="3">Thank you for your order.</textarea><label>Signatory label</label><input id="docSignatory" value="For General Petroleum"><label class="doc-check"><input type="checkbox" id="docStampOn"> Include approved company stamp</label><input id="docStampFile" type="file" accept="image/png,image/jpeg,image/webp"><label class="doc-check"><input type="checkbox" id="docSignatureOn"> Include signature image</label><input id="docSignatureFile" type="file" accept="image/png,image/jpeg,image/webp"><p class="doc-warning">Upload only your own authorized GP stamp/signature. No third-party sample seals will be transferred.</p><p class="doc-warning">Draft only. A permit supporting document is not an official permit. An editable proforma is not a posted POS invoice, and creating it will not affect stock or balances.</p></section>'+
  '<section class="card doc-preview-section"><h3>Live document preview</h3><div class="doc-paper" id="docPreview"></div><div class="doc-ready" id="docReady" hidden><p>PDF ready. On iPhone, open it then Share → Save to Files.</p><a id="docOpenPDF" target="_blank" rel="noopener" class="doc-filepick">Open PDF</a><a id="docDownloadPDF" class="doc-filepick" download>Download PDF</a></div></section></div>';
 
  const db=props.db;
@@ -29,6 +30,7 @@ export function showDocumentBuilder(root,props){
  const setMsg=t=>{const elStatus=el('docStatus');if(elStatus)elStatus.textContent=t};
  const actions='<div class="doc-library card"><div class="doc-library-heading"><div><h2>📂 Saved GP documents</h2><p class="muted">Open, edit, duplicate or archive a previous draft. Only Admin can access these records.</p></div><button id="docOwnerHome" class="secondary">Owner Home</button></div><div class="doc-start-actions"><button data-doc-start="proforma">+ Proforma</button><button data-doc-start="permit">+ Permit supporting draft</button><button data-doc-start="commercial">+ Commercial invoice</button><button data-doc-start="custom">+ Other document</button></div><div class="doc-list-search"><input id="docSearchHistory" placeholder="Search number or customer"><button id="docReloadHistory" class="secondary">Refresh</button></div><div id="docHistory">Loading documents…</div><button id="docRestoreUnsaved" class="secondary" hidden>Restore unsaved draft from this device</button></div>';
  root.insertAdjacentHTML('afterbegin',actions);
+ const style=document.createElement('style');style.textContent="\n .doc-check{display:flex!important;align-items:center;gap:9px}.doc-check input{width:20px;height:20px;flex:0 0 auto}\n .doc-paper{font-family:Arial,sans-serif;color:#151515;background:#fff;box-shadow:none;border:1px solid #b8c3cd;padding:18px;min-height:940px;max-width:794px;margin:auto}\n .gp-letterhead{display:grid;grid-template-columns:1fr 1.2fr 1fr;align-items:start;gap:12px;min-height:105px}\n .gp-letter-en,.gp-letter-ar{font-size:11px;white-space:normal;overflow-wrap:anywhere}.gp-letter-en b{font-size:14px}.gp-letter-ar{text-align:right}\n .gp-letterhead img{display:block;width:100%;max-height:90px;object-fit:contain;background:transparent}\n .doc-paper h2{text-align:center;font:bold 16px Arial,sans-serif;margin:12px 0 17px}\n .doc-paper table{table-layout:fixed;border-collapse:collapse;width:100%;font-size:10px}\n .doc-paper th,.doc-paper td{border:1px solid #161616;padding:4px 5px;overflow-wrap:anywhere;vertical-align:top}\n .doc-paper th{text-align:left}.doc-paper .numeric{text-align:right}\n .gp-meta-table th{width:13%}.gp-meta-table td{width:20%}\n .gp-line-table{overflow-x:auto}.gp-line-table th{text-align:center}.gp-line-table td{font-size:10px}\n .gp-totals th{width:26%}.gp-terms{display:grid;grid-template-columns:1fr 1fr;min-height:170px;border:1px solid #111;margin-top:34px}\n .gp-terms>div{padding:8px;font-size:10px;overflow-wrap:anywhere}.gp-terms>div+div{border-left:1px solid #111}.gp-terms b{display:block;border-bottom:1px solid #111;padding-bottom:7px}.gp-terms p{white-space:pre-wrap;line-height:1.55}\n .gp-bottom{min-height:112px;display:flex;align-items:end;justify-content:space-between;gap:12px;margin-top:22px}\n .gp-bottom>div{align-self:center}.gp-bottom figure{width:180px;margin:0;text-align:center}.gp-bottom img{display:block;max-height:86px;max-width:166px;object-fit:contain;margin:auto}.gp-bottom figcaption{border-top:1px solid #444;padding-top:5px}\n .doc-library{width:100%}.doc-library-heading{display:flex;justify-content:space-between;align-items:start;gap:12px}\n .doc-start-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:13px 0}.doc-start-actions button{min-height:65px;white-space:normal}\n .doc-list-search{display:flex;gap:8px;margin:10px 0}.doc-list-search input{max-width:350px}\n .doc-history-row{display:grid;grid-template-columns:minmax(140px,1.1fr) minmax(110px,.7fr) minmax(180px,1.2fr);gap:10px;align-items:center;border-bottom:1px solid #e2e8ee;padding:11px 0}\n .doc-history-row small{display:block;color:#667c8c}.doc-history-buttons{display:flex;gap:5px;flex-wrap:wrap}.doc-history-buttons button{padding:7px 9px;margin:0;font-size:.84rem}\n @media(max-width:680px){.doc-start-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.doc-history-row{grid-template-columns:1fr 1fr}.doc-history-buttons{grid-column:1/-1}.doc-paper{padding:9px;min-height:0}.gp-letterhead{min-height:65px;gap:5px}.gp-letterhead img{max-height:55px}.gp-letter-en,.gp-letter-ar{font-size:6.5px}.gp-letter-en b{font-size:8px}.doc-paper th,.doc-paper td{font-size:7px;padding:2px}.gp-terms>div{font-size:8px}.gp-terms{min-height:130px}}\n";root.appendChild(style);
  root.querySelector('.doc-welcome').hidden=true;
  root.querySelector('.doc-toolstrip').hidden=true;
  root.querySelector('.doc-layout').hidden=true;
@@ -99,7 +101,7 @@ export function showDocumentBuilder(root,props){
  root.addEventListener('change',e=>{if(!e.target.closest('.doc-layout'))return;backupLocal()});
  loadHistory();
 
- const fieldIds=['docType','docTitle','docNumber','docDate','docValid','docCurrency','docIssuer','docIssuerAddress','docCustomer','docAddress','docShip','docDiscount','docWords','docTerms','docBank','docFooter'];
+ const fieldIds=['docType','docTitle','docNumber','docDate','docValid','docCurrency','docIssuer','docIssuerAddress','docIssuerArabic','docCustomer','docPhone','docAddress','docShip','docDiscount','docWords','docTerms','docBank','docFooter','docSignatory'];
  el('docDate').value=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Addis_Ababa'});
  el('docTerms').value=presets.proforma[1];
  const model=()=>Object.fromEntries(fieldIds.map(id=>[id,el(id).value]));
@@ -113,17 +115,41 @@ export function showDocumentBuilder(root,props){
   el('docLines').querySelectorAll('[data-i]').forEach(input=>input.oninput=()=>{const k=input.dataset.k;rows[Number(input.dataset.i)][k]=['qty','price'].includes(k)?Number(input.value)||0:input.value;preview()});
   el('docLines').querySelectorAll('[data-delete]').forEach(button=>button.onclick=()=>{rows.splice(+button.dataset.delete,1);if(!rows.length)rows.push({hs:'',description:'',unit:'',origin:'',qty:1,price:0});drawLines();preview()});
  }
+
  function preview(){
   const m=model(),currency=m.docCurrency,breaks=s=>esc(s).replace(/\n/g,'<br>'),amount=x=>nums(x)+' '+currency;
-  el('docPreview').innerHTML='<div class="doc-header"><img src="'+esc(logo)+'" alt="GP official logo"><div><b>'+esc(m.docIssuer)+'</b><p>'+breaks(m.docIssuerAddress)+'</p></div></div>'+
-   '<h2>'+esc(m.docTitle)+'</h2><div class="doc-parties"><div><b>Customer:</b> '+esc(m.docCustomer)+'<p>'+breaks(m.docAddress)+'</p><b>Ship to:</b> '+esc(m.docShip)+'</div>'+
-   '<div><b>Reference:</b> '+esc(m.docNumber)+'<p><b>Date:</b> '+esc(m.docDate)+'</p><b>Valid until:</b> '+esc(m.docValid)+'</div></div>'+
-   '<div class="doc-table-scroll"><table><thead><tr><th>No.</th><th>HS Code</th><th>Description</th><th>Unit</th><th>Origin</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>'+
-   rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.hs)+'</td><td>'+esc(r.description)+'</td><td>'+esc(r.unit)+'</td><td>'+esc(r.origin)+'</td><td>'+esc(r.qty)+'</td><td>'+nums(r.price)+'</td><td>'+nums(Number(r.qty)*Number(r.price))+'</td></tr>').join('')+
-   '<tr><td colspan="7">Subtotal</td><td>'+amount(totals())+'</td></tr><tr><td colspan="7">Discount</td><td>'+amount(m.docDiscount)+'</td></tr><tr><td colspan="7"><b>NET AMOUNT</b></td><td><b>'+amount(net())+'</b></td></tr></tbody></table></div>'+
-   (m.docWords?'<p><b>Amount in words:</b> '+esc(m.docWords)+'</p>':'')+
-   '<div class="doc-bottom"><div><b>Terms & conditions</b><p>'+breaks(m.docTerms)+'</p></div><div><b>Beneficiary / bank details</b><p>'+breaks(m.docBank)+'</p></div></div><p class="doc-signature">'+breaks(m.docFooter)+'</p>';
+  const ref=activeDraft?.document_no||'ASSIGNED ON SAVE';
+  const tableRows=rows.map(r=>'<tr><td>'+esc(r.hs)+'</td><td>'+esc(r.description)+'</td><td>'+esc(r.unit)+'</td><td>GP</td><td>'+esc(r.origin)+'</td><td class="numeric">'+esc(r.qty)+'</td><td class="numeric">'+nums(r.price)+'</td><td class="numeric">'+nums(Number(r.qty)*Number(r.price))+'</td></tr>').join('');
+  el('docPreview').innerHTML='<div class="gp-letterhead"><div class="gp-letter-en"><b>'+esc(m.docIssuer)+'</b><p>'+breaks(m.docIssuerAddress)+'</p></div>'+
+   '<img src="'+esc(logo)+'" alt="GP official General Petroleum logo"><div class="gp-letter-ar" dir="rtl">'+breaks(m.docIssuerArabic)+'</div></div>'+
+   '<h2>'+esc(m.docTitle)+'</h2>'+
+   '<table class="gp-meta-table"><tbody><tr><th>Customer</th><td>'+esc(m.docCustomer)+'</td><th>Ship To</th><td>'+esc(m.docShip)+'</td><th>P.I No.</th><td>'+esc(ref)+'</td></tr>'+
+   '<tr><th>Address</th><td>'+breaks(m.docAddress)+'</td><th>Phone</th><td>'+esc(m.docPhone)+'</td><th>Date</th><td>'+esc(m.docDate)+'</td></tr>'+
+   '<tr><th></th><td></td><th></th><td></td><th>Valid Up To</th><td>'+esc(m.docValid)+'</td></tr></tbody></table>'+
+   '<div class="gp-line-table"><table><colgroup><col width="12%"><col width="32%"><col width="8%"><col width="8%"><col width="8%"><col width="8%"><col width="12%"><col width="12%"></colgroup>'+
+   '<thead><tr><th>HS Code</th><th>Description</th><th>Unit</th><th>Brand</th><th>Origin</th><th>QTY</th><th>Rate<br>'+esc(currency)+'</th><th>T. Amount<br>'+esc(currency)+'</th></tr></thead>'+
+   '<tbody>'+tableRows+'</tbody></table></div>'+
+   '<table class="gp-totals"><tr><th>TOTAL</th><td class="numeric">'+amount(totals())+'</td></tr><tr><th>Discount</th><td class="numeric">'+amount(m.docDiscount)+'</td></tr><tr><th>Net Amount '+esc(currency)+'</th><td class="numeric"><b>'+amount(net())+'</b></td></tr><tr><th>Amount in Words</th><td>'+esc(m.docWords)+'</td></tr></table>'+
+   '<div class="gp-terms"><div><b>Terms &amp; Conditions</b><p>'+breaks(m.docTerms)+'</p></div><div><b>Please note below our bank details:</b><p>'+breaks(m.docBank)+'</p></div></div>'+
+   '<div class="gp-bottom"><div>'+breaks(m.docFooter)+'</div><figure>'+
+   (el('docStampOn')?.checked&&stampImage?'<img src="'+stampImage+'" alt="Approved GP stamp">':'')+
+   (el('docSignatureOn')?.checked&&signatureImage?'<img src="'+signatureImage+'" alt="Authorized signature">':'')+
+   '<figcaption>'+esc(m.docSignatory||'For General Petroleum')+'</figcaption></figure></div>';
  }
+
+
+ async function imageData(file){
+  if(!file||file.size>4*1024*1024)throw Error('Image exceeds 4MB');
+  const img=new Image(),url=URL.createObjectURL(file);
+  try{img.src=url;await img.decode();const canvas=document.createElement('canvas'),scale=Math.min(1,650/Math.max(img.width,img.height));
+   canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+   return canvas.toDataURL('image/jpeg',.65);
+  }finally{URL.revokeObjectURL(url)}
+ }
+ el('docStampFile').onchange=async()=>{try{stampImage=await imageData(el('docStampFile').files[0]);el('docStampOn').checked=true;backupLocal();preview()}catch(e){alert(e.message)}};
+ el('docSignatureFile').onchange=async()=>{try{signatureImage=await imageData(el('docSignatureFile').files[0]);el('docSignatureOn').checked=true;backupLocal();preview()}catch(e){alert(e.message)}};
+ el('docStampOn').onchange=()=>{backupLocal();preview()};
+ el('docSignatureOn').onchange=()=>{backupLocal();preview()};
  fieldIds.forEach(id=>el(id).addEventListener(id==='docType'?'change':'input',()=>{if(id==='docType'){const p=presets[el('docType').value];el('docTitle').value=p[0];el('docTerms').value=p[1]}preview()}));
  el('docAdd').onclick=()=>{rows.push({hs:'27101960',description:'',unit:'CTN',origin:'UAE',qty:1,price:0});drawLines();preview()};
  el('docNew').onclick=()=>{if(!confirm('Clear this document and start a new draft?'))return;rows=[{hs:'',description:'',unit:'CTN',origin:'UAE',qty:1,price:0}];fieldIds.filter(x=>!['docType','docDate','docCurrency','docIssuer'].includes(x)).forEach(id=>el(id).value='');el('docTitle').value=presets[el('docType').value][0];el('docTerms').value=presets[el('docType').value][1];el('docDiscount').value=0;drawLines();preview()};
