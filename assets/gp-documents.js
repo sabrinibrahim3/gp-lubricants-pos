@@ -28,7 +28,7 @@ export function showDocumentBuilder(root,props){
  let activeDraft=null,stampImage='',signatureImage='',letterheadImage='',savingDraft=false;
  const currentType=()=>el('docType').value;
  const typeCodes={proforma:'PI',permit:'PM',commercial:'CI',custom:'OT'};
- const takeSnapshot=()=>({fields:model(),items:rows.map(x=>({...x})),headerImage:letterheadImage,stamp:stampImage,signature:signatureImage});
+ const takeSnapshot=()=>({fields:model(),issuerCompany:el('docCompany').value,items:rows.map(x=>({...x})),headerImage:letterheadImage,stamp:stampImage,signature:signatureImage});
  const backupLocal=()=>{try{const payload=takeSnapshot();delete payload.headerImage;delete payload.stamp;delete payload.signature;localStorage.setItem('gp-document-edit-cache',JSON.stringify({saved:activeDraft?{id:activeDraft.id,document_no:activeDraft.document_no,version:activeDraft.version,doc_type:activeDraft.doc_type,status:activeDraft.status}:null,doc:payload,at:Date.now()}))}catch(e){}};
  const setMsg=t=>{const elStatus=el('docStatus');if(elStatus)elStatus.textContent=t};
  const actions='<div class="doc-library card"><div class="doc-library-heading"><div><h2>📂 Company Document Center</h2><p class="muted">Select a ready-made company template, edit it, and save as PDF or Word.</p></div><button id="docOwnerHome" class="secondary">Owner Home</button></div><label>Issuing company for new documents</label><select id="docNewIssuer"><option value="nova">1 · NOVA Energy Services</option><option value="bahr">2 · Bahr Al Ahmar</option><option value="gp">3 · General Petroleum (GP)</option><option value="semira">4 · Semira Umer Importer</option></select><details class="doc-brand-settings"><summary>⚙ Company letterhead and stamp settings (Admin)</summary><p class="muted">Upload each company’s approved images once. Files are saved in Admin-restricted company settings.</p><label>Company</label><select id="brandCompany"><option value="nova">1 · NOVA Energy Services</option><option value="bahr">2 · Bahr Al Ahmar</option><option value="gp">3 · General Petroleum (GP)</option><option value="semira">4 · Semira Umer Importer</option></select><label>Full official letterhead image (optional)</label><input id="brandHeaderUpload" type="file" accept="image/png,image/jpeg,image/webp"><label>Approved company stamp</label><input id="brandStampUpload" type="file" accept="image/png,image/jpeg,image/webp"><label>Approved signature (optional)</label><input id="brandSignUpload" type="file" accept="image/png,image/jpeg,image/webp"><div id="brandImagePreview"></div><label>English company name</label><input id="brandEnglishName"><label>English address and contact</label><textarea id="brandEnglishAddress" rows="2"></textarea><label>Arabic company details</label><textarea id="brandArabic" rows="2" dir="rtl"></textarea><label>Signatory label</label><input id="brandSignatory"><button id="brandSaveSettings">Save company settings</button><p id="brandStatus" class="muted"></p></details><div class="doc-start-actions"><button data-doc-start="proforma">+ Proforma</button><button data-doc-start="permit">+ Permit supporting draft</button><button data-doc-start="commercial">+ Commercial invoice</button><button data-doc-start="custom">+ Other document</button></div><div class="doc-list-search"><input id="docSearchHistory" placeholder="Search number or customer"><button id="docReloadHistory" class="secondary">Refresh</button></div><div id="docHistory">Loading documents…</div><button id="docRestoreUnsaved" class="secondary" hidden>Restore unsaved draft from this device</button></div>';
@@ -150,7 +150,14 @@ export function showDocumentBuilder(root,props){
   activeDraft=d||null;
   const payload=d?.doc_payload;if(payload?.fields){
    for(const [k,v] of Object.entries(payload.fields))if(el(k)){if(el(k).type==='checkbox')el(k).checked=!!v;else el(k).value=v;}
-   rows=payload.items||rows;letterheadImage=payload.headerImage||brands[d?.issuer_company||'gp']?.header_image||'';stampImage=payload.stamp||'';signatureImage=payload.signature||'';
+   rows=payload.items||rows;
+   const docIssuer=d.issuer_company||'gp',issuerBrand=brands[docIssuer]||{};
+   // Never carry another issuing company's visual identity from an older draft.
+   const trustedIdentity=payload.issuerCompany===docIssuer;
+   letterheadImage=(trustedIdentity&&payload.headerImage)||issuerBrand.header_image||presetLetterheads[docIssuer]||'';
+   stampImage=(trustedIdentity&&payload.stamp)||issuerBrand.stamp_image||'';
+   signatureImage=(trustedIdentity&&payload.signature)||issuerBrand.signature_image||'';
+   if(!trustedIdentity){el('docIssuer').value=issuerBrand.english_name||brandNames[docIssuer];el('docSignatory').value=issuerBrand.authorized_signatory||('For '+brandNames[docIssuer]);el('docStampOn').checked=false;el('docSignatureOn').checked=false;}
   }
   el('docNumber').value=d?.document_no||'Assigned when you save the draft';
   el('docCompany').value=d?.issuer_company||el('docCompany').value||'gp';
@@ -167,6 +174,11 @@ export function showDocumentBuilder(root,props){
   el('docDiscount').value=0;loadDoc(null);applyBrand(el('docCompany').value,true);
  };
  function validateIssuedAppearance(){
+  const company=el('docCompany').value;
+  const expected=brands[company]||{};
+  if(activeDraft?.issuer_company&&activeDraft.issuer_company!==company)throw Error('Issuer does not match the saved document. Duplicate this document instead.');
+  if(!brandNames[company])throw Error('Choose a valid issuing company.');
+  if(company==='gp'&&letterheadImage&&expected.header_image&&letterheadImage!==expected.header_image)throw Error('GP letterhead differs from its approved company profile. Reload GP branding.');
   if(el('docCompany').value==='bahr'&&!letterheadImage)throw Error('Bahr Al Ahmar requires its approved letterhead. Open Company settings, upload the Bahr letterhead and save it.');
   if(el('docStampOn').checked&&!stampImage)throw Error('Stamp is selected but the approved stamp image is missing.');
   if(el('docSignatureOn').checked&&!signatureImage)throw Error('Signature is selected but the signature image is missing.');
@@ -209,7 +221,7 @@ export function showDocumentBuilder(root,props){
  el('docDuplicate').onclick=()=>{if(!activeDraft){alert('Save the original draft first');return}const d=activeDraft;activeDraft=null;el('docNumber').value='Assigned when you save';el('docType').disabled=false;el('docCompany').disabled=false;preview();backupLocal();setMsg('Duplicate draft. Save to generate a new reference.')};
  const cached=(()=>{try{return JSON.parse(localStorage.getItem('gp-document-edit-cache')||'null')}catch{return null}})();
  if(cached?.doc&&Date.now()-cached.at<7*86400000){
-  el('docRestoreUnsaved').hidden=false;el('docRestoreUnsaved').onclick=()=>{loadDoc(cached.saved);for(const [k,v] of Object.entries(cached.doc.fields||{}))if(el(k)){if(el(k).type==='checkbox')el(k).checked=!!v;else el(k).value=v;}rows=cached.doc.items||rows;stampImage='';signatureImage='';letterheadImage=brands[el('docCompany').value]?.header_image||'';drawLines();preview();backupLocal()};
+  el('docRestoreUnsaved').hidden=false;el('docRestoreUnsaved').onclick=()=>{loadDoc(cached.saved);for(const [k,v] of Object.entries(cached.doc.fields||{}))if(el(k)){if(el(k).type==='checkbox')el(k).checked=!!v;else el(k).value=v;}rows=cached.doc.items||rows;stampImage='';signatureImage='';letterheadImage=brands[el('docCompany').value]?.header_image||presetLetterheads[el('docCompany').value]||'';drawLines();preview();backupLocal()};
  }
  // Local cache survives when the user switches browser tabs or navigates away.
  root.addEventListener('input',e=>{if(!e.target.closest('.doc-layout'))return;backupLocal()});
@@ -328,7 +340,7 @@ export function showDocumentBuilder(root,props){
   const img=new Image(),url=URL.createObjectURL(file);
   try{img.src=url;await img.decode();const canvas=document.createElement('canvas'),scale=Math.min(1,(fullHeader?1450:650)/Math.max(img.width,img.height));
    canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
-   return canvas.toDataURL('image/jpeg',fullHeader?.8:.72);
+   return canvas.toDataURL('image/png');
   }finally{URL.revokeObjectURL(url)}
  }
  el('docStampFile').onchange=async()=>{try{stampImage=await imageData(el('docStampFile').files[0]);el('docStampOn').checked=true;backupLocal();preview()}catch(e){alert(e.message)}};
@@ -336,7 +348,7 @@ export function showDocumentBuilder(root,props){
  el('docStampOn').onchange=()=>{backupLocal();preview()};
  el('docSignatureOn').onchange=()=>{backupLocal();preview()};
  fieldIds.forEach(id=>el(id).addEventListener(id==='docType'?'change':'input',()=>{if(id==='docType'){const p=presets[el('docType').value];el('docTitle').value=p[0];el('docTerms').value=p[1]}preview()}));
- el('docAdd').onclick=()=>{rows.push({hs:'27101960',description:'',unit:'CTN',origin:'UAE',qty:1,price:0});drawLines();preview()};
+ el('docAdd').onclick=()=>{rows.push({hs:'27101960',description:'',unit:'CTN',brand:'GP',origin:'UAE',qty:1,price:0});drawLines();preview()};
  el('docNew').onclick=()=>{if(confirm('Start a new document? Save Draft first if you need to keep current changes.')){el('docNewIssuer').value=el('docCompany').value;newDoc(el('docType').value)}};
  el('quickExcel').onclick=()=>el('docExcel').click();
  el('quickAddLine').onclick=()=>el('docAdd').click();
@@ -381,7 +393,7 @@ export function showDocumentBuilder(root,props){
   // A PDF rasterized directly from the same A4 preview keeps layout, seals, image and table positions.
   const oldZoom=node.style.zoom;node.style.zoom='1';
   let canvas;
-  try{await document.fonts.ready;canvas=await window.html2canvas(node,{scale:2,windowWidth:1200,backgroundColor:'#ffffff',logging:false,useCORS:true})}
+  try{await document.fonts.ready;await Promise.all([...node.images].map(x=>x.decode().catch(()=>{})));canvas=await window.html2canvas(node,{scale:3,windowWidth:1200,backgroundColor:'#ffffff',logging:false,useCORS:true})}
   finally{node.style.zoom=oldZoom;requestAnimationFrame(fitPreview)}
   const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true}),margin=8,usable=194,pix=Math.floor(canvas.width*(281/usable));
   let page=0;
@@ -389,7 +401,7 @@ export function showDocumentBuilder(root,props){
    const height=Math.min(pix,canvas.height-top),piece=document.createElement('canvas');piece.width=canvas.width;piece.height=height;
    piece.getContext('2d').drawImage(canvas,0,top,canvas.width,height,0,0,canvas.width,height);
    if(page++)pdf.addPage();
-   pdf.addImage(piece.toDataURL('image/jpeg',.9),'JPEG',margin,margin,usable,height/canvas.width*usable);
+   pdf.addImage(piece.toDataURL('image/png'),'PNG',margin,margin,usable,height/canvas.width*usable);
   }
   if(pdfBlobUrl)URL.revokeObjectURL(pdfBlobUrl);
   pdfBlobUrl=URL.createObjectURL(pdf.output('blob'));
@@ -417,7 +429,7 @@ export function showDocumentBuilder(root,props){
     '.gp-line-table,.doc-v2-tablewrap{overflow:visible!important;}.doc-paper table{width:100%!important;table-layout:fixed!important;}' +
     '.doc-live-edit{outline:none!important;background:transparent!important;}.doc-edit-placeholder{visibility:hidden!important;}' +
     '.gp-bottom,.gp-terms,tr{break-inside:avoid;}.company-full-letterhead{max-width:100%;object-fit:contain;}';
-   doc.open();doc.write('<!doctype html><html><head><meta charset="UTF-8"><title>'+esc(activeDraft?.document_no||'Company Document')+'</title><style>'+sourceCSS+'\n'+printCSS+'</style></head><body><div class="doc-paper">'+el('docPreview').innerHTML+'</div></body></html>');doc.close();
+   doc.open();doc.write('<!doctype html><html><head><meta charset="UTF-8"><title>'+esc(activeDraft?.document_no||'Company Document')+'</title><style>'+sourceCSS+'\n'+printCSS+'</style></head><body><div class="doc-paper '+(el('docPreview').classList.contains('doc-full-stationery')?'doc-full-stationery':'')+'">'+el('docPreview').innerHTML+'</div></body></html>');doc.close();
    let fired=false;
    const doPrint=async()=>{
     if(fired)return;fired=true;
