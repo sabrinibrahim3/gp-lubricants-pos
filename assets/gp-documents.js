@@ -121,8 +121,14 @@ export function showDocumentBuilder(root,props){
   el('docTitle').value=presets[type][0];el('docTerms').value=presets[type][1];el('docFooter').value='Thank you for your order.';
   el('docDiscount').value=0;loadDoc(null);applyBrand(el('docCompany').value,true);
  };
+ function validateIssuedAppearance(){
+  if(el('docCompany').value==='bahr'&&!letterheadImage)throw Error('Bahr Al Ahmar requires its approved letterhead. Open Company settings, upload the Bahr letterhead and save it.');
+  if(el('docStampOn').checked&&!stampImage)throw Error('Stamp is selected but the approved stamp image is missing.');
+  if(el('docSignatureOn').checked&&!signatureImage)throw Error('Signature is selected but the signature image is missing.');
+ }
  async function docRpc(name,args){const {data,error}=await db.rpc(name,args);if(error)throw error;return data}
  async function saveDocument(state='draft'){
+  if(state==='completed')validateIssuedAppearance();
   if(savingDraft)return; savingDraft=true;el('docSave').disabled=true;
   try{
    const payload=takeSnapshot();let result;
@@ -253,6 +259,7 @@ export function showDocumentBuilder(root,props){
  };
 
  async function pdfFromPreview(){
+  validateIssuedAppearance();
   if(!window.html2canvas||!window.jspdf?.jsPDF)throw Error('PDF renderer unavailable. Reload online.');
   if(!activeDraft)await saveDocument();
   const node=el('docPreview');
@@ -276,6 +283,7 @@ export function showDocumentBuilder(root,props){
  el('docPDF').onclick=async()=>{try{el('docPDF').disabled=true;await pdfFromPreview()}catch(e){alert('PDF export: '+e.message)}finally{el('docPDF').disabled=false}};
  el('docPrint').onclick=async()=>{
   try{
+   validateIssuedAppearance();
    if(!activeDraft)await saveDocument();
    if(/iPad|iPhone|iPod/i.test(navigator.userAgent)){await pdfFromPreview();setMsg('Open PDF and choose Share → Print on iPhone.');return}
    const frame=document.createElement('iframe');
@@ -299,6 +307,7 @@ export function showDocumentBuilder(root,props){
   return '<w:p><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="'+width+'" cy="'+height+'"/><wp:docPr id="1" name="Company image"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="Company image"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="'+relId+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+width+'" cy="'+height+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
  }
  async function createWord(){
+  validateIssuedAppearance();
   if(!window.JSZip)throw Error('Word export library unavailable. Reload online.');
   if(!activeDraft)await saveDocument();
   const zip=new window.JSZip(),relationships=[],types=['<Default Extension="xml" ContentType="application/xml"/>','<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'];
