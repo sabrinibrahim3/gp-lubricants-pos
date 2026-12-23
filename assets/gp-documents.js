@@ -24,11 +24,11 @@ export function showDocumentBuilder(root,props){
  '<section class="card doc-preview-section"><h3>Live document preview</h3><div class="doc-paper" id="docPreview"></div><div class="doc-ready" id="docReady" hidden><p>PDF ready. On iPhone, open it then Share → Save to Files.</p><a id="docOpenPDF" target="_blank" rel="noopener" class="doc-filepick">Open PDF</a><a id="docDownloadPDF" class="doc-filepick" download>Download PDF</a></div></section></div>';
 
  const db=props.db;
- let activeDraft=null,stampImage='',signatureImage='',savingDraft=false;
+ let activeDraft=null,stampImage='',signatureImage='',letterheadImage='',savingDraft=false;
  const currentType=()=>el('docType').value;
  const typeCodes={proforma:'PI',permit:'PM',commercial:'CI',custom:'OT'};
- const takeSnapshot=()=>({fields:model(),items:rows.map(x=>({...x})),stamp:stampImage,signature:signatureImage});
- const backupLocal=()=>{try{const payload=takeSnapshot();delete payload.stamp;delete payload.signature;localStorage.setItem('gp-document-edit-cache',JSON.stringify({saved:activeDraft?{id:activeDraft.id,document_no:activeDraft.document_no,version:activeDraft.version,doc_type:activeDraft.doc_type,status:activeDraft.status}:null,doc:payload,at:Date.now()}))}catch(e){}};
+ const takeSnapshot=()=>({fields:model(),items:rows.map(x=>({...x})),headerImage:letterheadImage,stamp:stampImage,signature:signatureImage});
+ const backupLocal=()=>{try{const payload=takeSnapshot();delete payload.headerImage;delete payload.stamp;delete payload.signature;localStorage.setItem('gp-document-edit-cache',JSON.stringify({saved:activeDraft?{id:activeDraft.id,document_no:activeDraft.document_no,version:activeDraft.version,doc_type:activeDraft.doc_type,status:activeDraft.status}:null,doc:payload,at:Date.now()}))}catch(e){}};
  const setMsg=t=>{const elStatus=el('docStatus');if(elStatus)elStatus.textContent=t};
  const actions='<div class="doc-library card"><div class="doc-library-heading"><div><h2>📂 GP / Bahr Al Ahmar documents</h2><p class="muted">Choose the issuing company. Each company uses its own letterhead, stamp and reference numbers.</p></div><button id="docOwnerHome" class="secondary">Owner Home</button></div><label>Issuing company for new documents</label><select id="docNewIssuer"><option value="gp">General Petroleum (GP)</option><option value="bahr">Bahr Al Ahmar</option></select><details class="doc-brand-settings"><summary>⚙ Company letterhead and stamp settings (Admin)</summary><p class="muted">Upload each company’s approved images once. Files are saved in Admin-restricted company settings.</p><label>Company</label><select id="brandCompany"><option value="gp">General Petroleum</option><option value="bahr">Bahr Al Ahmar</option></select><label>Full official letterhead image (optional)</label><input id="brandHeaderUpload" type="file" accept="image/png,image/jpeg,image/webp"><label>Approved company stamp</label><input id="brandStampUpload" type="file" accept="image/png,image/jpeg,image/webp"><label>Approved signature (optional)</label><input id="brandSignUpload" type="file" accept="image/png,image/jpeg,image/webp"><div id="brandImagePreview"></div><label>English company name</label><input id="brandEnglishName"><label>English address and contact</label><textarea id="brandEnglishAddress" rows="2"></textarea><label>Arabic company details</label><textarea id="brandArabic" rows="2" dir="rtl"></textarea><label>Signatory label</label><input id="brandSignatory"><button id="brandSaveSettings">Save company settings</button><p id="brandStatus" class="muted"></p></details><div class="doc-start-actions"><button data-doc-start="proforma">+ Proforma</button><button data-doc-start="permit">+ Permit supporting draft</button><button data-doc-start="commercial">+ Commercial invoice</button><button data-doc-start="custom">+ Other document</button></div><div class="doc-list-search"><input id="docSearchHistory" placeholder="Search number or customer"><button id="docReloadHistory" class="secondary">Refresh</button></div><div id="docHistory">Loading documents…</div><button id="docRestoreUnsaved" class="secondary" hidden>Restore unsaved draft from this device</button></div>';
  root.insertAdjacentHTML('afterbegin',actions);
@@ -41,11 +41,71 @@ export function showDocumentBuilder(root,props){
  el('docNumber').readOnly=true;
  const revealEditor=()=>{try{sessionStorage.setItem('gp-doc-active','1')}catch(e){}root.querySelector('.doc-library').hidden=true;root.querySelector('.doc-welcome').hidden=false;root.querySelector('.doc-toolstrip').hidden=false;root.querySelector('.doc-layout').hidden=false};
  const revealLibrary=()=>{try{sessionStorage.setItem('gp-doc-active','0')}catch(e){}backupLocal();root.querySelector('.doc-library').hidden=false;root.querySelector('.doc-welcome').hidden=true;root.querySelector('.doc-toolstrip').hidden=true;root.querySelector('.doc-layout').hidden=true;loadHistory()};
+
+ function applyBrand(company,overwrite){
+  const brand=brands[company]||{},isBahr=company==='bahr';
+  if(overwrite){
+   el('docIssuer').value=brand.english_name||brandNames[company];
+   el('docIssuerAddress').value=brand.english_address||'';
+   el('docIssuerArabic').value=brand.arabic_details||'';
+   el('docSignatory').value=brand.authorized_signatory||('For '+brandNames[company]);
+   el('docBank').value=''; // Bank details must be checked for the selected issuer.
+   el('docStampOn').checked=false;el('docSignatureOn').checked=false;
+  }
+  letterheadImage=brand.header_image||'';
+  stampImage=brand.stamp_image||'';
+  signatureImage=brand.signature_image||'';
+  if(isBahr&&!letterheadImage)setMsg('Bahr Al Ahmar selected. Upload the approved letterhead in Company settings before issuing a document.');
+  preview();backupLocal();
+ }
+ function fillBrandSettings(){
+  const company=el('brandCompany').value,b=brands[company]||{};
+  el('brandEnglishName').value=b.english_name||brandNames[company];
+  el('brandEnglishAddress').value=b.english_address||'';
+  el('brandArabic').value=b.arabic_details||'';
+  el('brandSignatory').value=b.authorized_signatory||'For '+brandNames[company];
+  el('brandImagePreview').innerHTML=
+   (b.header_image?'<img style="display:block;width:100%;max-height:120px;object-fit:contain" alt="Saved company letterhead" src="'+b.header_image+'">':'<p class="muted">No full letterhead saved.</p>')+
+   (b.stamp_image?'<img style="max-width:190px;max-height:110px;object-fit:contain" alt="Saved company stamp" src="'+b.stamp_image+'">':'<p class="muted">No company stamp saved.</p>');
+ }
+ async function loadBrandProfiles(){
+  const {data,error}=await db.from('pos_document_branding').select('*');if(error)throw error;
+  for(const b of data||[])brands[b.issuer_company]=b;
+  fillBrandSettings();
+ }
+ el('brandCompany').onchange=fillBrandSettings;
+ el('docCompany').onchange=()=>{
+  if(activeDraft){el('docCompany').value=activeDraft.issuer_company||'gp';return}
+  applyBrand(el('docCompany').value,true);
+ };
+ el('docNewIssuer').onchange=()=>{if(!root.querySelector('.doc-library').hidden)el('brandCompany').value=el('docNewIssuer').value};
+ el('brandSaveSettings').onclick=async()=>{
+  const company=el('brandCompany').value,existing=brands[company]||{},brand={
+   header_image:existing.header_image||'',stamp_image:existing.stamp_image||'',signature_image:existing.signature_image||'',
+   english_name:el('brandEnglishName').value.trim(),
+   english_address:el('brandEnglishAddress').value,
+   arabic_details:el('brandArabic').value,
+   authorized_signatory:el('brandSignatory').value
+  };
+  const fileMap=[['brandHeaderUpload','header_image'],['brandStampUpload','stamp_image'],['brandSignUpload','signature_image']];
+  try{
+   el('brandSaveSettings').disabled=true;
+   for(const [id,key] of fileMap)if(el(id).files?.[0])brand[key]=await imageData(el(id).files[0]);
+   const out=await docRpc('pos_document_branding_save',{p_company:company,p_branding:brand});
+   brands[company]=out;el('brandStatus').textContent='✓ '+brandNames[company]+' company settings saved privately.';
+   for(const [id] of fileMap)el(id).value='';
+   fillBrandSettings();
+   if(el('docCompany').value===company&&!activeDraft)applyBrand(company,false);
+  }catch(e){el('brandStatus').textContent='Could not save company identity: '+e.message}
+  finally{el('brandSaveSettings').disabled=false}
+ };
+ loadBrandProfiles().catch(e=>{el('brandStatus').textContent='Unable to load company settings: '+e.message});
+
  const loadDoc=(d)=>{
   activeDraft=d||null;
   const payload=d?.doc_payload;if(payload?.fields){
    for(const [k,v] of Object.entries(payload.fields))if(el(k)){if(el(k).type==='checkbox')el(k).checked=!!v;else el(k).value=v;}
-   rows=payload.items||rows;stampImage=payload.stamp||'';signatureImage=payload.signature||'';
+   rows=payload.items||rows;letterheadImage=payload.headerImage||brands[d?.issuer_company||'gp']?.header_image||'';stampImage=payload.stamp||'';signatureImage=payload.signature||'';
   }
   el('docNumber').value=d?.document_no||'Assigned when you save the draft';
   el('docCompany').value=d?.issuer_company||el('docCompany').value||'gp';
@@ -54,7 +114,7 @@ export function showDocumentBuilder(root,props){
   setMsg(d?'Opened '+d.document_no+' — version '+d.version:'New document. Number is generated on first Save Draft.');
  };
  const newDoc=(type)=>{
-  activeDraft=null;rows=[{hs:'27101960',description:'',unit:'CTN',origin:'UAE',qty:1,price:0}];stampImage='';signatureImage='';
+  activeDraft=null;rows=[{hs:'27101960',description:'',unit:'CTN',origin:'UAE',qty:1,price:0}];stampImage='';signatureImage='';letterheadImage='';
   el('docType').disabled=false;el('docCompany').disabled=false;el('docType').value=type;
   el('docCompany').value=el('docNewIssuer').value||'gp';
   for(const id of fieldIds)if(!['docCompany','docType','docCurrency','docDate'].includes(id)&&el(id))el(id).value='';
@@ -85,7 +145,7 @@ export function showDocumentBuilder(root,props){
     '<div class="doc-history-row"><div><b>'+esc(d.document_no)+'</b><small>'+esc(brandNames[d.issuer_company||'gp'])+' · '+esc(d.doc_payload?.fields?.docCustomer||'No customer')+'</small></div><div>'+esc(d.doc_type)+'<small>'+esc(d.status)+'</small></div><div class="doc-history-buttons"><button data-doc-open="'+d.id+'">Open / Edit</button><button class="secondary" data-doc-copy="'+d.id+'">Duplicate</button><button class="secondary" data-doc-archive="'+d.id+'">Archive</button></div></div>'
    ).join('')||'<p>No saved documents match your search.</p>';
   root.querySelectorAll('[data-doc-open]').forEach(b=>b.onclick=()=>loadDoc(docList.find(d=>d.id===b.dataset.docOpen)));
-  root.querySelectorAll('[data-doc-copy]').forEach(b=>b.onclick=()=>{const d=docList.find(x=>x.id===b.dataset.docCopy);el('docNewIssuer').value=d.issuer_company||'gp';newDoc(d.doc_type);for(const [k,v] of Object.entries(d.doc_payload.fields||{}))if(el(k)){if(el(k).type==='checkbox')el(k).checked=!!v;else el(k).value=v;}rows=d.doc_payload.items.map(x=>({...x}));stampImage=d.doc_payload.stamp||'';signatureImage=d.doc_payload.signature||'';drawLines();preview();backupLocal()});
+  root.querySelectorAll('[data-doc-copy]').forEach(b=>b.onclick=()=>{const d=docList.find(x=>x.id===b.dataset.docCopy);el('docNewIssuer').value=d.issuer_company||'gp';newDoc(d.doc_type);for(const [k,v] of Object.entries(d.doc_payload.fields||{}))if(el(k)){if(el(k).type==='checkbox')el(k).checked=!!v;else el(k).value=v;}rows=d.doc_payload.items.map(x=>({...x}));stampImage=d.doc_payload.stamp||'';signatureImage=d.doc_payload.signature||'';letterheadImage=d.doc_payload.headerImage||'';drawLines();preview();backupLocal()});
   root.querySelectorAll('[data-doc-archive]').forEach(b=>b.onclick=async()=>{const d=docList.find(x=>x.id===b.dataset.docArchive);if(!confirm('Archive '+d.document_no+'? The record remains available.'))return;try{await docRpc('pos_document_save',{p_id:d.id,p_version:d.version,p_payload:d.doc_payload,p_status:'archived'});await loadHistory()}catch(e){alert(e.message)}});
  }
  root.querySelectorAll('[data-doc-start]').forEach(b=>b.onclick=()=>newDoc(b.dataset.docStart));
@@ -98,7 +158,7 @@ export function showDocumentBuilder(root,props){
  el('docDuplicate').onclick=()=>{if(!activeDraft){alert('Save the original draft first');return}const d=activeDraft;activeDraft=null;el('docNumber').value='Assigned when you save';el('docType').disabled=false;el('docCompany').disabled=false;preview();backupLocal();setMsg('Duplicate draft. Save to generate a new reference.')};
  const cached=(()=>{try{return JSON.parse(localStorage.getItem('gp-document-edit-cache')||'null')}catch{return null}})();
  if(cached?.doc&&Date.now()-cached.at<7*86400000){
-  el('docRestoreUnsaved').hidden=false;el('docRestoreUnsaved').onclick=()=>{loadDoc(cached.saved);for(const [k,v] of Object.entries(cached.doc.fields||{}))if(el(k)){if(el(k).type==='checkbox')el(k).checked=!!v;else el(k).value=v;}rows=cached.doc.items||rows;stampImage=cached.doc.stamp||'';signatureImage=cached.doc.signature||'';drawLines();preview();backupLocal()};
+  el('docRestoreUnsaved').hidden=false;el('docRestoreUnsaved').onclick=()=>{loadDoc(cached.saved);for(const [k,v] of Object.entries(cached.doc.fields||{}))if(el(k)){if(el(k).type==='checkbox')el(k).checked=!!v;else el(k).value=v;}rows=cached.doc.items||rows;stampImage='';signatureImage='';letterheadImage=brands[el('docCompany').value]?.header_image||'';drawLines();preview();backupLocal()};
  }
  // Local cache survives when the user switches browser tabs or navigates away.
  root.addEventListener('input',e=>{if(!e.target.closest('.doc-layout'))return;backupLocal()});
