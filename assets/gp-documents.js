@@ -11,7 +11,7 @@ export function showDocumentBuilder(root,props){
  const presets={proforma:['PROFORMA INVOICE','Partial shipment: Not Allowed\nDelivery Terms: FOB\nPort of Loading:\nPort of Discharge:\nPayment Mode: Telegraphic Transfer (TT)'],permit:['PERMIT SUPPORTING DOCUMENT — DRAFT','Purpose:\nCountry of Origin:\nPort of Loading:\nPort of Discharge:\nSupporting references:'],commercial:['COMMERCIAL INVOICE','Delivery Terms:\nPayment Terms:\nPort of Loading:\nPort of Discharge:'],custom:['CUSTOM BUSINESS DOCUMENT','Terms and conditions:']};
  let rows=[{hs:'27101960',description:'',unit:'PAIL',brand:'GP',origin:'UAE',qty:1,price:0}],workbook=null,sheetRows=[],headers=[],pdfBlobUrl=null;
  root.innerHTML='<section class="doc-welcome"><h2>📄 Business Document Builder</h2><p>Choose NOVA, Bahr Al Ahmar, GP or Semira Umer. Import Excel, edit the page and print or export. Drafts do not post POS transactions.</p><button class="secondary" id="docBack">← Owner Home</button></section>'+
- '<div class="doc-toolstrip"><button id="docNew">New document</button><button id="quickExcel">📊 Import Excel</button><button id="quickAddLine" class="secondary">+ Item</button><button id="docAdvanced" class="secondary">⚙ More fields</button><button id="docSave" class="secondary">Save Draft</button><button id="docPDF">Save PDF</button></div>'+
+ '<div class="doc-toolstrip"><button id="docNew">New document</button><button id="quickExcel">📊 Import Excel</button><button id="quickAddLine" class="secondary">+ Item</button><button id="docAdvanced" class="secondary">⚙ More fields</button><button id="docSave" class="secondary">Save Draft</button><button id="docPDF">Save PDF</button><button id="docQuickPdf" class="secondary" type="button" title="One-time original letterhead setup">Set HD letterhead</button><input type="file" id="docQuickPdfFile" accept=".pdf,application/pdf" hidden></div>'+
  '<div class="doc-layout"><section class="card doc-form"><h3>Template and references</h3><div class="row">'+
  '<div><label>Issuing company</label><select id="docCompany"><option value="nova">1 · NOVA Energy Services</option><option value="bahr">2 · Bahr Al Ahmar</option><option value="gp">3 · General Petroleum (GP)</option><option value="semira">4 · Semira Umer Importer</option></select></div><div><label>Type</label><select id="docType"><option value="proforma">Proforma invoice</option><option value="permit">Permit supporting document</option><option value="commercial">Commercial invoice</option><option value="custom">Other / custom</option></select></div>'+
  '<div><label>Document title</label><input id="docTitle" value="PROFORMA INVOICE"></div><div><label>Document number</label><input id="docNumber" placeholder="GP-PI-001"></div>'+
@@ -174,6 +174,33 @@ export function showDocumentBuilder(root,props){
   if(error)throw error;
   return data?.letterhead_pdf||'';
  }
+
+ async function saveOriginalPdfFile(company,file,feedback){
+  if(!file)throw Error('Choose an original A4 PDF letterhead.');
+  if(file.size>900000)throw Error('PDF exceeds 900 KB. Choose the original optimized A4 file.');
+  const raw=new Uint8Array(await file.arrayBuffer());
+  if(String.fromCharCode(...raw.subarray(0,5))!=='%PDF-')throw Error('Selected file is not a PDF.');
+  if(window.PDFLib){
+   const pdf=await window.PDFLib.PDFDocument.load(raw);
+   if(pdf.getPageCount()!==1)throw Error('Letterhead must be one A4 page.');
+   const {width,height}=pdf.getPage(0).getSize();
+   if(Math.abs(width/height-210/297)>.025)throw Error('Letterhead must be A4 portrait.');
+  }
+  let chunks='';for(let i=0;i<raw.length;i+=8192)chunks+=String.fromCharCode(...raw.subarray(i,i+8192));
+  await docRpc('pos_document_pdf_letterhead_save',{p_company:company,p_pdf:'data:application/pdf;base64,'+btoa(chunks)});
+  feedback.textContent='✓ HD letterhead saved for '+brandNames[company]+'. All future PDF exports use the original quality.';
+ }
+ el('docQuickPdf').onclick=()=>el('docQuickPdfFile').click();
+ el('docQuickPdfFile').onchange=async()=>{
+  const file=el('docQuickPdfFile').files?.[0],company=el('docCompany').value;
+  if(!file)return;
+  if(!confirm('Use '+file.name+' as the approved letterhead for '+brandNames[company]+'?'))return;
+  el('docQuickPdf').disabled=true;
+  try{await saveOriginalPdfFile(company,file,el('docStatus'))}
+  catch(e){setMsg('Could not save HD letterhead: '+e.message)}
+  finally{el('docQuickPdf').disabled=false;el('docQuickPdfFile').value=''}
+ };
+
  el('brandSavePdf').onclick=async()=>{
   const company=el('brandCompany').value,file=el('brandPdfUpload').files?.[0],status=el('brandStatus');
   if(!file){status.textContent='Choose the original PDF letterhead first.';return}
