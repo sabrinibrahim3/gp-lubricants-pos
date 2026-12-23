@@ -1,0 +1,3 @@
+{
+  "install": "node -v && python3 --version && node tests/validate-pos.cjs"
+}
