@@ -56,7 +56,7 @@ for(const name of ['docCompany','docNewIssuer','brandCompany','brandHeaderUpload
 if(!html.includes('V8.19.3 QUICK DOCUMENT BUILDER BETA'))throw Error('Expected two-company beta version label');
 console.log('Separate GP/Bahr document selector and private branding controls verified');
 
-for(const feature of ['function numberWords','function syncAmountWords','function liveEdit','contenteditable="true"','quickExcel','quickAddLine','docAdvanced','advanced-open','width:190mm','company-full-letterhead']){
+for(const feature of ['const numberWords','function syncAmountWords','function liveEdit','contenteditable="true"','quickExcel','quickAddLine','docAdvanced','advanced-open','width:190mm','company-full-letterhead']){
  if(!docs.includes(feature))throw Error('Quick document builder feature missing '+feature);
 }
 console.log('V8.19.3 A4 print, direct-edit preview, amount words and quick import checks passed');
