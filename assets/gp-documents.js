@@ -21,7 +21,7 @@ export function showDocumentBuilder(root,props){
  '<h3>Excel items</h3><label class="doc-filepick">Pull items from Excel<input id="docExcel" type="file" accept=".xlsx,.xls,.csv" hidden></label>'+
  '<div id="docMapArea" hidden><label>Excel worksheet</label><select id="docSheet"></select><div id="docMap"></div><button id="docImport">Import selected worksheet lines</button><p id="docImportStatus"></p></div>'+
  '<div id="docLines"></div><button class="secondary" id="docAdd">+ Add item</button><label>Discount</label><input id="docDiscount" type="number" min="0" step="0.01" value="0"><label>Amount in words (optional)</label><input id="docWords">'+
- '<h3>Editable footer and authorized seals</h3><label>Terms and conditions</label><textarea id="docTerms" rows="6"></textarea><label>Beneficiary / bank details</label><textarea id="docBank" rows="5" placeholder="Enter authorized GP bank details only"></textarea><label>Thank-you/footer</label><textarea id="docFooter" rows="3">Thank you for your order.</textarea><label>Signatory label</label><input id="docSignatory" value="For General Petroleum"><label class="doc-check"><input type="checkbox" id="docStampOn"> Include approved company stamp</label><input id="docStampFile" type="file" accept="image/png,image/jpeg,image/webp"><label class="doc-check"><input type="checkbox" id="docSignatureOn"> Include signature image</label><input id="docSignatureFile" type="file" accept="image/png,image/jpeg,image/webp"><p class="doc-warning">Upload only your own authorized GP stamp/signature. No third-party sample seals will be transferred.</p><p class="doc-warning">Draft only. A permit supporting document is not an official permit. An editable proforma is not a posted POS invoice, and creating it will not affect stock or balances.</p></section>'+
+ '<h3>Editable footer and authorized seals</h3><label>Terms and conditions</label><textarea id="docTerms" rows="6"></textarea><label>Bank details (optional)</label><select id="docBankPreset"><option value="">Choose a saved bank account</option></select><textarea id="docBank" rows="5" placeholder="Choose a saved bank or enter new authorized details"></textarea><div class="doc-bank-actions"><input id="docBankPresetName" placeholder="Save as: Bank name / currency"><button type="button" class="secondary" id="docSaveBankPreset">Save bank for future</button><button type="button" class="secondary" id="docDeleteBankPreset">Remove saved bank</button></div><small id="docBankStatus" class="muted"></small><label>Thank-you/footer</label><textarea id="docFooter" rows="3">Thank you for your order.</textarea><label>Signatory label</label><input id="docSignatory" value="For General Petroleum"><label class="doc-check"><input type="checkbox" id="docStampOn"> Include the saved company stamp (optional)</label><div id="docStampStatus" class="muted"></div><label class="doc-check"><input type="checkbox" id="docSignatureOn"> Include saved company signature (optional)</label><p class="muted">Admin can upload a company stamp/signature once in Company Settings, not for every document.</p><p class="doc-warning">Draft only. A permit supporting document is not an official permit. An editable proforma is not a posted POS invoice, and creating it will not affect stock or balances.</p></section>'+
  '<section class="card doc-preview-section"><h3>A4 document — click text or item quantities to edit directly</h3><div class="doc-paper" id="docPreview"></div><div class="doc-ready" id="docReady" hidden><p>PDF ready. On iPhone, open it then Share → Save to Files.</p><a id="docOpenPDF" target="_blank" rel="noopener" class="doc-filepick">Open PDF</a><a id="docDownloadPDF" class="doc-filepick" download>Download PDF</a></div></section></div>';
 
  const db=props.db;
@@ -353,8 +353,8 @@ export function showDocumentBuilder(root,props){
    return canvas.toDataURL('image/png');
   }finally{URL.revokeObjectURL(url)}
  }
- el('docStampFile').onchange=async()=>{try{stampImage=await imageData(el('docStampFile').files[0]);el('docStampOn').checked=true;backupLocal();preview()}catch(e){alert(e.message)}};
- el('docSignatureFile').onchange=async()=>{try{signatureImage=await imageData(el('docSignatureFile').files[0]);el('docSignatureOn').checked=true;backupLocal();preview()}catch(e){alert(e.message)}};
+
+
  el('docStampOn').onchange=()=>{backupLocal();preview()};
  el('docSignatureOn').onchange=()=>{backupLocal();preview()};
  fieldIds.forEach(id=>el(id).addEventListener(id==='docType'?'change':'input',()=>{if(id==='docType'){const p=presets[el('docType').value];el('docTitle').value=p[0];el('docTerms').value=p[1]}preview()}));
@@ -403,7 +403,7 @@ export function showDocumentBuilder(root,props){
   // A PDF rasterized directly from the same A4 preview keeps layout, seals, image and table positions.
   const oldZoom=node.style.zoom;node.style.zoom='1';
   let canvas;
-  try{await document.fonts.ready;await Promise.all([...node.images].map(x=>x.decode().catch(()=>{})));canvas=await window.html2canvas(node,{scale:3,windowWidth:1200,backgroundColor:'#ffffff',logging:false,useCORS:true})}
+  try{await document.fonts.ready;await Promise.all(Array.from(node.querySelectorAll('img')).map(x=>x.decode().catch(()=>{})));canvas=await window.html2canvas(node,{scale:3,windowWidth:1200,backgroundColor:'#ffffff',logging:false,useCORS:true})}
   finally{node.style.zoom=oldZoom;requestAnimationFrame(fitPreview)}
   const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true}),margin=8,usable=194,pix=Math.floor(canvas.width*(281/usable));
   let page=0;
