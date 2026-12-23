@@ -189,7 +189,7 @@ export function showDocumentBuilder(root,props){
   if(!activeDraft)await saveDocument();
   const node=el('docPreview');
   // A PDF rasterized directly from the same A4 preview keeps layout, seals, image and table positions.
-  const canvas=await window.html2canvas(node,{scale:2,backgroundColor:'#ffffff',logging:false,useCORS:true});
+  const canvas=await window.html2canvas(node,{scale:2,windowWidth:1200,backgroundColor:'#ffffff',logging:false,useCORS:true});
   const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true}),margin=8,usable=194,pix=Math.floor(canvas.width*(281/usable));
   let page=0;
   for(let top=0;top<canvas.height;top+=pix){
@@ -209,8 +209,9 @@ export function showDocumentBuilder(root,props){
  el('docPrint').onclick=async()=>{
   try{
    if(!activeDraft)await saveDocument();
+   if(/iPad|iPhone|iPod/i.test(navigator.userAgent)){await pdfFromPreview();setMsg('Open PDF and choose Share → Print on iPhone.');return}
    const frame=document.createElement('iframe');
-   frame.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none';
+   frame.style.cssText='position:fixed;top:0;left:-15000px;width:1200px;height:1px;opacity:0;pointer-events:none';
    document.body.appendChild(frame);
    const doc=frame.contentDocument;
    const sourceCSS=root.querySelector('style')?.textContent||'';
