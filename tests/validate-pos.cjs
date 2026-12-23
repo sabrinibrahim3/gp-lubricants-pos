@@ -53,7 +53,7 @@ console.log('Document Center three-phase static tests passed');
 for(const name of ['docCompany','docNewIssuer','brandCompany','brandHeaderUpload','brandStampUpload','brandSaveSettings','pos_document_branding_save','p_company:el(\'docCompany\').value','company-full-letterhead']){
  if(!docs.includes(name))throw Error('Two-company document feature missing: '+name);
 }
-if(!html.includes('V8.19.6 PDF & BANK PRESETS BETA'))throw Error('Expected two-company beta version label');
+if(!html.includes('V8.19.7 HD DOCUMENT TEMPLATES BETA'))throw Error('Expected two-company beta version label');
 console.log('Separate GP/Bahr document selector and private branding controls verified');
 
 for(const feature of ['const numberWords','function syncAmountWords','function liveEdit','contenteditable="true"','quickExcel','quickAddLine','docAdvanced','advanced-open','company-full-letterhead']){
@@ -94,3 +94,10 @@ if(docs.includes('[...node.images]'))throw Error('Preview image selection bug ha
 if(docs.includes('id="docStampFile"'))throw Error('Per-document stamp upload should not appear');
 if(docs.includes('id="docSignatureFile"'))throw Error('Per-document signature upload should not appear');
 console.log('V8.19.6 PDF image iterator, saved company stamp and Admin bank preset checks passed');
+
+// V8.19.7: preserve uploaded original 300 DPI page PDF, render native preview and transparent stamp.
+for(const key of ['pdfUsingOriginalLetterhead','pos_document_pdf_letterhead_save','brandPdfUpload','docQuickPdfFile','loadOriginalPdf','hydrateOriginalPreview','originalLetterhead','pdfjsLib','wordCompatible','doc-item-editor']){
+ if(!docs.includes(key))throw Error('V8.19.7 original stationery or simple editor missing: '+key);
+}
+if(!html.includes('pdf-lib@1.17.1')||!html.includes('pdf.js/3.11.174'))throw Error('Native A4 PDF renderer dependencies missing');
+console.log('V8.19.7 original A4 PDF background, preview, stamp and simple editor checks passed');
