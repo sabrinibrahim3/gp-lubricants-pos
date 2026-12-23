@@ -152,12 +152,22 @@ export function showDocumentBuilder(root,props){
    for(const [k,v] of Object.entries(payload.fields))if(el(k)){if(el(k).type==='checkbox')el(k).checked=!!v;else el(k).value=v;}
    rows=payload.items||rows;
    const docIssuer=d.issuer_company||'gp',issuerBrand=brands[docIssuer]||{};
-   // Never carry another issuing company's visual identity from an older draft.
+   // Old drafts sometimes carried another issuer's letterhead/stamp. Never replay those.
+   const foreignImage=(candidate,kind)=>Boolean(candidate&&Object.entries(brands).some(([other,details])=>
+     other!==docIssuer&&details&&details[kind]&&details[kind]===candidate));
    const trustedIdentity=payload.issuerCompany===docIssuer;
-   letterheadImage=(trustedIdentity&&payload.headerImage)||issuerBrand.header_image||presetLetterheads[docIssuer]||'';
-   stampImage=(trustedIdentity&&payload.stamp)||issuerBrand.stamp_image||'';
-   signatureImage=(trustedIdentity&&payload.signature)||issuerBrand.signature_image||'';
-   if(!trustedIdentity){el('docIssuer').value=issuerBrand.english_name||brandNames[docIssuer];el('docSignatory').value=issuerBrand.authorized_signatory||('For '+brandNames[docIssuer]);el('docStampOn').checked=false;el('docSignatureOn').checked=false;}
+   const safeHeader=trustedIdentity&&!foreignImage(payload.headerImage,'header_image')?payload.headerImage:'';
+   const safeStamp=trustedIdentity&&!foreignImage(payload.stamp,'stamp_image')?payload.stamp:'';
+   const safeSignature=trustedIdentity&&!foreignImage(payload.signature,'signature_image')?payload.signature:'';
+   letterheadImage=safeHeader||issuerBrand.header_image||presetLetterheads[docIssuer]||'';
+   stampImage=safeStamp||issuerBrand.stamp_image||'';
+   signatureImage=safeSignature||issuerBrand.signature_image||'';
+   if(!trustedIdentity||!safeHeader||!safeStamp&&Boolean(payload.stamp)){
+    el('docIssuer').value=issuerBrand.english_name||brandNames[docIssuer];
+    el('docSignatory').value=issuerBrand.authorized_signatory||('For '+brandNames[docIssuer]);
+    if(!safeStamp)el('docStampOn').checked=false;
+    if(!safeSignature)el('docSignatureOn').checked=false;
+   }
   }
   el('docNumber').value=d?.document_no||'Assigned when you save the draft';
   el('docCompany').value=d?.issuer_company||el('docCompany').value||'gp';
