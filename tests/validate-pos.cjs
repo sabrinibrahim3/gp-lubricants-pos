@@ -53,7 +53,7 @@ console.log('Document Center three-phase static tests passed');
 for(const name of ['docCompany','docNewIssuer','brandCompany','brandHeaderUpload','brandStampUpload','brandSaveSettings','pos_document_branding_save','p_company:el(\'docCompany\').value','company-full-letterhead']){
  if(!docs.includes(name))throw Error('Two-company document feature missing: '+name);
 }
-if(!html.includes('V8.19.5 FINAL DOCUMENT BUILDER BETA'))throw Error('Expected two-company beta version label');
+if(!html.includes('V8.19.6 PDF & BANK PRESETS BETA'))throw Error('Expected two-company beta version label');
 console.log('Separate GP/Bahr document selector and private branding controls verified');
 
 for(const feature of ['const numberWords','function syncAmountWords','function liveEdit','contenteditable="true"','quickExcel','quickAddLine','docAdvanced','advanced-open','company-full-letterhead']){
@@ -86,3 +86,11 @@ for(const flag of [
 ]) { if(!docs.includes(flag))throw Error('V8.19.5 document guard or high-resolution export missing: '+flag); }
 if(docs.includes("frame.contentWindow.print()"))throw Error('Old independently scaled HTML print path remains');
 console.log('V8.19.5 branding isolation and single HD A4 export/print path verified');
+
+for(const required of ["node.querySelectorAll('img')","docBankPreset","docSaveBankPreset","docDeleteBankPreset","loadBankPresets(company)","docBankOn","docStampStatus","pos_document_bank_presets","'docStampOn'"]){
+ if(!docs.includes(required))throw Error('V8.19.6 PDF/stamp/bank feature missing: '+required);
+}
+if(docs.includes('[...node.images]'))throw Error('Preview image selection bug has returned');
+if(docs.includes('id="docStampFile"'))throw Error('Per-document stamp upload should not appear');
+if(docs.includes('id="docSignatureFile"'))throw Error('Per-document signature upload should not appear');
+console.log('V8.19.6 PDF image iterator, saved company stamp and Admin bank preset checks passed');
