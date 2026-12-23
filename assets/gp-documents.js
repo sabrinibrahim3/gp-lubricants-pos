@@ -576,6 +576,7 @@ export function showDocumentBuilder(root,props){
   if(!activeDraft)await saveDocument();
 
   const originalLetterhead=await loadOriginalPdf(el('docCompany').value);
+  if(!originalLetterhead&&['nova','semira'].includes(el('docCompany').value))throw Error('High-quality '+brandNames[el('docCompany').value]+' export requires the original PDF letterhead. Click Set HD letterhead once and choose its original A4 PDF.');
   let output;
   if(originalLetterhead){
    output=await pdfUsingOriginalLetterhead(originalLetterhead);
