@@ -68,7 +68,7 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
  @media(max-width:900px){.dc .layout{grid-template-columns:1fr}.dc .previewPanel{position:static}.dc .choices{grid-template-columns:1fr 1fr 1fr}.dc .panel{padding:12px}}
  @media(max-width:580px){.dc .choices{grid-template-columns:1fr}.dc .split{grid-template-columns:1fr}.dc .actions button{min-width:90px}}
  `;
- const style=document.createElement('style');style.textContent=CSS+"\n .dc .setup{background:#fff;border:1px solid #d7e1e9;padding:12px 16px;border-radius:11px;margin:0 0 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}\n .dc .setup.is-missing{border-color:#d7a22d;background:#fffaf0}\n .dc .setup p{margin:5px 0 0;color:#596b79;font-size:12px}\n .dc .setup-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}\n .dc .setup input[type=file]{max-width:260px}\n .dc .company.ready::after{content:' ✓';color:#1f7a48}\n .dc .pending-head{position:absolute;top:24px;left:45px;right:45px;z-index:1;background:#fff8e6;border:1px dashed #c4a25d;text-align:center;color:#6b5630;padding:12px;font-size:13px}\n @media(max-width:680px){.dc .setup-actions{width:100%}.dc .setup-actions button{width:100%}}\n";root.appendChild(style);
+ const style=document.createElement('style');style.textContent=CSS+".dc #setupBar[hidden]{display:none!important}.dc #companySettings .setup-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.dc #companySettings .settings-file{border:1px solid #e0e7ef;background:#f8fafc;border-radius:9px;padding:8px}"+"\n .dc .setup{background:#fff;border:1px solid #d7e1e9;padding:12px 16px;border-radius:11px;margin:0 0 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}\n .dc .setup.is-missing{border-color:#d7a22d;background:#fffaf0}\n .dc .setup p{margin:5px 0 0;color:#596b79;font-size:12px}\n .dc .setup-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}\n .dc .setup input[type=file]{max-width:260px}\n .dc .company.ready::after{content:' ✓';color:#1f7a48}\n .dc .pending-head{position:absolute;top:24px;left:45px;right:45px;z-index:1;background:#fff8e6;border:1px dashed #c4a25d;text-align:center;color:#6b5630;padding:12px;font-size:13px}\n @media(max-width:680px){.dc .setup-actions{width:100%}.dc .setup-actions button{width:100%}}\n";root.appendChild(style);
  const markup=`
  <div class="dc">
   <div class="head"><button id="back" type="button">← Admin Home</button><h2>Generate Document</h2><span class="subtle">Choose a company. Edit the ready-made document. Export.</span></div>
@@ -98,7 +98,8 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
     <label class="check"><input type="checkbox" id="stamp"> Include saved company stamp</label><span id="stampInfo" class="subtle"></span>
     <details><summary>Other details (optional)</summary><label>Customer address</label><textarea id="address"></textarea><label>Customer phone</label><input id="phone"><label>Footer note</label><input id="note"><label>Discount</label><input id="discount" type="number" min="0" step=".01"></details>
     <div id="msg" role="status"></div>
-    <details><summary>Admin settings — approved stamp (optional)</summary>
+    <details id="companySettings"><summary>Company settings — replace letterhead or approved stamp</summary>
+      <div class="settings-file"><label>Replace company letterhead (A4 PDF or high-resolution image)</label><div id="settingsUploadAnchor"></div></div>
       <label>Approved company stamp (PNG/WebP)</label><input id="stampFile" type="file" accept="image/png,image/webp,image/jpeg"><button type="button" id="saveStamp">Save company stamp</button>
       <p class="subtle">Changes apply only to the selected company. Do not use another company's letterhead or seal.</p>
     </details>
@@ -113,6 +114,8 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
   </div>
  </div>`;
  root.insertAdjacentHTML('beforeend',markup);
+ q('settingsUploadAnchor').append(q('setupBar').querySelector('.setup-actions'));
+ q('setupBar').querySelector('#letterheadStatus').textContent='Choose a company to view its official letterhead.';
  function msg(t){q('msg').textContent=t}
  function state(){
   for(const name of ['customer','ship','address','phone','note','date','valid','currency','kind'])doc[name]=q(name).value;
@@ -131,6 +134,7 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
   const configured=Boolean(branding[doc.company]?.letterhead_pdf||branding[doc.company]?.header_image);
   q('setupTitle').textContent=companies[doc.company].name+' — Official letterhead';
   q('letterheadStatus').textContent=configured?'Letterhead installed. You can replace it using this upload control.':'No official letterhead installed yet. Upload its full-page A4 PDF or high-resolution image to activate PDF, Print and Word.';
+  q('setupBar').hidden=configured;
   q('setupBar').classList.toggle('is-missing',!configured);
   for(const id of ['savePDF','printPDF','saveWord'])q(id).disabled=!configured;
   root.querySelectorAll('[data-company]').forEach(b=>{const key=b.dataset.company;const ready=Boolean(branding[key]?.letterhead_pdf||branding[key]?.header_image);b.setAttribute('aria-label',companies[key].name+(ready?', letterhead ready':', letterhead missing'));b.classList.toggle('ready',ready)});
