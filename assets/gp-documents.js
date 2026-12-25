@@ -156,7 +156,25 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
  async function previewPdf(company){const pdfData=branding[company]?.letterhead_pdf;if(!pdfData||!window.pdfjsLib)return;const bytes=Uint8Array.from(atob(pdfData.split(',')[1]),c=>c.charCodeAt(0));window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const pdf=await window.pdfjsLib.getDocument({data:bytes}).promise;try{const page=await pdf.getPage(1),vp0=page.getViewport({scale:1}),vp=page.getViewport({scale:794/vp0.width});const canvas=document.createElement('canvas');canvas.width=Math.round(vp.width);canvas.height=Math.round(vp.height);await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;nativePreview[company]=canvas.toDataURL('image/png')}finally{await pdf.destroy()}}
  async function setCompany(company){if(!companies[company])return;doc=initial();doc.company=company;sourceType='manual';fill();q('lineEditor').innerHTML='';render();msg('Loading '+companies[company].name+' stationery and saved details…');await loadLibraries().catch(e=>msg('Bank/terms list: '+e.message));render()}
  function nameFile(){return (doc.company+'-'+doc.kind.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+doc.date)}
- async function snapshot(sheet,transparent){const prev=sheet.style.transform;sheet.style.transform='none';try{return await window.html2canvas(sheet,{scale:2.5,backgroundColor:transparent?null:'#fff',useCORS:true,logging:false,onclone:clone=>{if(transparent){for(const a of clone.querySelectorAll('.sheet .stationery,.sheet .header-only'))a.style.visibility='hidden';const paper=clone.querySelector('.sheet');if(paper)paper.style.background='transparent'}}})}finally{sheet.style.transform=prev}}
+
+ async function snapshot(sheet,transparent){
+  const stack=q('paperStack'),previous=stack.style.transform;
+  stack.style.transform='none';
+  try{
+   await document.fonts.ready;
+   await Promise.all(Array.from(sheet.querySelectorAll('img')).map(im=>im.decode().catch(()=>{})));
+   return await window.html2canvas(sheet,{
+    scale:3,backgroundColor:transparent?null:'#fff',useCORS:true,logging:false,
+    onclone:clone=>{
+     if(!transparent)return;
+     const page=clone.querySelector('.sheet');
+     if(page)page.style.background='transparent';
+     for(const im of clone.querySelectorAll('.sheet .stationery,.sheet .header-only'))im.style.visibility='hidden';
+    }
+   });
+  }finally{stack.style.transform=previous}
+ }
+
  async function pdfBlob(){state();bankErrors();if(!window.PDFLib)throw Error('PDF engine unavailable. Refresh while online.');const output=await window.PDFLib.PDFDocument.create(),native=branding[doc.company]?.letterhead_pdf;
   const nativeDoc=native?await window.PDFLib.PDFDocument.load(Uint8Array.from(atob(native.split(',')[1]),c=>c.charCodeAt(0))):null;
   for(const sheet of q('paperStack').querySelectorAll('.sheet')){
