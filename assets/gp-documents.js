@@ -36,6 +36,13 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
  .dc .inline>*{min-width:0}
  .dc .inline button{flex:0 0 auto}
  .dc #msg{border-radius:8px;background:#f1f5f9;padding:10px;font-size:13px;margin-top:10px;white-space:pre-wrap}
+ .dc #fileExcel[hidden],.dc #excelPanel[hidden]{display:none!important}
+ .dc .excelPanel{border:1px solid #d4dce6;background:#f8fafc;border-radius:9px;padding:12px;margin:12px 0}
+ .dc .excelPanelHeading{display:flex;align-items:center;justify-content:space-between}
+ .dc .excelPanelHeading button{padding:4px 8px;font-size:12px}
+ .dc .excelMap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .dc .excelMap label{display:block;margin:3px 0}
+ .dc .excelMap select{width:100%}
  .dc .line-edit{border:1px solid #d9e2eb;border-radius:9px;padding:9px;margin:8px 0}
  .dc .line-edit .f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
  .dc .line-edit label{margin:5px 0 2px}
@@ -90,6 +97,14 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
     <label>Ship to</label><input id="ship" placeholder="Destination">
     <div class="split"><div><label>Date</label><input id="date" type="date"></div><div><label>Valid until</label><input id="valid" type="date"></div></div>
     <div class="row-actions"><button type="button" id="importExcel" class="primary">Import Excel items</button><button type="button" id="manualItem">+ Enter items manually</button><input id="fileExcel" type="file" accept=".xlsx,.xls,.csv" hidden></div>
+    <section id="excelPanel" class="excelPanel" hidden>
+      <div class="excelPanelHeading"><b>Excel item import</b><button type="button" id="closeExcel">Close</button></div>
+      <label>Worksheet</label><select id="excelSheet"></select>
+      <label>Column headings are on row</label><input type="number" min="1" max="100" id="excelHeaderRow">
+      <div id="excelMap" class="excelMap"></div>
+      <div class="row-actions"><button type="button" id="applyExcel" class="primary">Import selected items</button></div>
+      <p class="subtle" id="excelStatus" role="status"></p>
+    </section>
     <details id="manualEditor"><summary>Manual item fields (optional)</summary><div id="lineEditor"></div></details>
     <label>Saved terms and conditions</label><select id="termsSelect"><option value="">Default terms</option></select>
     <details id="termsEditor"><summary>Edit / save terms for future</summary><textarea id="terms" rows="4"></textarea><div class="inline"><input id="termsName" placeholder="Preset name"><button type="button" id="saveTerms">Save terms</button></div></details>
@@ -284,8 +299,89 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
  q('bank').oninput=()=>{doc.bank=q('bank').value;doc.useBank=Boolean(doc.bank.trim());render()};
  q('saveBank').onclick=async()=>{try{const label=q('bankName').value.trim(),details=q('bank').value.trim();if(!label||!details)throw Error('Enter a bank label and full verified details');await rpc('pos_doc_bank_preset_save',{p_company:doc.company,p_name:label,p_details:details});doc.bank=details;doc.useBank=true;await loadLibraries();render();msg('✓ Bank saved and available for future '+companies[doc.company].name+' documents.')}catch(e){msg('Bank save failed: '+e.message)}};
  q('saveTerms').onclick=async()=>{try{const name=q('termsName').value.trim(),details=q('terms').value.trim();if(!name||!details)throw Error('Enter a preset name and terms');await rpc('pos_doc_term_presets',{p_action:'save',p_company:doc.company,p_name:name,p_details:details});doc.terms=details;await loadLibraries();render();msg('✓ Terms saved for future documents.')}catch(e){msg(e.message)}};
- q('importExcel').onclick=()=>q('fileExcel').click();
- q('fileExcel').onchange=async()=>{try{const f=q('fileExcel').files?.[0];if(!f)return;if(!window.XLSX)throw Error('Excel reader unavailable');const book=window.XLSX.read(await f.arrayBuffer(),{type:'array'});const sheet=window.XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]],{defval:''});if(!sheet.length)throw Error('Sheet is empty');const cols=Object.keys(sheet[0]),find=(pattern)=>cols.find(c=>pattern.test(c.toLowerCase().replace(/[^a-z0-9]+/g,'')));const mapping={description:find(/description|product|itemname|goods|grade/),qty:find(/qty|quantity|units|pieces|cartons/),price:find(/unitprice|rate|price|cost/),hs:find(/hscode|tariff/),unit:find(/unit|pack/),brand:find(/brand|manufacturer/),origin:find(/origin|country/)};if(!mapping.description||!mapping.qty)throw Error('Excel needs Description/Product and Quantity columns. Rename those headers then import.');const lines=sheet.map(r=>({description:String(r[mapping.description]||'').trim(),qty:Number(r[mapping.qty])||0,price:Number(r[mapping.price])||0,hs:String(r[mapping.hs]||''),unit:String(r[mapping.unit]||'CTN'),origin:String(r[mapping.origin]||'UAE'),brand:String(r[mapping.brand]||'GP')})).filter(r=>r.description&&r.qty>0&&!/^(total|subtotal)/i.test(r.description));if(!lines.length)throw Error('No valid item rows');doc.lines=lines;sourceType='excel';q('manualEditor').open=false;refreshLines();render();msg('✓ Imported '+lines.length+' Excel items. Click the document to edit quantities or prices.')}catch(e){msg('Excel import: '+e.message)}finally{q('fileExcel').value=''}};
+
+ let excelWorksheets=[],excelColumns={};
+ const excelFields=[['description','Description'],['hs','HS Code'],['unit','Unit'],['brand','Brand'],['origin','Origin'],['qty','Quantity'],['price','Rate / Price']];
+ function showExcelMapping(candidate){
+  if(!candidate)return;
+  q('excelHeaderRow').value=candidate.row+1;
+  excelColumns={...candidate.columns};
+  const header=candidate.matrix[candidate.row]||[];
+  const maxCols=Math.min(35,Math.max(header.length,...candidate.matrix.slice(0,20).map(r=>r.length)));
+  q('excelMap').innerHTML=excelFields.map(([field,label])=>{
+   const opts=['<option value="">— not included —</option>'];
+   for(let i=0;i<maxCols;i++){
+    const colName=String(header[i]||'Column '+(i+1)).trim();
+    opts.push('<option value="'+i+'" '+(excelColumns[field]===i?'selected':'')+'>'+esc(String.fromCharCode(65+Math.floor(i/26)-((i>=26)?1:0)))+esc((i>=26)?String.fromCharCode(65+i%26):'')+' · '+esc(colName)+'</option>');
+   }
+   return '<div><label for="excel_'+field+'">'+label+'</label><select id="excel_'+field+'" data-excel-field="'+field+'">'+opts.join('')+'</select></div>';
+  }).join('');
+  q('excelStatus').textContent='Detected row '+(candidate.row+1)+' of "'+candidate.sheetName+'". Check the columns, then import.';
+ }
+ function chooseExcelCandidate(){
+  const candidate=excelWorksheets.find(x=>x.sheetName===q('excelSheet').value);
+  if(!candidate)return;
+  showExcelMapping(candidate);
+ }
+ q('importExcel').onclick=()=>{
+  if(!window.XLSX){msg('Excel library was blocked or failed to load. Please refresh while connected and try again.');return}
+  q('fileExcel').click();
+ };
+ q('excelSheet').onchange=chooseExcelCandidate;
+ q('excelHeaderRow').onchange=()=>{
+  const candidate=excelWorksheets.find(x=>x.sheetName===q('excelSheet').value);
+  if(!candidate)return;
+  const row=Number(q('excelHeaderRow').value)-1;
+  if(!Number.isInteger(row)||row<0||row>=candidate.matrix.length)return;
+  const detected=window._gpExcelTools.detectColumns(candidate.matrix[row]||[]);
+  showExcelMapping({...candidate,row,columns:detected});
+ };
+ q('closeExcel').onclick=()=>{q('excelPanel').hidden=true;q('excelStatus').textContent=''};
+ async function loadExcelBook(file){
+  if(!window.XLSX)throw Error('Excel reader not available. Reload the page and try again.');
+  const tools=await import('./gp-doc-excel.js?v=1');
+  window._gpExcelTools=tools;
+  const book=window.XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false});
+  excelWorksheets=tools.inspectWorkbook(book,window.XLSX);
+  if(!excelWorksheets.length)throw Error('No Excel worksheets found.');
+  q('excelSheet').innerHTML=excelWorksheets.map(x=>'<option value="'+esc(x.sheetName)+'">'+esc(x.sheetName)+'</option>').join('');
+  q('excelSheet').value=excelWorksheets[0].sheetName;
+  q('excelPanel').hidden=false;
+  showExcelMapping(excelWorksheets[0]);
+  // Standard proforma sheets work immediately; unusual layouts expose a column mapper.
+  if(excelWorksheets[0].valid&&excelWorksheets[0].score>=10){
+   applyMappedExcel();
+  }else{
+   msg('Excel opened. Check the detected column headings, then select Import selected items.');
+  }
+ }
+ function applyMappedExcel(){
+  const candidate=excelWorksheets.find(x=>x.sheetName===q('excelSheet').value);
+  if(!candidate)throw Error('Select an Excel worksheet.');
+  const row=Number(q('excelHeaderRow').value)-1;
+  if(!Number.isInteger(row)||row<0||row>=candidate.matrix.length)throw Error('Choose a valid headings row.');
+  const columns={};
+  for(const [key] of excelFields){
+   const v=q('excel_'+key)?.value;
+   if(v!==undefined&&v!=='')columns[key]=Number(v);
+  }
+  const result=window._gpExcelTools.parseExcelMatrix(candidate.matrix,row,columns);
+  if(!result.items.length)throw Error('No valid product rows found. Check Description, Quantity, Rate and the headings row.');
+  doc.lines=result.items;
+  sourceType='excel';
+  q('manualEditor').open=false;
+  refreshLines();render();
+  q('excelStatus').textContent='Imported '+result.items.length+' items from '+candidate.sheetName+'. Skipped '+result.ignored+' blank/invalid/total rows. '+result.warnings.slice(0,3).join('; ');
+  msg('✓ Excel imported: '+result.items.length+' items. All eight columns appear in the live preview. '+(result.ignored?'Skipped '+result.ignored+' non-item rows.':''));
+ }
+ q('fileExcel').onchange=async()=>{
+  const f=q('fileExcel').files?.[0];
+  if(!f)return;
+  try{await loadExcelBook(f)}
+  catch(e){q('excelPanel').hidden=false;q('excelStatus').textContent='Import problem: '+e.message;msg('Excel import failed: '+e.message)}
+  finally{q('fileExcel').value=''}
+ };
+ q('applyExcel').onclick=()=>{try{applyMappedExcel()}catch(e){q('excelStatus').textContent=e.message;msg(e.message)}};
  q('manualItem').onclick=()=>{q('manualEditor').open=true;doc.lines.push({description:'',hs:'27101960',unit:'CTN',origin:'UAE',brand:'GP',qty:1,price:0});refreshLines();render();q('lineEditor').scrollIntoView({behavior:'smooth',block:'nearest'})};
  q('paperStack').addEventListener('focusout',e=>{const el=e.target.closest('[data-field]');if(!el)return;const field=el.dataset.field,text=el.innerText.trim();if(el.dataset.row!==undefined){const row=doc.lines[Number(el.dataset.row)];if(!row)return;if(['qty','price'].includes(field)){const n=Number(text.replace(/,/g,''));if(!Number.isFinite(n)||n<0){msg('Invalid '+field);render();return}row[field]=n}else row[field]=text}else if(['customer','ship','date','address','phone','note'].includes(field)){doc[field]=text;q(field).value=text}refreshLines();render()});
  q('paperStack').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('[data-field]')){e.preventDefault();e.target.blur()}});
