@@ -4,7 +4,7 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
  const q=id=>root.querySelector('#'+id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
  const fmt=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
  const initial=()=>({company:'semira',kind:'PROFORMA INVOICE',customer:'',address:'',phone:'',ship:'',date:new Date().toISOString().slice(0,10),valid:'',currency:'USD',terms:'Partial shipment: Not Allowed\nDelivery Terms: FOB\nPort of Loading:\nPort of Discharge:',bank:'',useBank:false,stamp:false,note:'Thank you for your order.',discount:0,lines:[{description:'',hs:'27101960',unit:'CTN',origin:'UAE',brand:'GP',qty:1,price:0}]});
- let doc=initial(),branding={},banks=[],terms=[],nativePreview={},activeRender=0,sourceType='manual';
+ let doc=initial(),branding={},banks=[],terms=[],nativePreview={},activeRender=0,sourceType='manual',issued=null;
  const CSS=String.raw`
  .dc{max-width:1350px;margin:auto;color:#203043;font:14px/1.45 system-ui,sans-serif}
  .dc *{box-sizing:border-box}
@@ -105,7 +105,7 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
     <div class="note" id="previewTitle">Semira Umer — live A4 preview</div>
     <p class="editHint">Click customer details, item descriptions, quantities or prices directly on the page to edit.</p>
     <div id="paperViewport"><div id="paperStack"></div></div>
-    <div class="actions"><button class="primary" type="button" id="savePDF">Save PDF</button><button type="button" id="printPDF">Print</button><button type="button" id="saveWord">Export Word</button></div>
+    <div class="actions"><button type="button" id="saveDraft">Save Draft</button><button class="primary" type="button" id="savePDF">Save PDF</button><button type="button" id="printPDF">Print</button><button type="button" id="saveWord">Export Word</button></div>
    </section>
   </div>
  </div>`;
@@ -136,7 +136,7 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
    const last=p===chunks.length-1;
    const background=header?'<img class="'+(full?'stationery':'header-only')+'" src="'+esc(header)+'">':'<div style="position:absolute;top:38px;left:50px;font-size:24px;font-weight:800">'+esc(companies[doc.company].name)+'</div>';
    const parts=['<div class="sheet" data-page="'+p+'">'+background+'<div class="content"><h2>'+esc(doc.kind)+(chunks.length>1?' (Page '+(p+1)+')':'')+'</h2>'];
-   if(p===0)parts.push('<table class="meta"><tr><th>Customer</th><td>'+renderEdit(doc.customer,'customer')+'</td><th>Ship to</th><td>'+renderEdit(doc.ship,'ship')+'</td><th>Date</th><td>'+renderEdit(doc.date,'date')+'</td></tr><tr><th>Address</th><td>'+renderEdit(doc.address,'address')+'</td><th>Phone</th><td>'+renderEdit(doc.phone,'phone')+'</td><th>Valid until</th><td>'+esc(doc.valid)+'</td></tr></table>');
+   if(p===0)parts.push('<table class="meta"><tr><th>Customer</th><td>'+renderEdit(doc.customer,'customer')+'</td><th>Ship to</th><td>'+renderEdit(doc.ship,'ship')+'</td><th>Date</th><td>'+renderEdit(doc.date,'date')+'</td></tr><tr><th>Address</th><td>'+renderEdit(doc.address,'address')+'</td><th>Phone</th><td>'+renderEdit(doc.phone,'phone')+'</td><th>Reference</th><td>'+esc(issued?.document_no||'Assigned on save')+'</td></tr></table>');
    parts.push('<table><colgroup><col style="width:12%"><col style="width:33%"><col style="width:9%"><col style="width:9%"><col style="width:10%"><col style="width:12%"><col style="width:15%"></colgroup><tr><th>HS Code</th><th>Description</th><th>Unit</th><th>Origin</th><th>Qty</th><th>Rate</th><th>Amount '+esc(doc.currency)+'</th></tr>'+rows+'</table>');
    if(last)parts.push('<table class="totals"><tr><td>Subtotal</td><td class="num">'+fmt(sum())+' '+esc(doc.currency)+'</td></tr><tr><td>Discount</td><td class="num">'+fmt(doc.discount)+'</td></tr><tr><td><b>Net amount</b></td><td class="num"><b>'+fmt(net())+' '+esc(doc.currency)+'</b></td></tr><tr><td>Amount in words</td><td>'+esc(inWords())+'</td></tr></table>');
    parts.push('</div>');
@@ -154,8 +154,31 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
  async function loadLibraries(){const company=doc.company;const [bs,ts]=await Promise.all([rpc('pos_doc_bank_preset_list',{p_company:company}),rpc('pos_doc_term_presets',{p_action:'list',p_company:company})]);if(company!==doc.company)return;banks=bs||[];terms=ts||[];q('bankSelect').innerHTML='<option value="">Do not include bank details</option>'+banks.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.preset_name)+'</option>').join('');q('termsSelect').innerHTML='<option value="">Default terms</option>'+terms.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.preset_name)+'</option>').join('');const match=banks.find(b=>b.details===doc.bank);if(match){q('bankSelect').value=match.id;q('bankName').value=match.preset_name}else q('bankSelect').value='';q('bank').value=doc.bank;q('terms').value=doc.terms;const term=terms.find(t=>t.details===doc.terms);q('termsSelect').value=term?.id||'';msg(banks.length+' saved bank account(s), '+terms.length+' saved term(s) for '+companies[company].name)}
  async function refreshBrand(){const {data,error}=await db.from('pos_document_branding').select('*');if(error)throw error;for(const x of data||[])branding[x.issuer_company]=x;const dup=branding.nova?.letterhead_pdf&&branding.nova.letterhead_pdf===branding.semira?.letterhead_pdf;if(dup)branding.nova.letterhead_pdf=null;await Promise.all(Object.keys(companies).map(c=>previewPdf(c).catch(()=>{})));render();if(dup)msg('Nova had Semira’s PDF stored as its background. Showing Nova’s own letterhead instead; Admin may replace the Nova HD PDF once.')}
  async function previewPdf(company){const pdfData=branding[company]?.letterhead_pdf;if(!pdfData||!window.pdfjsLib)return;const bytes=Uint8Array.from(atob(pdfData.split(',')[1]),c=>c.charCodeAt(0));window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const pdf=await window.pdfjsLib.getDocument({data:bytes}).promise;try{const page=await pdf.getPage(1),vp0=page.getViewport({scale:1}),vp=page.getViewport({scale:794/vp0.width});const canvas=document.createElement('canvas');canvas.width=Math.round(vp.width);canvas.height=Math.round(vp.height);await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;nativePreview[company]=canvas.toDataURL('image/png')}finally{await pdf.destroy()}}
- async function setCompany(company){if(!companies[company])return;doc=initial();doc.company=company;sourceType='manual';fill();q('lineEditor').innerHTML='';render();msg('Loading '+companies[company].name+' stationery and saved details…');await loadLibraries().catch(e=>msg('Bank/terms list: '+e.message));render()}
- function nameFile(){return (doc.company+'-'+doc.kind.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+doc.date)}
+ async function setCompany(company){if(!companies[company])return;issued=null;doc=initial();doc.company=company;sourceType='manual';fill();q('lineEditor').innerHTML='';render();msg('Loading '+companies[company].name+' stationery and saved details…');await loadLibraries().catch(e=>msg('Bank/terms list: '+e.message));render()}
+
+ function documentPayload(){
+  return {fields:{
+   docCompany:doc.company,docType:doc.kind,docTitle:doc.kind,docCustomer:doc.customer,
+   docAddress:doc.address,docPhone:doc.phone,docShip:doc.ship,docDate:doc.date,
+   docValid:doc.valid,docCurrency:doc.currency,docDiscount:doc.discount,docTerms:doc.terms,
+   docBank:doc.useBank?doc.bank:'',docBankOn:doc.useBank,docStampOn:doc.stamp,
+   docFooter:doc.note,docSignatory:'For '+companies[doc.company].name,docWords:inWords()
+  },items:doc.lines.map(x=>({...x}))};
+ }
+ async function commitDocument(){
+  state();bankErrors();
+  if(!doc.customer.trim())throw Error('Enter the customer name before saving or exporting.');
+  if(doc.lines.some(x=>!x.description.trim()||!Number.isFinite(Number(x.qty))||Number(x.qty)<=0))throw Error('Complete the product descriptions and positive quantities before issuing.');
+  const codes={'PROFORMA INVOICE':'proforma','COMMERCIAL INVOICE':'commercial','PERMIT SUPPORTING DRAFT':'permit','OTHER DOCUMENT':'custom'};
+  const payload=documentPayload();
+  let result;
+  if(!issued)result=await rpc('pos_document_create',{p_type:codes[doc.kind]||'custom',p_payload:payload,p_company:doc.company});
+  else result=await rpc('pos_document_save',{p_id:issued.id,p_version:issued.version,p_payload:payload,p_status:'draft'});
+  if(!result?.document_no)throw Error('Server did not confirm the saved reference.');
+  issued=result;render();return issued.document_no;
+ }
+
+ function nameFile(){return issued?.document_no||doc.company+'-'+doc.kind.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+doc.date}
 
  async function snapshot(sheet,transparent){
   const stack=q('paperStack'),previous=stack.style.transform;
@@ -230,9 +253,10 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
  q('paperStack').addEventListener('focusout',e=>{const el=e.target.closest('[data-field]');if(!el)return;const field=el.dataset.field,text=el.innerText.trim();if(el.dataset.row!==undefined){const row=doc.lines[Number(el.dataset.row)];if(!row)return;if(['qty','price'].includes(field)){const n=Number(text.replace(/,/g,''));if(!Number.isFinite(n)||n<0){msg('Invalid '+field);render();return}row[field]=n}else row[field]=text}else if(['customer','ship','date','address','phone','note'].includes(field)){doc[field]=text;q(field).value=text}refreshLines();render()});
  q('paperStack').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('[data-field]')){e.preventDefault();e.target.blur()}});
  async function exportAction(button,task){button.disabled=true;try{await task()}catch(e){msg(e.message)}finally{button.disabled=false}}
- q('savePDF').onclick=()=>exportAction(q('savePDF'),async()=>{const blob=await pdfBlob();download(blob,nameFile()+'.pdf');msg('✓ A4 PDF generated.')} );
- q('printPDF').onclick=()=>{const popup=window.open('about:blank','_blank');exportAction(q('printPDF'),async()=>{try{const blob=await pdfBlob();const url=URL.createObjectURL(blob);if(popup){popup.location.href=url;msg('Print-ready PDF opened. Use the PDF viewer Print control.')}else{download(blob,nameFile()+'.pdf');msg('Popup blocked. PDF downloaded; open it and choose Print.')}}catch(e){popup?.close();throw e}})};
- q('saveWord').onclick=()=>exportAction(q('saveWord'),async()=>{download(await wordBlob(),nameFile()+'.docx');msg('✓ Editable Word document exported.')} );
+ q('saveDraft').onclick=()=>exportAction(q('saveDraft'),async()=>{const no=await commitDocument();msg('✓ Draft saved in Supabase as '+no+'.');});
+ q('savePDF').onclick=()=>exportAction(q('savePDF'),async()=>{await commitDocument();const blob=await pdfBlob();download(blob,nameFile()+'.pdf');msg('✓ A4 PDF generated.')} );
+ q('printPDF').onclick=()=>{const popup=window.open('about:blank','_blank');exportAction(q('printPDF'),async()=>{try{await commitDocument();const blob=await pdfBlob();const url=URL.createObjectURL(blob);if(popup){popup.location.href=url;msg('Print-ready PDF opened. Use the PDF viewer Print control.')}else{download(blob,nameFile()+'.pdf');msg('Popup blocked. PDF downloaded; open it and choose Print.')}}catch(e){popup?.close();throw e}})};
+ q('saveWord').onclick=()=>exportAction(q('saveWord'),async()=>{await commitDocument();download(await wordBlob(),nameFile()+'.docx');msg('✓ Editable Word document exported.')} );
  q('savePdfHead').onclick=()=>exportAction(q('savePdfHead'),async()=>{if(!confirm('Save the selected original letterhead for '+companies[doc.company].name+'?'))return;await savePdfLetter(q('pdfFile').files?.[0]);msg('✓ Original A4 PDF letterhead saved for this company only.')});
  q('saveStamp').onclick=()=>exportAction(q('saveStamp'),async()=>{if(!confirm('Save the approved stamp for '+companies[doc.company].name+'?'))return;await saveStamp(q('stampFile').files?.[0]);msg('✓ Company stamp saved. Tick Include stamp when needed.')});
  q('oldDocs').onclick=async()=>{try{const legacy=await import('./gp-documents-v8-legacy.js?v=archive1');root.innerHTML='';legacy.showDocumentBuilder(root,{db,onBack,logoUrl})}catch(e){msg('Unable to open older drafts: '+e.message)}};
