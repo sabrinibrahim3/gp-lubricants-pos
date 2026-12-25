@@ -76,7 +76,11 @@ export function showMoneyFlow(root,{accounts,query,money,esc,ethiopiaDate,roleAd
   const anchor=document.createElement('a');anchor.href=url;anchor.download='GP-money-flow-'+el('flowFrom').value+'-to-'+el('flowTo').value+'.csv';document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
  }
  el('flowCSV').onclick=exportCsv;
- el('flowPrint').onclick=()=>printPanel('GP Money In / Money Out — '+el('flowFrom').value+' to '+el('flowTo').value,currentSummary+el('flowResult').innerHTML);
+ el('flowPrint').onclick=()=>{
+  const header='<table><thead><tr><th>Date</th><th>Account</th><th>Details</th><th>Type</th><th>Reference</th><th>Money In</th><th>Money Out</th><th>Running</th></tr></thead><tbody>';
+  const allRows=currentRows.map(r=>'<tr><td>'+e(r.transaction_date)+'</td><td>'+e(aById.get(r.account_id)?.name||r.account_id)+'</td><td>'+e(r.description||'—')+'</td><td>'+e(r.flowType)+'</td><td>'+e(r.reference||'—')+'</td><td>'+(r.delta_cents>0?e(m(r.delta_cents)):'')+'</td><td>'+(r.delta_cents<0?e(m(-r.delta_cents)):'')+'</td><td>'+e(m(r.running))+'</td></tr>').join('');
+  printPanel('GP Money In / Money Out — '+el('flowFrom').value+' to '+el('flowTo').value,currentSummary+header+allRows+'</tbody></table>');
+ };
  async function run(){
   const from=el('flowFrom').value,to=el('flowTo').value,account=el('flowAccount').value;
   if(!from||!to||from>to){el('flowStatus').textContent='Choose a valid date range.';return}
