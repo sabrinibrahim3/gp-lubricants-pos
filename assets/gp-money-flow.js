@@ -85,25 +85,12 @@ export function showMoneyFlow(root,{accounts,query,money,esc,ethiopiaDate,roleAd
    // All entries FROM the selected date are needed to derive opening balances
    // from each account's current POS balance, including later-dated corrections.
    const accountSet=new Set(account?[account]:mine.map(a=>a.id));
-   const all=(await query('account_transactions','*',q=>q.gte('transaction_date',from)))
-    .filter(r=>accountSet.has(r.account_id)).sort((a,b)=>String(a.transaction_date).localeCompare(String(b.transaction_date))||String(a.created_at).localeCompare(String(b.created_at))||String(a.id).localeCompare(String(b.id)));
+   const all=await query('account_transactions','*',q=>q.gte('transaction_date',from));
    const selected=account?[aById.get(account)]:mine;
-   const running=new Map();const ledger=[];
-   const visible=all.filter(r=>r.transaction_date<=to);
-   for(const a of selected){
-    const afterFrom=sum(all.filter(r=>r.account_id===a.id));
-    running.set(a.id,toCents(a.balance_cents)-afterFrom);
-   }
-   const openings=new Map(running);
-   for(const r of visible){
-    const v=Number(r.delta_cents||0);const n=(running.get(r.account_id)||0)+v;
-    running.set(r.account_id,n);ledger.push({...r,running:n,flowType:classify(r,visible)});
-   }
+   const {buildMoneyFlow}=await import('./gp-money-flow-math.js?v=1');
+   const {rows:ledger,opening:openings,running,inTotal,outTotal,openingTotal:opening,closingTotal:closing}=
+    buildMoneyFlow(selected,all,from,to);
    currentRows=ledger;
-   const inTotal=ledger.filter(r=>r.delta_cents>0).reduce((n,r)=>n+Number(r.delta_cents),0);
-   const outTotal=-ledger.filter(r=>r.delta_cents<0).reduce((n,r)=>n+Number(r.delta_cents),0);
-   const opening=[...openings.values()].reduce((a,b)=>a+b,0);
-   const closing=[...running.values()].reduce((a,b)=>a+b,0);
    el('flowSummary').innerHTML='<div class="flow-metrics">'+[
     ['Opening (POS)',m(opening)],['Money in',m(inTotal)],['Money out',m(outTotal)],['Closing (POS)',m(closing)]
    ].map(([label,value])=>'<div class="flow-metric"><small>'+e(label)+'</small><b>'+e(value)+'</b></div>').join('')+'</div>'+
