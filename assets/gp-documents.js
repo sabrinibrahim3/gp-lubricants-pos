@@ -1,6 +1,6 @@
 // GP POS: clean three-company document builder. No sales, cash or inventory postings.
 export function showDocumentBuilder(root,{db,onBack,logoUrl}){
- const companies={semira:{name:'Semira Umer Importer',short:'Semira Umer (GP)',fallback:'./assets/doc-semira.webp'},nova:{name:'NOVA Energy Services PLC',short:'NOVA',fallback:'./assets/doc-nova.webp'},bahr:{name:'Bahr Al Ahmar General Trading L.L.C.',short:'Bahr Al Ahmar',fallback:''}};
+ const companies={semira:{name:'Semira Umer Importer',short:'Semira Umer (GP)'},nova:{name:'NOVA Energy Services PLC',short:'NOVA'},bahr:{name:'Bahr Al Ahmar General Trading L.L.C.',short:'Bahr Al Ahmar'}};
  const q=id=>root.querySelector('#'+id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
  const fmt=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
  const initial=()=>({company:'semira',kind:'PROFORMA INVOICE',customer:'',address:'',phone:'',ship:'',date:new Date().toISOString().slice(0,10),valid:'',currency:'USD',terms:'Partial shipment: Not Allowed\nDelivery Terms: FOB\nPort of Loading:\nPort of Discharge:',bank:'',useBank:false,stamp:false,note:'Thank you for your order.',discount:0,lines:[{description:'',hs:'27101960',unit:'CTN',origin:'UAE',brand:'GP',qty:1,price:0}]});
@@ -68,7 +68,7 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
  @media(max-width:900px){.dc .layout{grid-template-columns:1fr}.dc .previewPanel{position:static}.dc .choices{grid-template-columns:1fr 1fr 1fr}.dc .panel{padding:12px}}
  @media(max-width:580px){.dc .choices{grid-template-columns:1fr}.dc .split{grid-template-columns:1fr}.dc .actions button{min-width:90px}}
  `;
- const style=document.createElement('style');style.textContent=CSS;root.appendChild(style);
+ const style=document.createElement('style');style.textContent=CSS+"\n .dc .setup{background:#fff;border:1px solid #d7e1e9;padding:12px 16px;border-radius:11px;margin:0 0 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}\n .dc .setup.is-missing{border-color:#d7a22d;background:#fffaf0}\n .dc .setup p{margin:5px 0 0;color:#596b79;font-size:12px}\n .dc .setup-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}\n .dc .setup input[type=file]{max-width:260px}\n .dc .company.ready::after{content:' ✓';color:#1f7a48}\n .dc .pending-head{position:absolute;top:24px;left:45px;right:45px;z-index:1;background:#fff8e6;border:1px dashed #c4a25d;text-align:center;color:#6b5630;padding:12px;font-size:13px}\n @media(max-width:680px){.dc .setup-actions{width:100%}.dc .setup-actions button{width:100%}}\n";root.appendChild(style);
  const markup=`
  <div class="dc">
   <div class="head"><button id="back" type="button">← Admin Home</button><h2>Generate Document</h2><span class="subtle">Choose a company. Edit the ready-made document. Export.</span></div>
@@ -76,6 +76,10 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
    <button type="button" class="company" data-company="semira">Semira Umer (GP)</button>
    <button type="button" class="company" data-company="nova">NOVA Energy Services</button>
    <button type="button" class="company" data-company="bahr">Bahr Al Ahmar</button>
+  </div>
+  <div class="setup" id="setupBar">
+    <div><b id="setupTitle">Company letterhead</b><p id="letterheadStatus">Choose a company to upload its official letterhead once.</p></div>
+    <div class="setup-actions"><input id="quickHeadFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp"><button type="button" id="quickHeadSave" class="primary">Save letterhead</button></div>
   </div>
   <div class="layout">
    <section class="panel">
@@ -94,8 +98,7 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
     <label class="check"><input type="checkbox" id="stamp"> Include saved company stamp</label><span id="stampInfo" class="subtle"></span>
     <details><summary>Other details (optional)</summary><label>Customer address</label><textarea id="address"></textarea><label>Customer phone</label><input id="phone"><label>Footer note</label><input id="note"><label>Discount</label><input id="discount" type="number" min="0" step=".01"></details>
     <div id="msg" role="status"></div>
-    <details><summary>Admin settings — change letterhead or stamp once</summary>
-      <label>Official A4 letterhead PDF</label><input id="pdfFile" type="file" accept=".pdf,application/pdf"><button type="button" id="savePdfHead">Save official letterhead</button>
+    <details><summary>Admin settings — approved stamp (optional)</summary>
       <label>Approved company stamp (PNG/WebP)</label><input id="stampFile" type="file" accept="image/png,image/webp,image/jpeg"><button type="button" id="saveStamp">Save company stamp</button>
       <p class="subtle">Changes apply only to the selected company. Do not use another company's letterhead or seal.</p>
     </details>
@@ -123,18 +126,24 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
  function cardinal(n){const ones=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];const tens=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];if(n<20)return ones[n];if(n<100)return tens[Math.floor(n/10)]+(n%10?'-'+ones[n%10]:'');if(n<1000)return ones[Math.floor(n/100)]+' hundred'+(n%100?' '+cardinal(n%100):'');for(const [v,w] of [[1e9,'billion'],[1e6,'million'],[1000,'thousand']])if(n>=v)return cardinal(Math.floor(n/v))+' '+w+(n%v?' '+cardinal(n%v):'');return 'zero'}
  function inWords(){const cents=Math.round(net()*100),whole=Math.floor(cents/100),part=cents%100;const names={USD:['US dollars','cents'],ETB:['Ethiopian birr','cents'],AED:['UAE dirhams','fils'],EUR:['euros','cents']}[doc.currency]||['units','cents'];return (cardinal(whole)+' '+names[0]+(part?' and '+cardinal(part)+' '+names[1]:' only')).replace(/^./,s=>s.toUpperCase())}
  const renderEdit=(v,field,row)=>'<span contenteditable="true" spellcheck="false" data-field="'+field+'" '+(row===undefined?'':'data-row="'+row+'"')+'>'+esc(v??'')+'</span>';
- function brandImg(){const b=branding[doc.company]||{};return nativePreview[doc.company]||b.header_image||companies[doc.company].fallback||''}
+ function brandImg(){const b=branding[doc.company]||{};return nativePreview[doc.company]||b.header_image||''}
  function render(){
+  const configured=Boolean(branding[doc.company]?.letterhead_pdf||branding[doc.company]?.header_image);
+  q('setupTitle').textContent=companies[doc.company].name+' — Official letterhead';
+  q('letterheadStatus').textContent=configured?'Letterhead installed. You can replace it using this upload control.':'No official letterhead installed yet. Upload its full-page A4 PDF or high-resolution image to activate PDF, Print and Word.';
+  q('setupBar').classList.toggle('is-missing',!configured);
+  for(const id of ['savePDF','printPDF','saveWord'])q(id).disabled=!configured;
+  root.querySelectorAll('[data-company]').forEach(b=>{const key=b.dataset.company;const ready=Boolean(branding[key]?.letterhead_pdf||branding[key]?.header_image);b.setAttribute('aria-label',companies[key].name+(ready?', letterhead ready':', letterhead missing'));b.classList.toggle('ready',ready)});
   q('previewTitle').textContent=companies[doc.company].name+' — live A4 preview';
   root.querySelectorAll('[data-company]').forEach(b=>b.classList.toggle('active',b.dataset.company===doc.company));
   const b=branding[doc.company]||{};
   q('stamp').disabled=!b.stamp_image;q('stampInfo').textContent=b.stamp_image?'Saved stamp available. Tick to include it.':'No stamp saved for this company (optional).';
-  const header=brandImg(),full=doc.company!=='bahr'||Boolean(nativePreview[doc.company]),pageList=[];
+  const header=brandImg(),full=Boolean(nativePreview[doc.company]||branding[doc.company]?.letterhead_pdf),pageList=[];
   const chunks=[];for(let i=0;i<doc.lines.length;i+=10)chunks.push(doc.lines.slice(i,i+10));if(!chunks.length)chunks.push([]);
   chunks.forEach((chunk,p)=>{
    const rows=chunk.map((r,index)=>{const i=p*10+index;return '<tr><td>'+renderEdit(r.hs,'hs',i)+'</td><td>'+renderEdit(r.description,'description',i)+'</td><td>'+renderEdit(r.unit,'unit',i)+'</td><td>'+renderEdit(r.origin,'origin',i)+'</td><td class="num">'+renderEdit(r.qty,'qty',i)+'</td><td class="num">'+renderEdit(r.price,'price',i)+'</td><td class="num">'+fmt((+r.qty||0)*(+r.price||0))+'</td></tr>'}).join('');
    const last=p===chunks.length-1;
-   const background=header?'<img class="'+(full?'stationery':'header-only')+'" src="'+esc(header)+'">':'<div style="position:absolute;top:38px;left:50px;font-size:24px;font-weight:800">'+esc(companies[doc.company].name)+'</div>';
+   const background=header?'<img class="'+(full?'stationery':'header-only')+'" src="'+esc(header)+'">':'<div class="pending-head">Official letterhead not uploaded — '+esc(companies[doc.company].name)+'</div>';
    const parts=['<div class="sheet" data-page="'+p+'">'+background+'<div class="content"><h2>'+esc(doc.kind)+(chunks.length>1?' (Page '+(p+1)+')':'')+'</h2>'];
    if(p===0)parts.push('<table class="meta"><tr><th>Customer</th><td>'+renderEdit(doc.customer,'customer')+'</td><th>Ship to</th><td>'+renderEdit(doc.ship,'ship')+'</td><th>Date</th><td>'+renderEdit(doc.date,'date')+'</td></tr><tr><th>Address</th><td>'+renderEdit(doc.address,'address')+'</td><th>Phone</th><td>'+renderEdit(doc.phone,'phone')+'</td><th>Reference</th><td>'+esc(issued?.document_no||'Assigned on save')+'</td></tr></table>');
    parts.push('<table><colgroup><col style="width:12%"><col style="width:33%"><col style="width:9%"><col style="width:9%"><col style="width:10%"><col style="width:12%"><col style="width:15%"></colgroup><tr><th>HS Code</th><th>Description</th><th>Unit</th><th>Origin</th><th>Qty</th><th>Rate</th><th>Amount '+esc(doc.currency)+'</th></tr>'+rows+'</table>');
@@ -197,7 +206,7 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
   }finally{stack.style.transform=previous}
  }
 
- async function pdfBlob(){state();bankErrors();if(!window.PDFLib)throw Error('PDF engine unavailable. Refresh while online.');const output=await window.PDFLib.PDFDocument.create(),native=branding[doc.company]?.letterhead_pdf;
+ async function pdfBlob(){state();bankErrors();if(!branding[doc.company]?.letterhead_pdf&&!branding[doc.company]?.header_image)throw Error('Upload the official '+companies[doc.company].name+' letterhead first.');if(!window.PDFLib)throw Error('PDF engine unavailable. Refresh while online.');const output=await window.PDFLib.PDFDocument.create(),native=branding[doc.company]?.letterhead_pdf;
   const nativeDoc=native?await window.PDFLib.PDFDocument.load(Uint8Array.from(atob(native.split(',')[1]),c=>c.charCodeAt(0))):null;
   for(const sheet of q('paperStack').querySelectorAll('.sheet')){
    if(nativeDoc){const [page]=await output.copyPages(nativeDoc,[0]);output.addPage(page);const bg=sheet.querySelector('.stationery,.header-only');if(bg)bg.dataset.native='1';const cv=await snapshot(sheet,true),png=await output.embedPng(cv.toDataURL('image/png'));page.drawImage(png,{x:0,y:0,width:page.getWidth(),height:page.getHeight()});}
@@ -208,7 +217,7 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
  }
  function download(blob,filename){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
  function mediaFromData(data){const b64=data.split(',')[1],binary=atob(b64),out=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)out[i]=binary.charCodeAt(i);return out}
- async function wordBlob(){state();bankErrors();if(!window.JSZip)throw Error('Word engine unavailable. Reload online.');
+ async function wordBlob(){state();bankErrors();if(!branding[doc.company]?.letterhead_pdf&&!branding[doc.company]?.header_image)throw Error('Upload the official company letterhead before exporting Word.');if(!window.JSZip)throw Error('Word engine unavailable. Reload online.');
   const zip=new window.JSZip(),word=[],rels=[],types=['<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>','<Default Extension="xml" ContentType="application/xml"/>','<Default Extension="png" ContentType="image/png"/>'];
   let count=0;
   const para=(t,bold=false)=>'<w:p><w:r><w:rPr>'+(bold?'<w:b/>':'')+'</w:rPr><w:t xml:space="preserve">'+xml(t)+'</w:t></w:r></w:p>';
@@ -235,7 +244,31 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
   zip.file('word/document.xml','<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>'+word.join('')+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr></w:body></w:document>');
   return zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
  }
- async function savePdfLetter(file){if(!file||file.size>900000)throw Error('Use an A4 PDF smaller than 900 KB');const bytes=new Uint8Array(await file.arrayBuffer());if(String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error('Invalid PDF');const original=await window.PDFLib.PDFDocument.load(bytes);if(original.getPageCount()!==1)throw Error('Letterhead must be one A4 page');const {width,height}=original.getPage(0).getSize();if(Math.abs(width/height-210/297)>.025)throw Error('Letterhead must be portrait A4');let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.slice(i,i+8192));await rpc('pos_document_pdf_letterhead_save',{p_company:doc.company,p_pdf:'data:application/pdf;base64,'+btoa(binary)});branding[doc.company].letterhead_pdf='data:application/pdf;base64,'+btoa(binary);delete nativePreview[doc.company];await previewPdf(doc.company);render()}
+ async function savePdfLetter(file){if(!file||file.size>900000)throw Error('Use an A4 PDF smaller than 900 KB');const bytes=new Uint8Array(await file.arrayBuffer());if(String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error('Invalid PDF');const original=await window.PDFLib.PDFDocument.load(bytes);if(original.getPageCount()!==1)throw Error('Letterhead must be one A4 page');const {width,height}=original.getPage(0).getSize();if(Math.abs(width/height-210/297)>.025)throw Error('Letterhead must be portrait A4');let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.slice(i,i+8192));await rpc('pos_document_pdf_letterhead_save',{p_company:doc.company,p_pdf:'data:application/pdf;base64,'+btoa(binary)});branding[doc.company].letterhead_pdf='data:application/pdf;base64,'+btoa(binary);branding[doc.company].header_image=null;delete nativePreview[doc.company];await previewPdf(doc.company);render()}
+
+ async function uploadOfficialLetterhead(file){
+  if(!file)throw Error('Choose an official A4 letterhead first.');
+  if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){
+   await savePdfLetter(file);
+  }else{
+   if(!/image\/(png|jpeg|webp)/.test(file.type))throw Error('Use a PDF, PNG, JPG or WebP letterhead.');
+   if(file.size>480000)throw Error('Image upload is limited to 480 KB. Prefer the original A4 PDF for best printing quality.');
+   const url=URL.createObjectURL(file);
+   try{
+    const im=new Image();im.src=url;await im.decode();
+    const ratio=im.naturalWidth/im.naturalHeight;
+    if(Math.abs(ratio-210/297)>.08)throw Error('This looks like a cropped header, not a full A4 letterhead. Upload the full page.');
+   }finally{URL.revokeObjectURL(url)}
+   const content=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(String(fr.result));fr.onerror=reject;fr.readAsDataURL(file)});
+   const b=branding[doc.company]||{};
+   const payload={header_image:content,stamp_image:b.stamp_image||'',signature_image:b.signature_image||'',english_name:b.english_name||companies[doc.company].name,english_address:b.english_address||'',arabic_details:b.arabic_details||'',authorized_signatory:b.authorized_signatory||'For '+companies[doc.company].name};
+   const saved=await rpc('pos_document_branding_save',{p_company:doc.company,p_branding:payload});
+   if(!saved||saved.issuer_company!==doc.company)throw Error('Database did not confirm letterhead save.');
+   await rpc('pos_document_pdf_letterhead_save',{p_company:doc.company,p_pdf:null});
+   branding[doc.company]={...saved,letterhead_pdf:null};delete nativePreview[doc.company];render();
+  }
+ }
+
  async function saveStamp(file){if(!file||file.size>400000)throw Error('Use approved stamp PNG/WebP under 400 KB');const asData=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)});const b=branding[doc.company]||{},payload={header_image:b.header_image||'',stamp_image:asData,signature_image:b.signature_image||'',english_name:b.english_name||companies[doc.company].name,english_address:b.english_address||'',arabic_details:b.arabic_details||'',authorized_signatory:b.authorized_signatory||'For '+companies[doc.company].name};await rpc('pos_document_branding_save',{p_company:doc.company,p_branding:payload});branding[doc.company].stamp_image=asData;render()}
  q('back').onclick=()=>onBack?.();
  root.querySelectorAll('[data-company]').forEach(x=>x.onclick=()=>setCompany(x.dataset.company));
@@ -257,7 +290,12 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
  q('savePDF').onclick=()=>exportAction(q('savePDF'),async()=>{await commitDocument();const blob=await pdfBlob();download(blob,nameFile()+'.pdf');msg('✓ A4 PDF generated.')} );
  q('printPDF').onclick=()=>{const popup=window.open('about:blank','_blank');exportAction(q('printPDF'),async()=>{try{await commitDocument();const blob=await pdfBlob();const url=URL.createObjectURL(blob);if(popup){popup.location.href=url;msg('Print-ready PDF opened. Use the PDF viewer Print control.')}else{download(blob,nameFile()+'.pdf');msg('Popup blocked. PDF downloaded; open it and choose Print.')}}catch(e){popup?.close();throw e}})};
  q('saveWord').onclick=()=>exportAction(q('saveWord'),async()=>{await commitDocument();download(await wordBlob(),nameFile()+'.docx');msg('✓ Editable Word document exported.')} );
- q('savePdfHead').onclick=()=>exportAction(q('savePdfHead'),async()=>{if(!confirm('Save the selected original letterhead for '+companies[doc.company].name+'?'))return;await savePdfLetter(q('pdfFile').files?.[0]);msg('✓ Original A4 PDF letterhead saved for this company only.')});
+ q('quickHeadSave').onclick=()=>exportAction(q('quickHeadSave'),async()=>{
+  const company=doc.company,file=q('quickHeadFile').files?.[0];if(!file)throw Error('Choose the original letterhead to upload.');
+  if(!confirm('Replace '+companies[company].name+' letterhead with '+file.name+'?'))return;
+  await uploadOfficialLetterhead(file);q('quickHeadFile').value='';
+  msg('✓ Official letterhead saved for '+companies[company].name+'. Preview and exports are now available.');
+ });
  q('saveStamp').onclick=()=>exportAction(q('saveStamp'),async()=>{if(!confirm('Save the approved stamp for '+companies[doc.company].name+'?'))return;await saveStamp(q('stampFile').files?.[0]);msg('✓ Company stamp saved. Tick Include stamp when needed.')});
  q('oldDocs').onclick=async()=>{try{const legacy=await import('./gp-documents-v8-legacy.js?v=archive1');root.innerHTML='';legacy.showDocumentBuilder(root,{db,onBack,logoUrl})}catch(e){msg('Unable to open older drafts: '+e.message)}};
  fill();render();refreshLines();refreshBrand().catch(e=>msg('Unable to load company branding: '+e.message));loadLibraries().catch(e=>msg('Unable to load saved banks and terms: '+e.message));
