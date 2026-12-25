@@ -167,8 +167,7 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
     scale:3,backgroundColor:transparent?null:'#fff',useCORS:true,logging:false,
     onclone:clone=>{
      if(!transparent)return;
-     const page=clone.querySelector('.sheet');
-     if(page)page.style.background='transparent';
+     for(const page of clone.querySelectorAll('.sheet'))page.style.background='transparent';
      for(const im of clone.querySelectorAll('.sheet .stationery,.sheet .header-only'))im.style.visibility='hidden';
     }
    });
@@ -196,6 +195,17 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
   const cell=x=>'<w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/></w:tcPr>'+para(x)+'</w:tc>';
   word.push('<w:tbl>'+[['HS','Description','Unit','Origin','Quantity','Price','Amount'],...doc.lines.map(r=>[r.hs,r.description,r.unit,r.origin,r.qty,r.price,fmt((+r.qty||0)*(+r.price||0))])].map(row=>'<w:tr>'+row.map(cell).join('')+'</w:tr>').join('')+'</w:tbl>');
   word.push(para('Subtotal: '+fmt(sum())+' '+doc.currency),para('Discount: '+fmt(doc.discount)),para('Net amount: '+fmt(net())+' '+doc.currency,true),para('Amount in words: '+inWords()),para('Terms: '+doc.terms));if(doc.useBank)word.push(para('Bank details: '+doc.bank));word.push(para(doc.note));if(doc.stamp&&branding[doc.company]?.stamp_image){const im=new Image();im.src=branding[doc.company].stamp_image;await im.decode();const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext('2d').drawImage(im,0,0);word.push(image(cv.toDataURL('image/png'),1400000,1400000))}word.push(para('For '+companies[doc.company].name));
+  if(doc.company!=='bahr'){
+   const backdrop=brandImg();
+   if(backdrop){
+    const img=new Image();img.src=backdrop;await img.decode();
+    const h=Math.max(1,Math.round(img.naturalHeight*.075)),cv=document.createElement('canvas');
+    cv.width=img.naturalWidth;cv.height=h;
+    cv.getContext('2d').drawImage(img,0,img.naturalHeight-h,img.naturalWidth,h,0,0,cv.width,cv.height);
+    word.push(image(cv.toDataURL('image/png'),5300000,430000));
+   }
+  }
+
   zip.file('[Content_Types].xml','<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+types.join('')+'<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document"/></Types>');
   zip.file('_rels/.rels','<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdRoot" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
   zip.file('word/_rels/document.xml.rels','<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rels.join('')+'</Relationships>');
