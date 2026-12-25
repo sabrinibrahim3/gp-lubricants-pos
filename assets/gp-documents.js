@@ -324,10 +324,25 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
   if(!candidate)return;
   showExcelMapping(candidate);
  }
- q('importExcel').onclick=()=>{
-  if(!window.XLSX){msg('Excel library was blocked or failed to load. Please refresh while connected and try again.');return}
-  q('fileExcel').click();
- };
+ async function ensureExcelReader(){
+  if(window.XLSX)return window.XLSX;
+  const sources=[
+   'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
+   'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
+  ];
+  for(const src of sources){
+   try{
+    await new Promise((resolve,reject)=>{
+     const script=document.createElement('script');script.src=src;script.async=true;
+     script.onload=()=>resolve();script.onerror=()=>reject(new Error('Excel script unavailable'));
+     document.head.append(script);
+    });
+    if(window.XLSX)return window.XLSX;
+   }catch(e){}
+  }
+  throw Error('Excel reader could not load. Check internet access and try again. CSV can be imported after reconnecting.');
+ }
+ q('importExcel').onclick=()=>q('fileExcel').click();
  q('excelSheet').onchange=chooseExcelCandidate;
  q('excelHeaderRow').onchange=()=>{
   const candidate=excelWorksheets.find(x=>x.sheetName===q('excelSheet').value);
@@ -339,11 +354,11 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
  };
  q('closeExcel').onclick=()=>{q('excelPanel').hidden=true;q('excelStatus').textContent=''};
  async function loadExcelBook(file){
-  if(!window.XLSX)throw Error('Excel reader not available. Reload the page and try again.');
+  const XLSX=await ensureExcelReader();
   const tools=await import('./gp-doc-excel.js?v=1');
   window._gpExcelTools=tools;
-  const book=window.XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false});
-  excelWorksheets=tools.inspectWorkbook(book,window.XLSX);
+  const book=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false});
+  excelWorksheets=tools.inspectWorkbook(book,XLSX);
   if(!excelWorksheets.length)throw Error('No Excel worksheets found.');
   q('excelSheet').innerHTML=excelWorksheets.map(x=>'<option value="'+esc(x.sheetName)+'">'+esc(x.sheetName)+'</option>').join('');
   q('excelSheet').value=excelWorksheets[0].sheetName;
