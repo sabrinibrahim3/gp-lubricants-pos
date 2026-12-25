@@ -30,7 +30,9 @@ export function showMoneyFlow(root,{accounts,query,money,esc,ethiopiaDate,roleAd
  .flow-account-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-top:12px}
  .flow-account{padding:12px;border:1px solid #dae3ee;border-radius:8px}
  .flow-account b,.flow-account span{display:block}
- @media(max-width:780px){.flow-filters{grid-template-columns:1fr 1fr}.flow-metrics{grid-template-columns:1fr 1fr}.flow-title h2{font-size:1.18rem}.flow-money{font-size:12px}}
+ @media(max-width:780px){.flow-filters{grid-template-columns:1fr 1fr}.flow-metrics{grid-template-columns:1fr 1fr}.flow-title h2{font-size:1.18rem}.flow-money{font-size:12px}
+ .flow-table{min-width:0!important}.flow-table thead{display:none}.flow-table tbody tr{display:block;border:1px solid #dce5ec;border-radius:10px;margin:10px 0;background:white;overflow:hidden}.flow-table tbody td{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;text-align:right!important;min-height:33px;white-space:normal!important;overflow-wrap:anywhere}.flow-table td::before{content:attr(data-label);font-size:12px;color:#576a7c;flex:0 0 85px;text-align:left;font-weight:650}.flow-table td[colspan]::before{content:none}.flow-table td[colspan]{display:block;text-align:left!important}
+ }
  @media(max-width:450px){.flow-filters{grid-template-columns:1fr}.flow-metrics{grid-template-columns:1fr 1fr}.flow-metric{padding:9px}.flow-metric b{font-size:1rem}}
  `;
  const style=document.createElement('style');style.textContent=css;root.append(style);
@@ -101,9 +103,17 @@ export function showMoneyFlow(root,{accounts,query,money,esc,ethiopiaDate,roleAd
    }).join('')+'</div>';
    currentAccounts=selected;
    currentSummary=el('flowSummary').innerHTML;
-   el('flowResult').innerHTML='<div class="flow-scroll"><table class="flow-table"><thead><tr><th>Date</th><th>Account</th><th>Details</th><th>Type</th><th>Reference</th><th>Money In</th><th>Money Out</th><th>Running</th></tr></thead><tbody>'+
-   (ledger.length?ledger.map(r=>'<tr><td>'+e(r.transaction_date)+'</td><td>'+e(aById.get(r.account_id)?.name||r.account_id)+'</td><td>'+e(r.description||'—')+'</td><td><span class="flow-chip">'+e(r.flowType)+'</span></td><td>'+e(r.reference||'—')+'</td><td class="flow-money in">'+(r.delta_cents>0?e(m(r.delta_cents)):'—')+'</td><td class="flow-money out">'+(r.delta_cents<0?e(m(-r.delta_cents)):'—')+'</td><td class="flow-money">'+e(m(r.running))+'</td></tr>').join(''):'<tr><td colspan="8">No posted account movements for this period.</td></tr>')+
-   '</tbody></table></div>';
+
+   let visibleCount=150;
+   function renderLedgerPage(){
+    const shown=ledger.slice(0,visibleCount);
+    el('flowResult').innerHTML='<div class="flow-scroll"><table class="flow-table"><thead><tr><th>Date</th><th>Account</th><th>Details</th><th>Type</th><th>Reference</th><th>Money In</th><th>Money Out</th><th>Running</th></tr></thead><tbody>'+
+    (ledger.length?shown.map(r=>'<tr><td data-label="Date">'+e(r.transaction_date)+'</td><td data-label="Account">'+e(aById.get(r.account_id)?.name||r.account_id)+'</td><td data-label="Details">'+e(r.description||'—')+'</td><td data-label="Type"><span class="flow-chip">'+e(r.flowType)+'</span></td><td data-label="Reference">'+e(r.reference||'—')+'</td><td data-label="Money In" class="flow-money in">'+(r.delta_cents>0?e(m(r.delta_cents)):'—')+'</td><td data-label="Money Out" class="flow-money out">'+(r.delta_cents<0?e(m(-r.delta_cents)):'—')+'</td><td data-label="Running" class="flow-money">'+e(m(r.running))+'</td></tr>').join(''):'<tr><td colspan="8">No posted account movements for this period.</td></tr>')+
+    '</tbody></table></div>'+(visibleCount<ledger.length?'<button class="secondary" id="flowMore" type="button">Show more entries ('+Math.min(visibleCount,ledger.length)+' of '+ledger.length+')</button>':'');
+    if(el('flowMore'))el('flowMore').onclick=()=>{visibleCount+=150;renderLedgerPage()};
+   }
+   renderLedgerPage();
+
    el('flowStatus').textContent=ledger.length+' entries for '+selected.length+' account(s). POS-derived balances; verify historical opening entries before final reconciliation.';
    el('flowCSV').disabled=!ledger.length;el('flowPrint').disabled=false;
   }catch(err){el('flowStatus').textContent='Could not load the money flow: '+(err.message||err)}
