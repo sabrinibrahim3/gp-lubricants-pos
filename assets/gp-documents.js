@@ -44,7 +44,7 @@ export function showDocumentBuilder(root,{db,onBack,logoUrl}){
  .dc .previewPanel .note{font-weight:650;margin:0 0 10px}
  .dc #paperViewport{overflow:auto;max-width:100%;background:#e5eaf0;border-radius:7px;padding:8px}
  .dc #paperStack{width:794px;transform-origin:top left}
- .dc .sheet{position:relative;width:794px;height:1123px;padding:135px 45px 100px;background:#fff;color:#202b38;overflow:hidden;font:12px/1.35 Arial,sans-serif;margin-bottom:12px}
+ .dc .sheet{position:relative;width:794px;height:1123px;padding:185px 45px 100px;background:#fff;color:#202b38;overflow:hidden;font:12px/1.35 Arial,sans-serif;margin-bottom:12px}
  .dc .sheet .stationery{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:0}
  .dc .sheet .header-only{position:absolute;top:22px;left:35px;right:35px;width:calc(100% - 70px);height:105px;object-fit:contain;z-index:0}
  .dc .sheet .content{position:relative;z-index:1}
