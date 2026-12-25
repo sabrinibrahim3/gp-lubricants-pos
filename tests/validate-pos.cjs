@@ -65,3 +65,8 @@ for(const marker of ['q(\'setupBar\').hidden=configured','settingsUploadAnchor',
  if(!docs.includes(marker))throw Error('V8.19.11 original official letterhead/preview regression: '+marker);
 }
 console.log('V8.19.11 full-page background preview, non-overlapping letterhead and clean settings checks passed');
+
+for(const column of ['<th>HS Code</th><th>Description</th><th>Unit</th><th>Brand</th><th>Origin</th><th>Qty</th><th>Rate</th>','renderEdit(r.brand,\'brand\',i)','[\'brand\',\'Brand\']','\'HS\',\'Description\',\'Unit\',\'Brand\',\'Origin\'']){
+ if(!docs.includes(column))throw Error('Original eight-column invoice lines not preserved: '+column);
+}
+console.log('Original 8 invoice column order verified in live preview, Excel editor and Word');
