@@ -24,6 +24,8 @@ jobs:
         run: node tests/validate-pos.cjs
       - name: Test document Excel import and column detection
         run: node tests/test-document-excel.mjs
+      - name: Test money in / money out accounting totals
+        run: node tests/test-money-flow.mjs
       - name: Prepare POS website
         run: |
           set -e
