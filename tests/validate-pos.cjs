@@ -48,7 +48,7 @@ const docFeatures=[
 for(const feature of docFeatures)if(!docs.includes(feature))throw Error('New document builder feature missing '+feature);
 if(docs.includes("data-company=\"gp\""))throw Error('Unexpected fourth issuer option in new document builder');
 if(!fs.existsSync('assets/gp-documents-v8-legacy.js'))throw Error('Historic document editor backup missing');
-if(!html.includes("v=8.19.11")||!html.includes("V8.19.11 Three Official Letterheads Beta"))throw Error('Expected new document version missing');
+if(!html.includes("v=8.19.12")||!html.includes("V8.19.12 Three Official Letterheads Beta"))throw Error('Expected new document version missing');
 if(!html.includes('assets/gp-general-petroleum-official.webp')||!html.includes('assets/gp-documents.js'))throw Error('GP logo or document route missing');
 if(!html.includes("function receipts()"))throw Error('POS customer receipts workflow missing');
 for(const asset of ['assets/doc-nova.webp','assets/doc-semira.webp'])if(!fs.existsSync(asset))throw Error('Document image asset missing '+asset);
