@@ -403,8 +403,8 @@ $('logoutPending').onclick=signout;$('closeDlg').onclick=()=>$('printDlg').close
 db.auth.onAuthStateChange(()=>{setTimeout(()=>checkProfile().catch(uiError),0)});
 function render(){
  const tabs=roleAdmin()?
- [['home','🏠 Home'],['sell','🧾 Sell'],['tranche','📦 Tranche'],['cash','💵 Cash'],['flow','↗↘ Money Flow'],['stock','🛢️ Stock'],['customers','🏢 Customers'],['receipts','💳 Receipts'],['reports','📊 Reports'],['banks','🏦 Banks'],['flow','↗↘ Money Flow'],['dashboard','⚙️ Tools']]:
- [['sell','🧾 Sell'],['tranche','📦 Tranche'],['cash','💵 Cash'],['stock','🛢️ Stock'],['customers','🏢 Customers'],['receipts','💳 Receipts'],['reports','📊 Reports']];
+ [['home','🏠 Home'],['sell','🧾 Sell'],['stock','🛢️ Stock'],['flow','↗↘ Money Flow'],['cash','💵 Cash'],['reports','📊 Reports'],['dashboard','⚙️ Tools']]:
+ [['sell','🧾 Sell'],['tranche','📦 Tranche'],['cash','💵 Cash'],['flow','↗↘ Money Flow'],['stock','🛢️ Stock'],['customers','🏢 Customers'],['receipts','💳 Receipts'],['reports','📊 Reports']];
  $('tabs').innerHTML=tabs.map(([value,label])=>'<button data-tab="'+value+'" class="'+(tab===value?'active':'secondary')+'">'+label+'</button>').join('')+'<button id="reload" class="secondary">↻ Refresh</button>';
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;try{sessionStorage.setItem('gp-last-tab',tab)}catch(e){}render()});
  $('reload').onclick=()=>refresh().then(()=>note('Shared data refreshed')).catch(uiError);
