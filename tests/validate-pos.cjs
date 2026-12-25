@@ -44,10 +44,10 @@ for(const marker of [
 ])if(!flow.includes(marker))throw Error('Missing Money Flow component: '+marker);
 if((html.match(/\['flow','↗↘ Money Flow'\]/g)||[]).length!==2)throw Error('Money Flow must appear exactly once in Admin and Shop navigation');
 if(!html.includes("flow:moneyFlow"))throw Error('Money Flow route missing');
-if(!html.includes("import('./assets/gp-money-flow.js?v=8.19.15')"))throw Error('Money Flow lazy loader missing');
+if(!html.includes("import('./assets/gp-money-flow.js?v=8.19.16')"))throw Error('Money Flow lazy loader missing');
 if(html.includes("['documents','📄 Documents']")||html.includes("['documents','📄','Document builder'"))
  throw Error('Paused Document Builder still on operational navigation');
-if(!html.includes('GP Lubricants POS V8.19.15 Daily Operations Beta'))throw Error('Expected daily operations version missing');
+if(!html.includes('GP Lubricants POS V8.19.16 Money Flow & Mobile Beta'))throw Error('Expected daily operations version missing');
 if(!fs.existsSync('assets/gp-documents.js')||!fs.existsSync('assets/gp-documents-v8-legacy.js'))
  throw Error('Paused document templates backup missing');
 console.log('PASS: Money Flow is readable, report exports exist, Documents hidden, and financial posting remains unchanged');
@@ -56,3 +56,9 @@ if(!fs.existsSync('assets/gp-money-flow-math.js'))throw Error('Read-only money f
 if(!flow.includes("import('./gp-money-flow-math.js?v=1')"))throw Error('Money Flow calculator not connected');
 if(!html.includes("['flow','↗↘','Money In / Money Out'"))throw Error('Owner Home Money Flow shortcut missing');
 console.log('Money Flow appears in both Admin and Shop once; owner action and pure money math available');
+
+for(const marker of ['flowMore','data-label="Money In"','data-label="Money Out"','selected.map(a=>a.id)','currentRows.map(r=>','renderLedgerPage()']){
+ if(!flow.includes(marker))throw Error('V8.19.16 mobile ledger or filtered query missing '+marker);
+}
+if(!html.includes('owner-actions{grid-template-columns:repeat(3'))throw Error('Owner desktop navigation not expanded');
+console.log('V8.19.16 mobile transaction cards, paginated ledger, full exports and filtered account queries verified');
