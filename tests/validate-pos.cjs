@@ -48,7 +48,7 @@ const docFeatures=[
 for(const feature of docFeatures)if(!docs.includes(feature))throw Error('New document builder feature missing '+feature);
 if(docs.includes("data-company=\"gp\""))throw Error('Unexpected fourth issuer option in new document builder');
 if(!fs.existsSync('assets/gp-documents-v8-legacy.js'))throw Error('Historic document editor backup missing');
-if(!html.includes("v=8.19.10")||!html.includes("V8.19.10 Letterhead Reset Beta"))throw Error('Expected new document version missing');
+if(!html.includes("v=8.19.11")||!html.includes("V8.19.11 Three Official Letterheads Beta"))throw Error('Expected new document version missing');
 if(!html.includes('assets/gp-general-petroleum-official.webp')||!html.includes('assets/gp-documents.js'))throw Error('GP logo or document route missing');
 if(!html.includes("function receipts()"))throw Error('POS customer receipts workflow missing');
 for(const asset of ['assets/doc-nova.webp','assets/doc-semira.webp'])if(!fs.existsSync(asset))throw Error('Document image asset missing '+asset);
@@ -60,3 +60,8 @@ for(const marker of ['quickHeadFile','quickHeadSave','No official letterhead ins
 if(docs.includes('doc-nova.webp')||docs.includes('doc-semira.webp'))throw Error('Compressed old letterhead fallback remains in new editor');
 if(!docs.includes("for(const id of ['savePDF','printPDF','saveWord'])q(id).disabled=!configured"))throw Error('Unconfigured document must block export');
 console.log('V8.19.10 blank stationery, optional manual editor and safe export tests passed');
+
+for(const marker of ['q(\'setupBar\').hidden=configured','settingsUploadAnchor','height:1123px;padding:185px 45px 100px','nativePreview[doc.company]','function brandImg()']){
+ if(!docs.includes(marker))throw Error('V8.19.11 original official letterhead/preview regression: '+marker);
+}
+console.log('V8.19.11 full-page background preview, non-overlapping letterhead and clean settings checks passed');
