@@ -36,78 +36,20 @@ console.log('POS V8 static syntax and essential-feature checks passed');
 
 const docs=fs.readFileSync('assets/gp-documents.js','utf8');
 new vm.Script(docs.replace('export function showDocumentBuilder','function showDocumentBuilder'),{filename:'gp-documents.js'});
-for(const key of ['docExcel','docCreate','docPDF','docIssuer','docBank','docMap','docDiscount']){
- if(key==='docCreate')continue;
- if(!docs.includes(key))throw Error('Missing document builder feature '+key);
-}
-if(!html.includes('assets/gp-general-petroleum-official.webp')||!html.includes('assets/gp-documents.js'))throw Error('Official General Petroleum logo or document route missing');
-if(!html.includes("function receipts()"))throw Error('Customer receipts workflow missing');
-console.log('V8.19 document builder, logo and customer receipts checks passed');
 
-for(const sym of ['docRestoreUnsaved','pos_document_create','pos_document_save','function pdfFromPreview','function createWord','docStampOn','docSignatureOn','docPrint','docWord','docHistory']){
- if(!docs.includes(sym))throw Error('Final three-phase Document Center feature missing '+sym);
-}
-if(!fs.existsSync('assets/gp-general-petroleum-official.webp'))throw Error('White GP logo asset missing');
-console.log('Document Center three-phase static tests passed');
-
-for(const name of ['docCompany','docNewIssuer','brandCompany','brandHeaderUpload','brandStampUpload','brandSaveSettings','pos_document_branding_save','p_company:el(\'docCompany\').value','company-full-letterhead']){
- if(!docs.includes(name))throw Error('Two-company document feature missing: '+name);
-}
-if(!html.includes('V8.19.8 THREE-COMPANY DOCUMENTS BETA'))throw Error('Expected three-company document release label');
-console.log('Separate GP/Bahr document selector and private branding controls verified');
-
-for(const feature of ['const numberWords','function syncAmountWords','function liveEdit','contenteditable="true"','quickExcel','quickAddLine','docAdvanced','advanced-open','company-full-letterhead']){
- if(!docs.includes(feature))throw Error('Quick document builder feature missing '+feature);
-}
-console.log('V8.19.3 A4 print, direct-edit preview, amount words and quick import checks passed');
-
-for(const issuer of ["semira","nova","bahr"]){
- if(!docs.includes('data-issuer-card')||!docs.includes('value="'+issuer+'"'))throw Error('Missing one of three company choices '+issuer);
-}
-for(const asset of ['assets/doc-nova.webp','assets/doc-semira.webp']){
- if(!fs.existsSync(asset)||fs.statSync(asset).size<1000)throw Error('Missing stationery template '+asset);
-}
-for(const marker of ['doc-preview-stage','fitPreview','paper.style.zoom','doc-stationery-image','doc-full-stationery','doc-optional','doc-line-fields']){
- if(!docs.includes(marker))throw Error('Document layout or preview missing '+marker);
-}
-console.log('Original stationery assets, compact preview and expanded editor checks passed');
-
-// V8.19.5: exact company-brand ownership, crisp A4 output, and one print/PDF renderer.
-for(const flag of [
- 'issuerCompany:el(\'docCompany\').value',
- 'const trustedIdentity=payload.issuerCompany===docIssuer',
- 'presetLetterheads[docIssuer]',
- 'canvas=await window.html2canvas(node,{scale:3',
- "piece.toDataURL('image/png')",
- "pdf.addImage(piece.toDataURL('image/png'),'PNG'",
- 'async function pdfFromPreview(download=true)',
- 'await pdfFromPreview(false)',
- "popup.location.replace(pdfBlobUrl)"
-]) { if(!docs.includes(flag))throw Error('V8.19.5 document guard or high-resolution export missing: '+flag); }
-if(docs.includes("frame.contentWindow.print()"))throw Error('Old independently scaled HTML print path remains');
-console.log('V8.19.5 branding isolation and single HD A4 export/print path verified');
-
-for(const required of ["node.querySelectorAll('img')","docBankPreset","docSaveBankPreset","docDeleteBankPreset","loadBankPresets(company)","docBankOn","docStampStatus","pos_doc_bank_preset_save","'docStampOn'"]){
- if(!docs.includes(required))throw Error('V8.19.6 PDF/stamp/bank feature missing: '+required);
-}
-if(docs.includes('[...node.images]'))throw Error('Preview image selection bug has returned');
-if(docs.includes('id="docStampFile"'))throw Error('Per-document stamp upload should not appear');
-if(docs.includes('id="docSignatureFile"'))throw Error('Per-document signature upload should not appear');
-console.log('V8.19.6 PDF image iterator, saved company stamp and Admin bank preset checks passed');
-
-// V8.19.7: preserve uploaded original 300 DPI page PDF, render native preview and transparent stamp.
-for(const key of ['pdfUsingOriginalLetterhead','pos_document_pdf_letterhead_save','brandPdfUpload','docQuickPdfFile','loadOriginalPdf','hydrateOriginalPreview','originalLetterhead','pdfjsLib','wordCompatible','doc-item-editor']){
- if(!docs.includes(key))throw Error('V8.19.7 original stationery or simple editor missing: '+key);
-}
-if(!html.includes('pdf-lib@1.17.1')||!html.includes('pdf.js/3.11.174'))throw Error('Native A4 PDF renderer dependencies missing');
-console.log('V8.19.7 original A4 PDF background, preview, stamp and simple editor checks passed');
-
-for(const issuer of ['semira','nova','bahr']){
- if(!docs.includes("['"+issuer+"'")&&!docs.includes("value=\""+issuer+"\""))throw Error('Missing three company issuer: '+issuer);
-}
-if(!docs.includes("const choices=[['semira','1'"))throw Error('Document builder should offer Semira, Nova, Bahr only');
-if(docs.includes("['gp','3','General Petroleum (GP)']"))throw Error('Old four-company chooser is still present');
-for(const name of ['pos_doc_bank_preset_save','pos_doc_bank_preset_list','pos_doc_bank_preset_delete','simple-details-open','doc-quick-area','doc-quick-checkbox','checkCompanyDocumentIdentity','doc-company-note']){
- if(!docs.includes(name))throw Error('Three-company workflow missing '+name);
-}
-console.log('V8.19.8: three issuers, secure bank presets, clean document-first screen, cross-company validation');
+const docFeatures=[
+ 'const companies={semira:',"data-company=\"semira\"","data-company=\"nova\"","data-company=\"bahr\"",
+ 'Import Excel items','Enter items manually','paperStack','contenteditable="true"','pos_doc_bank_preset_save',
+ 'pos_doc_bank_preset_list','pos_doc_term_presets','Include saved company stamp',
+ 'savePdfLetter','saveStamp','function render()','async function pdfBlob()',
+ 'async function wordBlob()','PDFDocument.create','printPDF','saveWord','savePDF',
+ "gp-documents-v8-legacy.js","letterhead_pdf","nativePreview"
+];
+for(const feature of docFeatures)if(!docs.includes(feature))throw Error('New document builder feature missing '+feature);
+if(docs.includes("data-company=\"gp\""))throw Error('Unexpected fourth issuer option in new document builder');
+if(!fs.existsSync('assets/gp-documents-v8-legacy.js'))throw Error('Historic document editor backup missing');
+if(!html.includes("v=8.19.9")||!html.includes("V8.19.9 Clean Documents Beta"))throw Error('Expected new document version missing');
+if(!html.includes('assets/gp-general-petroleum-official.webp')||!html.includes('assets/gp-documents.js'))throw Error('GP logo or document route missing');
+if(!html.includes("function receipts()"))throw Error('POS customer receipts workflow missing');
+for(const asset of ['assets/doc-nova.webp','assets/doc-semira.webp'])if(!fs.existsSync(asset))throw Error('Document image asset missing '+asset);
+console.log('Fresh three-company document build and legacy archive static tests passed');
