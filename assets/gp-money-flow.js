@@ -90,9 +90,8 @@ export function showMoneyFlow(root,{accounts,query,money,esc,ethiopiaDate,roleAd
   try{
    // All entries FROM the selected date are needed to derive opening balances
    // from each account's current POS balance, including later-dated corrections.
-   const accountSet=new Set(account?[account]:mine.map(a=>a.id));
-   const all=await query('account_transactions','*',q=>q.gte('transaction_date',from));
    const selected=account?[aById.get(account)]:mine;
+   const all=await query('account_transactions','*',q=>q.gte('transaction_date',from).in('account_id',selected.map(a=>a.id)));
    const {buildMoneyFlow}=await import('./gp-money-flow-math.js?v=1');
    const {rows:ledger,opening:openings,running,inTotal,outTotal,openingTotal:opening,closingTotal:closing}=
     buildMoneyFlow(selected,all,from,to);
