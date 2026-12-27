@@ -7,7 +7,7 @@ This directory holds version-controlled database configuration, migrations, synt
 ## Layout
 
 - `config.toml` — Supabase CLI v3 configuration for ephemeral CI runs (no secrets, no hosted project ref).
-- `migrations/` — Schema-only SQL migrations. **Empty until the owner exports and reviews the real baseline schema** via `.github/workflows/export-schema-only.yml`.
+- `migrations/` — Schema-only SQL migrations. **Empty until Stage 0 is merged to `main` and the owner exports/reviews `20261228000000_baseline.sql`** from `fjlkhqjsxtobsajtsegc` via `.github/workflows/export-schema-only.yml`.
 - `seed.sql` — Synthetic-only test fixtures (fake shops, products, accounts, customers, auth users). **Never put real business data here.**
 - `tests/` — pgTAP tests run with `supabase test db` against the ephemeral stack.
 - `functions/` — Edge Function source (e.g., `pos-pin-login` once captured without secrets).

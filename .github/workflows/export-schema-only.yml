@@ -1,17 +1,20 @@
 name: Export Schema Only (Manual)
 
 # SAFETY GUARANTEES:
-# - Manual trigger ONLY (workflow_dispatch). Never runs automatically.
+# - Manual trigger ONLY (workflow_dispatch). Intended for use AFTER Stage 0
+#   scaffold is merged into main (GitHub Actions dispatches workflows from the
+#   default branch). Do NOT run before owner review and secret configuration.
 # - Read-only schema export ONLY (no data rows, no roles/passwords, no writes, no reset).
-# - Outputs a short-lived workflow artifact for owner review; NEVER pushes to the repo.
-# - Requires repository secret SUPABASE_TEST_DB_URL (prefer a read-only DB role).
-# - Do NOT configure or connect a production database here.
+# - Target is strictly restricted to dev Supabase project fjlkhqjsxtobsajtsegc.
+# - Uses repository secret SUPABASE_DEV_DB_URL (prefer a read-only DB role).
+# - Uploads a 1-day review artifact; NEVER commits or pushes to the repo.
+# - Never configure or connect a production database here.
 
 on:
   workflow_dispatch:
     inputs:
       confirm_schema_only:
-        description: 'Type EXPORT_SCHEMA_ONLY to confirm read-only schema export from the SHARED TEST DB'
+        description: 'Type EXPORT_SCHEMA_ONLY to confirm read-only schema export from dev project fjlkhqjsxtobsajtsegc'
         required: true
         type: string
       include_private_schema:
@@ -32,6 +35,8 @@ jobs:
     name: Export schema-only DDL (read-only)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      EXPECTED_PROJECT_REF: fjlkhqjsxtobsajtsegc
     steps:
       - name: Verify explicit confirmation
         env:
@@ -42,15 +47,47 @@ jobs:
             exit 1
           fi
 
-      - name: Check required secret is configured
+      - name: Validate SUPABASE_DEV_DB_URL belongs to expected dev project (fail closed)
         env:
-          TEST_DB_URL: ${{ secrets.SUPABASE_TEST_DB_URL }}
+          DEV_DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
         run: |
-          if [ -z "$TEST_DB_URL" ]; then
-            echo "::error::Repository secret SUPABASE_TEST_DB_URL is not configured. Configure it in GitHub Settings -> Secrets and variables -> Actions (never paste credentials in code or chat)."
-            exit 1
-          fi
-          echo "Secret SUPABASE_TEST_DB_URL is present (value masked)."
+          python3 - <<'PY'
+          import os, sys
+          from urllib.parse import urlsplit
+
+          expected_ref = os.environ["EXPECTED_PROJECT_REF"]
+          url = os.environ.get("DEV_DB_URL", "").strip()
+
+          if not url:
+              print("::error::Repository secret SUPABASE_DEV_DB_URL is not configured. Set it in GitHub Settings -> Secrets and variables -> Actions (never paste credentials in code or chat).")
+              sys.exit(1)
+
+          try:
+              parts = urlsplit(url)
+          except Exception:
+              print("::error::SUPABASE_DEV_DB_URL could not be parsed as a valid URL (value masked).")
+              sys.exit(1)
+
+          if parts.scheme not in ("postgres", "postgresql"):
+              print("::error::SUPABASE_DEV_DB_URL must use postgres:// or postgresql:// scheme (value masked).")
+              sys.exit(1)
+
+          host = (parts.hostname or "").lower()
+          user = (parts.username or "").lower()
+
+          is_direct = host == f"db.{expected_ref}.supabase.co"
+          is_pooler = (
+              (host.endswith(".pooler.supabase.com") or host.endswith(".supabase.com"))
+              and user.endswith(f".{expected_ref}")
+          )
+
+          if not (is_direct or is_pooler):
+              print(f"::error::Refusing to connect: SUPABASE_DEV_DB_URL does not belong to Supabase project {expected_ref} (value masked).")
+              sys.exit(1)
+
+          mode = "direct" if is_direct else "pooler"
+          print(f"PASS: SUPABASE_DEV_DB_URL matches dev project {expected_ref} ({mode} endpoint; credentials masked).")
+          PY
 
       - uses: actions/checkout@v4
 
@@ -58,75 +95,79 @@ jobs:
         with:
           version: '3.8.0'
 
-      - name: Prepare output directory and verify PostgreSQL client
+      - name: Verify Supabase CLI version, db dump flags, and psql client
         run: |
           mkdir -p schema-export
           supabase --version
+          supabase db dump --help
           if ! command -v psql >/dev/null 2>&1; then
             sudo apt-get update -qq
             sudo apt-get install -y -qq postgresql-client
           fi
 
-      - name: Inspect server metadata (strictly read-only)
+      - name: Inspect server metadata and PostgreSQL major version (read-only)
+        id: metadata
         env:
-          TEST_DB_URL: ${{ secrets.SUPABASE_TEST_DB_URL }}
+          DEV_DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
           PGOPTIONS: '-c default_transaction_read_only=on'
           PGCONNECT_TIMEOUT: '20'
         run: |
           set -euo pipefail
           {
             echo "-- Metadata captured in read-only transaction (no data rows, no credentials)"
-            psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT '-- postgres_version: ' || version();"
-            psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT '-- server_version_num: ' || current_setting('server_version_num');"
+            psql "$DEV_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT '-- postgres_version: ' || version();"
+            psql "$DEV_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT '-- server_version_num: ' || current_setting('server_version_num');"
             echo ""
             echo "-- Installed extensions:"
-            psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT 'CREATE EXTENSION IF NOT EXISTS ' || quote_ident(extname) || ' WITH SCHEMA ' || quote_ident(nspname) || '; -- version ' || extversion FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace ORDER BY extname;"
+            psql "$DEV_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT 'CREATE EXTENSION IF NOT EXISTS ' || quote_ident(extname) || ' WITH SCHEMA ' || quote_ident(nspname) || '; -- version ' || extversion FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace ORDER BY extname;"
             echo ""
             echo "-- Non-system schemas:"
-            psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT '-- schema: ' || nspname FROM pg_namespace WHERE nspname NOT LIKE 'pg_%' AND nspname <> 'information_schema' ORDER BY nspname;"
+            psql "$DEV_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT '-- schema: ' || nspname FROM pg_namespace WHERE nspname NOT LIKE 'pg_%' AND nspname <> 'information_schema' ORDER BY nspname;"
             echo ""
             echo "-- Realtime publication tables:"
-            psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT 'ALTER PUBLICATION ' || quote_ident(pubname) || ' ADD TABLE ' || quote_ident(schemaname) || '.' || quote_ident(tablename) || ';' FROM pg_publication_tables WHERE pubname = 'supabase_realtime' ORDER BY schemaname, tablename;"
+            psql "$DEV_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT 'ALTER PUBLICATION ' || quote_ident(pubname) || ' ADD TABLE ' || quote_ident(schemaname) || '.' || quote_ident(tablename) || ';' FROM pg_publication_tables WHERE pubname = 'supabase_realtime' ORDER BY schemaname, tablename;"
             echo ""
             echo "-- Storage bucket definitions (configuration only; zero object rows):"
-            psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT '-- bucket id=' || id || ' public=' || public || ' file_size_limit=' || coalesce(file_size_limit::text, 'null') || ' allowed_mime_types=' || coalesce(allowed_mime_types::text, 'null') FROM storage.buckets ORDER BY id;"
+            psql "$DEV_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT '-- bucket id=' || id || ' public=' || public || ' file_size_limit=' || coalesce(file_size_limit::text, 'null') || ' allowed_mime_types=' || coalesce(allowed_mime_types::text, 'null') FROM storage.buckets ORDER BY id;"
           } > schema-export/00_metadata_and_extensions.sql
 
-          HAS_PRIVATE="$(psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'private');")"
+          PG_MAJOR="$(psql "$DEV_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT current_setting('server_version_num')::int / 10000;")"
+          HAS_PRIVATE="$(psql "$DEV_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'private');")"
+          echo "pg_major=${PG_MAJOR}" >> "$GITHUB_OUTPUT"
           echo "has_private=${HAS_PRIVATE}" >> "$GITHUB_OUTPUT"
-        id: metadata
+          echo "Detected PostgreSQL major version: ${PG_MAJOR}"
 
-      - name: Export public schema (schema-only, zero data)
+      - name: Export public schema (schema-only via CLI v3 --remote=<url>)
         env:
-          TEST_DB_URL: ${{ secrets.SUPABASE_TEST_DB_URL }}
+          DEV_DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
         run: |
           set -euo pipefail
           supabase db dump \
-            --remote="$TEST_DB_URL" \
+            --remote="$DEV_DB_URL" \
             --schema public \
-            -f schema-export/01_public_schema.sql
+            --file schema-export/01_public_schema.sql
 
-      - name: Export private schema if present (schema-only, zero data)
+      - name: Export private schema if present (schema-only via CLI v3 --remote=<url>)
         if: ${{ inputs.include_private_schema && steps.metadata.outputs.has_private == 't' }}
         env:
-          TEST_DB_URL: ${{ secrets.SUPABASE_TEST_DB_URL }}
+          DEV_DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
         run: |
           set -euo pipefail
           supabase db dump \
-            --remote="$TEST_DB_URL" \
+            --remote="$DEV_DB_URL" \
             --schema private \
-            -f schema-export/02_private_schema.sql
+            --file schema-export/02_private_schema.sql
 
       - name: Export auth/storage RLS policies and triggers (DDL only, zero rows)
         env:
-          TEST_DB_URL: ${{ secrets.SUPABASE_TEST_DB_URL }}
+          DEV_DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
           PGOPTIONS: '-c default_transaction_read_only=on'
           PGCONNECT_TIMEOUT: '20'
         run: |
           set -euo pipefail
           {
             echo "-- Policies on auth.* and storage.* (read-only catalog export; zero user/object rows)"
-            psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -Atc "
+            psql "$DEV_DB_URL" -v ON_ERROR_STOP=1 -Atc "
               SELECT format(
                 'CREATE POLICY %I ON %I.%I AS %s FOR %s TO %s%s%s;',
                 pol.polname,
@@ -155,7 +196,7 @@ jobs:
             "
             echo ""
             echo "-- Non-internal triggers on auth.* and storage.*:"
-            psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -Atc "
+            psql "$DEV_DB_URL" -v ON_ERROR_STOP=1 -Atc "
               SELECT pg_get_triggerdef(t.oid, true) || ';'
               FROM pg_trigger t
               JOIN pg_class c ON c.oid = t.tgrelid
@@ -166,38 +207,46 @@ jobs:
             "
           } > schema-export/03_auth_storage_policies_and_triggers.sql
 
-      - name: Fail-closed check — verify export contains no data rows or secret keys
+      - name: Fail-closed check — block data rows, secrets, and bcrypt hashes
         run: |
           set -euo pipefail
           for f in schema-export/*.sql; do
             test -s "$f"
-            if grep -En '^\s*(COPY\s+.+\s+FROM\s+stdin|INSERT\s+INTO\s+)' "$f"; then
-              echo "::error::Refusing artifact upload: data statement detected in $f"
+            if grep -Eq '^\s*(COPY\s+.+\s+FROM\s+stdin|INSERT\s+INTO\s+)' "$f"; then
+              echo "::error::Refusing artifact upload: data statement detected in $f (content suppressed)."
               exit 1
             fi
-            if grep -En '(sb_secret_|SUPABASE_SERVICE_ROLE_KEY|postgres(ql)?://[^[:space:]]+:[^[:space:]]+@)' "$f"; then
-              echo "::error::Refusing artifact upload: secret-like string detected in $f"
+            if grep -Eq '(sb_secret_|SUPABASE_SERVICE_ROLE_KEY|postgres(ql)?://[^[:space:]]+:[^[:space:]]+@)' "$f"; then
+              echo "::error::Refusing artifact upload: secret-like string detected in $f (content suppressed)."
+              exit 1
+            fi
+            if grep -Eq '\$2[aby]\$' "$f"; then
+              echo "::error::Refusing artifact upload: bcrypt hash marker (\$2a\$/\$2b\$/\$2y\$) detected in $f (content suppressed)."
               exit 1
             fi
             echo "Verified schema-only & clean: $f ($(wc -l < "$f") lines)"
           done
 
       - name: Write export summary
+        env:
+          PG_MAJOR: ${{ steps.metadata.outputs.pg_major }}
         run: |
           {
             echo "## Schema-Only Export Completed"
-            echo "- Mode: **Read-only DDL export** (no data rows, no repo commit, no DB writes)"
+            echo "- Source project: \`fjlkhqjsxtobsajtsegc\` (read-only DDL export; zero data rows, zero DB writes)"
+            echo "- Detected PostgreSQL major version: **${PG_MAJOR}** (verify \`[db].major_version\` in \`supabase/config.toml\` matches before finalizing baseline)"
+            echo "- Artifact retention: **1 day**"
             echo "- Files generated:"
             for f in schema-export/*.sql; do
               echo "  - \`$(basename "$f")\` ($(wc -l < "$f") lines)"
             done
-            echo "- **Next owner step:** Download the artifact, inspect every line for unexpected secrets/PIN hashes/data, and commit the reviewed baseline to \`supabase/migrations/00000000000000_baseline.sql\` on \`stage-0-baseline\`."
+            echo "- **Next owner step:** Download and inspect every line for unexpected secrets, hashes, or data, then commit the reviewed baseline to \`supabase/migrations/20261228000000_baseline.sql\`."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload schema-only artifact for owner review
+      - name: Upload schema-only artifact for owner review (1-day retention)
         uses: actions/upload-artifact@v4
         with:
           name: gp-pos-schema-only-export
           path: schema-export/*.sql
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1

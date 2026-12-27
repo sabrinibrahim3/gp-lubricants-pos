@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 
-const checksumFile = 'tests/v7.5.sha256';
+const checksumFile = 'tests/protected-files.sha256';
 const lines = fs
   .readFileSync(checksumFile, 'utf8')
   .split(/\r?\n/)
@@ -28,7 +28,7 @@ for (const line of lines) {
 
   if (actualHash !== expectedHash.toLowerCase()) {
     throw new Error(
-      `V7.5 checksum mismatch for ${targetPath}! Expected ${expectedHash}, got ${actualHash}. Do not modify the frozen V7.5 fallback.`
+      `Protected file checksum mismatch for ${targetPath}! Expected ${expectedHash}, got ${actualHash}. Do not modify protected files.`
     );
   }
   console.log(`PASS: ${targetPath} matches frozen SHA-256 (${actualHash.slice(0, 12)}...)`);
