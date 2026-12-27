@@ -1,0 +1,138 @@
+name: Stage 0 CI (JS + Ephemeral Supabase)
+
+# Runs on stage-0-baseline and PRs. Does NOT deploy to GitHub Pages
+# and NEVER connects to the shared Supabase test DB or production.
+
+on:
+  push:
+    branches:
+      - stage-0-baseline
+  pull_request:
+    branches:
+      - main
+      - stage-0-baseline
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-stage0-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  js-and-guardrails:
+    name: V7.5 checksum, JS tests & hygiene guardrails
+    runs-on: ubuntu-latest
+    outputs:
+      has_baseline: ${{ steps.check-baseline.outputs.has_baseline }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify V7.5 fallback checksum is unchanged
+        run: node tests/check-v7-checksum.mjs
+
+      - name: Validate POS JavaScript and essential features
+        run: node tests/validate-pos.cjs
+
+      - name: Test document Excel import and column detection
+        run: node tests/test-document-excel.mjs
+
+      - name: Test money in / money out accounting totals
+        run: node tests/test-money-flow.mjs
+
+      - name: Hygiene guardrail — block secrets and raw data dumps
+        run: |
+          set -euo pipefail
+          # Reject committed raw dump files
+          if find supabase -type f \( -name '*.dump' -o -name 'data.sql' -o -name 'roles.sql' -o -name '*_data.sql' \) | grep -q .; then
+            echo "::error::Raw data or roles dump file found under supabase/."
+            exit 1
+          fi
+          # Reject service/secret keys or inline DB URIs with passwords in supabase/ and workflows/
+          if grep -RInE '(sb_secret_[A-Za-z0-9_-]+|SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["'\''][^"'\'']+|postgres(ql)?://[^[:space:]$]+:[^[:space:]$]+@)' supabase/ .github/workflows/; then
+            echo "::error::Secret-like credential pattern found in supabase/ or .github/workflows/."
+            exit 1
+          fi
+          # Reject COPY/INSERT data statements inside migrations/
+          if find supabase/migrations -type f -name '*.sql' | grep -q .; then
+            if grep -RInE '^\s*COPY\s+.+\s+FROM\s+stdin' supabase/migrations/; then
+              echo "::error::COPY FROM stdin data block detected in supabase/migrations/."
+              exit 1
+            fi
+          fi
+          echo "PASS: No secret keys, inline credentials, or raw data dumps detected."
+
+      - name: Check whether real schema baseline migration exists
+        id: check-baseline
+        run: |
+          COUNT="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
+          echo "Found ${COUNT} SQL migration file(s) in supabase/migrations/."
+          if [ "$COUNT" -gt 0 ]; then
+            echo "has_baseline=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_baseline=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  supabase-ephemeral-pgtap:
+    name: Full ephemeral Supabase stack & pgTAP
+    needs: js-and-guardrails
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v3
+        with:
+          version: '3.8.0'
+
+      - name: Show Supabase CLI version
+        run: supabase --version
+
+      - name: Start full temporary Supabase stack (DB, Auth, PostgREST, Storage, Edge Runtime)
+        run: supabase start
+
+      - name: Verify Auth, PostgREST, and Storage services respond (no keys printed)
+        run: |
+          set -euo pipefail
+          curl -fsS http://127.0.0.1:54321/auth/v1/health >/dev/null
+          echo "PASS: Auth service healthy"
+          curl -fsS http://127.0.0.1:54321/storage/v1/status >/dev/null
+          echo "PASS: Storage service healthy"
+          REST_CODE="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:54321/rest/v1/)"
+          echo "PostgREST HTTP status: ${REST_CODE}"
+          case "$REST_CODE" in
+            200|401|404) echo "PASS: PostgREST reachable" ;;
+            *) echo "::error::PostgREST returned unexpected status ${REST_CODE}"; exit 1 ;;
+          esac
+
+      - name: Replay migrations & synthetic seed (only when real baseline exists)
+        if: ${{ needs.js-and-guardrails.outputs.has_baseline == 'true' }}
+        run: supabase db reset --local
+
+      - name: Run pgTAP tests against temporary Supabase database
+        run: supabase test db
+
+      - name: Report honest Stage 0 test coverage
+        env:
+          HAS_BASELINE: ${{ needs.js-and-guardrails.outputs.has_baseline }}
+        run: |
+          {
+            echo "## Stage 0 Temporary Supabase Results"
+            if [ "$HAS_BASELINE" = "true" ]; then
+              echo "- Baseline migration(s) found and replayed from scratch via \`supabase db reset --local\`."
+              echo "- Full \`supabase test db\` pgTAP suite executed."
+            else
+              echo "- **Temporary Supabase stack verified:** DB, Auth, PostgREST, Storage, and Edge Runtime started cleanly in GitHub Actions (zero Docker on laptop)."
+              echo "- **Pre-baseline smoke test only:** \`supabase/tests/000_environment_smoke.test.sql\` verified platform schemas (\`auth\`, \`storage\`) and roles (\`anon\`, \`authenticated\`)."
+              echo "- **NOT YET TESTED (awaiting real schema export):** GP POS tables, RPCs, RLS policies, Auth PIN login flow, \`gp-dispatch-proof\` Storage bucket policies, and accounting invariants. No baseline migration was fabricated."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Stop temporary Supabase stack
+        if: always()
+        run: supabase stop --no-backup || true

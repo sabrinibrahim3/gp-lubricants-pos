@@ -1,0 +1,203 @@
+name: Export Schema Only (Manual)
+
+# SAFETY GUARANTEES:
+# - Manual trigger ONLY (workflow_dispatch). Never runs automatically.
+# - Read-only schema export ONLY (no data rows, no roles/passwords, no writes, no reset).
+# - Outputs a short-lived workflow artifact for owner review; NEVER pushes to the repo.
+# - Requires repository secret SUPABASE_TEST_DB_URL (prefer a read-only DB role).
+# - Do NOT configure or connect a production database here.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_schema_only:
+        description: 'Type EXPORT_SCHEMA_ONLY to confirm read-only schema export from the SHARED TEST DB'
+        required: true
+        type: string
+      include_private_schema:
+        description: 'Also export private schema (DDL only) if it exists'
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: export-schema-only
+  cancel-in-progress: false
+
+jobs:
+  export-schema:
+    name: Export schema-only DDL (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Verify explicit confirmation
+        env:
+          CONFIRM: ${{ inputs.confirm_schema_only }}
+        run: |
+          if [ "$CONFIRM" != "EXPORT_SCHEMA_ONLY" ]; then
+            echo "::error::Confirmation mismatch. Type EXPORT_SCHEMA_ONLY to run this manual workflow."
+            exit 1
+          fi
+
+      - name: Check required secret is configured
+        env:
+          TEST_DB_URL: ${{ secrets.SUPABASE_TEST_DB_URL }}
+        run: |
+          if [ -z "$TEST_DB_URL" ]; then
+            echo "::error::Repository secret SUPABASE_TEST_DB_URL is not configured. Configure it in GitHub Settings -> Secrets and variables -> Actions (never paste credentials in code or chat)."
+            exit 1
+          fi
+          echo "Secret SUPABASE_TEST_DB_URL is present (value masked)."
+
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v3
+        with:
+          version: '3.8.0'
+
+      - name: Prepare output directory and verify PostgreSQL client
+        run: |
+          mkdir -p schema-export
+          supabase --version
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq postgresql-client
+          fi
+
+      - name: Inspect server metadata (strictly read-only)
+        env:
+          TEST_DB_URL: ${{ secrets.SUPABASE_TEST_DB_URL }}
+          PGOPTIONS: '-c default_transaction_read_only=on'
+          PGCONNECT_TIMEOUT: '20'
+        run: |
+          set -euo pipefail
+          {
+            echo "-- Metadata captured in read-only transaction (no data rows, no credentials)"
+            psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT '-- postgres_version: ' || version();"
+            psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT '-- server_version_num: ' || current_setting('server_version_num');"
+            echo ""
+            echo "-- Installed extensions:"
+            psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT 'CREATE EXTENSION IF NOT EXISTS ' || quote_ident(extname) || ' WITH SCHEMA ' || quote_ident(nspname) || '; -- version ' || extversion FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace ORDER BY extname;"
+            echo ""
+            echo "-- Non-system schemas:"
+            psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT '-- schema: ' || nspname FROM pg_namespace WHERE nspname NOT LIKE 'pg_%' AND nspname <> 'information_schema' ORDER BY nspname;"
+            echo ""
+            echo "-- Realtime publication tables:"
+            psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT 'ALTER PUBLICATION ' || quote_ident(pubname) || ' ADD TABLE ' || quote_ident(schemaname) || '.' || quote_ident(tablename) || ';' FROM pg_publication_tables WHERE pubname = 'supabase_realtime' ORDER BY schemaname, tablename;"
+            echo ""
+            echo "-- Storage bucket definitions (configuration only; zero object rows):"
+            psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT '-- bucket id=' || id || ' public=' || public || ' file_size_limit=' || coalesce(file_size_limit::text, 'null') || ' allowed_mime_types=' || coalesce(allowed_mime_types::text, 'null') FROM storage.buckets ORDER BY id;"
+          } > schema-export/00_metadata_and_extensions.sql
+
+          HAS_PRIVATE="$(psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -Atc "SELECT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'private');")"
+          echo "has_private=${HAS_PRIVATE}" >> "$GITHUB_OUTPUT"
+        id: metadata
+
+      - name: Export public schema (schema-only, zero data)
+        env:
+          TEST_DB_URL: ${{ secrets.SUPABASE_TEST_DB_URL }}
+        run: |
+          set -euo pipefail
+          supabase db dump \
+            --remote="$TEST_DB_URL" \
+            --schema public \
+            -f schema-export/01_public_schema.sql
+
+      - name: Export private schema if present (schema-only, zero data)
+        if: ${{ inputs.include_private_schema && steps.metadata.outputs.has_private == 't' }}
+        env:
+          TEST_DB_URL: ${{ secrets.SUPABASE_TEST_DB_URL }}
+        run: |
+          set -euo pipefail
+          supabase db dump \
+            --remote="$TEST_DB_URL" \
+            --schema private \
+            -f schema-export/02_private_schema.sql
+
+      - name: Export auth/storage RLS policies and triggers (DDL only, zero rows)
+        env:
+          TEST_DB_URL: ${{ secrets.SUPABASE_TEST_DB_URL }}
+          PGOPTIONS: '-c default_transaction_read_only=on'
+          PGCONNECT_TIMEOUT: '20'
+        run: |
+          set -euo pipefail
+          {
+            echo "-- Policies on auth.* and storage.* (read-only catalog export; zero user/object rows)"
+            psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -Atc "
+              SELECT format(
+                'CREATE POLICY %I ON %I.%I AS %s FOR %s TO %s%s%s;',
+                pol.polname,
+                ns.nspname,
+                cls.relname,
+                CASE WHEN pol.polpermissive THEN 'PERMISSIVE' ELSE 'RESTRICTIVE' END,
+                CASE pol.polcmd
+                  WHEN 'r' THEN 'SELECT'
+                  WHEN 'a' THEN 'INSERT'
+                  WHEN 'w' THEN 'UPDATE'
+                  WHEN 'd' THEN 'DELETE'
+                  ELSE 'ALL'
+                END,
+                COALESCE((
+                  SELECT string_agg(CASE WHEN r_oid = 0 THEN 'public' ELSE quote_ident(pg_get_userbyid(r_oid)) END, ', ')
+                  FROM unnest(pol.polroles) AS r_oid
+                ), 'public'),
+                COALESCE(' USING (' || pg_get_expr(pol.polqual, pol.polrelid) || ')', ''),
+                COALESCE(' WITH CHECK (' || pg_get_expr(pol.polwithcheck, pol.polrelid) || ')', '')
+              )
+              FROM pg_policy pol
+              JOIN pg_class cls ON cls.oid = pol.polrelid
+              JOIN pg_namespace ns ON ns.oid = cls.relnamespace
+              WHERE ns.nspname IN ('auth', 'storage')
+              ORDER BY ns.nspname, cls.relname, pol.polname;
+            "
+            echo ""
+            echo "-- Non-internal triggers on auth.* and storage.*:"
+            psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -Atc "
+              SELECT pg_get_triggerdef(t.oid, true) || ';'
+              FROM pg_trigger t
+              JOIN pg_class c ON c.oid = t.tgrelid
+              JOIN pg_namespace n ON n.oid = c.relnamespace
+              WHERE NOT t.tgisinternal
+                AND n.nspname IN ('auth', 'storage')
+              ORDER BY n.nspname, c.relname, t.tgname;
+            "
+          } > schema-export/03_auth_storage_policies_and_triggers.sql
+
+      - name: Fail-closed check — verify export contains no data rows or secret keys
+        run: |
+          set -euo pipefail
+          for f in schema-export/*.sql; do
+            test -s "$f"
+            if grep -En '^\s*(COPY\s+.+\s+FROM\s+stdin|INSERT\s+INTO\s+)' "$f"; then
+              echo "::error::Refusing artifact upload: data statement detected in $f"
+              exit 1
+            fi
+            if grep -En '(sb_secret_|SUPABASE_SERVICE_ROLE_KEY|postgres(ql)?://[^[:space:]]+:[^[:space:]]+@)' "$f"; then
+              echo "::error::Refusing artifact upload: secret-like string detected in $f"
+              exit 1
+            fi
+            echo "Verified schema-only & clean: $f ($(wc -l < "$f") lines)"
+          done
+
+      - name: Write export summary
+        run: |
+          {
+            echo "## Schema-Only Export Completed"
+            echo "- Mode: **Read-only DDL export** (no data rows, no repo commit, no DB writes)"
+            echo "- Files generated:"
+            for f in schema-export/*.sql; do
+              echo "  - \`$(basename "$f")\` ($(wc -l < "$f") lines)"
+            done
+            echo "- **Next owner step:** Download the artifact, inspect every line for unexpected secrets/PIN hashes/data, and commit the reviewed baseline to \`supabase/migrations/00000000000000_baseline.sql\` on \`stage-0-baseline\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload schema-only artifact for owner review
+        uses: actions/upload-artifact@v4
+        with:
+          name: gp-pos-schema-only-export
+          path: schema-export/*.sql
+          if-no-files-found: error
+          retention-days: 7
