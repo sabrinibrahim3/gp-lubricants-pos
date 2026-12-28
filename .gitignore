@@ -1,0 +1,29 @@
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+supabase/.env
+supabase/.env.*
+supabase/.temp/
+supabase/.branches/
+
+# Local database dumps and exports (never commit raw dumps or business data)
+*.dump
+*.backup
+*.bak
+exports/
+dumps/
+data.sql
+roles.sql
+*_data.sql
+*_backup*.sql
+
+# Node / OS / editor artifacts
+node_modules/
+npm-debug.log*
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/

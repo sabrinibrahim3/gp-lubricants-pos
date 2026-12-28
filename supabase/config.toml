@@ -1,0 +1,52 @@
+# Supabase CLI v3 local/CI configuration for GP Lubricants POS (Stage 0)
+# Used ONLY inside ephemeral GitHub Actions runners (no Docker required on owner's laptop).
+# No real credentials, API keys, or hosted project refs belong in this file.
+
+project_id = "gp-lubricants-pos-stage0"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+# Placeholder default — do NOT guess or change until export-schema-only.yml
+# verifies the actual PostgreSQL major version on fjlkhqjsxtobsajtsegc.
+major_version = 15
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[local_smtp]
+enabled = true
+port = 54324
+
+[storage]
+enabled = true
+file_size_limit = "10MiB"
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+additional_redirect_urls = []
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+enable_signup = false
+enable_anonymous_sign_ins = false
+
+[auth.email]
+enable_signup = false
+double_confirm_changes = true
+enable_confirmations = false
+secure_password_change = false
+
+[edge_runtime]
+enabled = true
+policy = "per_worker"
+inspector_port = 8083

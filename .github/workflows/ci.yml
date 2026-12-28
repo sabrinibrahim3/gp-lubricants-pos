@@ -1,0 +1,157 @@
+name: CI
+
+# Runs on pull requests to main and pushes to stage-* branches.
+# Does NOT deploy to GitHub Pages and NEVER connects to fjlkhqjsxtobsajtsegc
+# or production.
+
+on:
+  push:
+    branches:
+      - 'stage-*'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  js-checks:
+    name: JS, Checksums & Guardrails
+    runs-on: ubuntu-latest
+    outputs:
+      has_baseline: ${{ steps.check-baseline.outputs.has_baseline }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify protected file checksums (V7.5 and deploy-pos.yml)
+        run: node tests/check-protected-files.mjs
+
+      - name: Validate POS JavaScript and essential features
+        run: node tests/validate-pos.cjs
+
+      - name: Test document Excel import and column detection
+        run: node tests/test-document-excel.mjs
+
+      - name: Test money in / money out accounting totals
+        run: node tests/test-money-flow.mjs
+
+      - name: Hygiene guardrail — block secrets, hashes, and raw data dumps
+        run: |
+          set -euo pipefail
+          # Reject committed raw dump files
+          if find supabase -type f \( -name '*.dump' -o -name 'data.sql' -o -name 'roles.sql' -o -name '*_data.sql' \) | grep -q .; then
+            echo "::error::Raw data or roles dump file found under supabase/."
+            exit 1
+          fi
+          # Reject service/secret keys, inline DB URIs with passwords, or bcrypt hashes (filenames only; never print contents)
+          if grep -RIlE '(sb_secret_[A-Za-z0-9_-]+|SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["'\''][^"'\'']+|postgres(ql)?://[^[:space:]$]+:[^[:space:]$]+@|\$2[aby]\$[0-9]{2}\$)' supabase/ .github/workflows/; then
+            echo "::error::Secret, inline credential, or bcrypt hash pattern found in the file(s) listed above."
+            exit 1
+          fi
+          # Reject COPY FROM stdin data blocks inside migrations/
+          if find supabase/migrations -type f -name '*.sql' | grep -q .; then
+            if grep -RIlE '^\s*COPY\s+.+\s+FROM\s+stdin' supabase/migrations/; then
+              echo "::error::COPY FROM stdin data block detected in supabase/migrations/."
+              exit 1
+            fi
+          fi
+          echo "PASS: No secret keys, inline credentials, bcrypt hashes, or raw data dumps detected."
+
+      - name: Check whether real schema baseline migration exists
+        id: check-baseline
+        run: |
+          COUNT="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
+          echo "Found ${COUNT} SQL migration file(s) in supabase/migrations/."
+          if [ "$COUNT" -gt 0 ]; then
+            echo "has_baseline=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_baseline=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  supabase-pgtap:
+    name: Supabase & pgTAP
+    needs: js-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v3
+        with:
+          version: '3.8.0'
+
+      - name: Show Supabase CLI version
+        run: supabase --version
+
+      - name: Start full temporary Supabase stack (DB, Auth, PostgREST, Storage, Edge Runtime)
+        run: supabase start
+
+      - name: Verify Auth, PostgREST, and Storage services respond (no keys printed)
+        run: |
+          set -euo pipefail
+          curl -fsS http://127.0.0.1:54321/auth/v1/health >/dev/null
+          echo "PASS: Auth service healthy"
+          curl -fsS http://127.0.0.1:54321/storage/v1/status >/dev/null
+          echo "PASS: Storage service healthy"
+          REST_CODE="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:54321/rest/v1/)"
+          echo "PostgREST HTTP status: ${REST_CODE}"
+          case "$REST_CODE" in
+            200|401|404) echo "PASS: PostgREST reachable" ;;
+            *) echo "::error::PostgREST returned unexpected status ${REST_CODE}"; exit 1 ;;
+          esac
+
+      - name: Replay migrations & synthetic seed (only when real baseline exists)
+        if: ${{ needs.js-checks.outputs.has_baseline == 'true' }}
+        run: supabase db reset --local
+
+      - name: Run pgTAP tests against temporary Supabase database
+        run: supabase test db
+
+      - name: Report honest Stage 0 test coverage
+        env:
+          HAS_BASELINE: ${{ needs.js-checks.outputs.has_baseline }}
+        run: |
+          {
+            echo "## Stage 0 Temporary Supabase Results"
+            if [ "$HAS_BASELINE" = "true" ]; then
+              echo "- Baseline migration(s) found and replayed from scratch via \`supabase db reset --local\`."
+              echo "- Full \`supabase test db\` pgTAP suite executed."
+            else
+              echo "- **Temporary Supabase stack verified:** DB, Auth, PostgREST, Storage, and Edge Runtime started cleanly in GitHub Actions (zero Docker on laptop)."
+              echo "- **Pre-baseline smoke test only:** \`supabase/tests/000_environment_smoke.test.sql\` verified platform schemas (\`auth\`, \`storage\`) and roles (\`anon\`, \`authenticated\`)."
+              echo "- **NOT YET TESTED (awaiting real schema export):** GP POS tables, RPCs, RLS policies, Auth PIN login flow, \`gp-dispatch-proof\` Storage bucket policies, and accounting invariants. No baseline migration was fabricated."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Stop temporary Supabase stack
+        if: always()
+        run: supabase stop --no-backup || true
+
+  ci-required:
+    name: CI Required
+    if: always()
+    needs: [js-checks, supabase-pgtap]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all CI jobs to succeed
+        env:
+          JS_RESULT: ${{ needs.js-checks.result }}
+          SB_RESULT: ${{ needs.supabase-pgtap.result }}
+        run: |
+          echo "js-checks: ${JS_RESULT}"
+          echo "supabase-pgtap: ${SB_RESULT}"
+          if [ "$JS_RESULT" != "success" ] || [ "$SB_RESULT" != "success" ]; then
+            echo "::error::One or more required CI jobs failed or were skipped."
+            exit 1
+          fi
+          echo "PASS: All required CI checks succeeded."

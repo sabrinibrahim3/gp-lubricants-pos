@@ -1,0 +1,44 @@
+# GP Lubricants POS — Project Status
+
+**Last updated:** 2026-12-27  
+**Active branch:** `stage-0-baseline`  
+**Current stage:** Stage 0 — Foundation (review revisions applied; **no real schema exported yet**)
+
+## Guiding Strategy
+
+- Continue the existing GP POS project — do **not** rebuild from scratch.
+- Preserve V7.5 (`Lubricants-pos_v7.html`), `.github/workflows/deploy-pos.yml`, working V8 beta features (`Lubricants-pos_v8-beta.html`), and all archived versions under `backups/` and `assets/`.
+- Preserve the familiar **Money In / Money Out** interface while replacing its old client-side calculations with the server-side `rpt_account_statement` function.
+- Future `/app/` work replaces only incorrect, unsafe, or unnecessarily complicated components/calculations, proven with tests.
+
+## Stage 0 Checklist
+
+| Item | Status | Notes |
+| --- | --- | --- |
+| Branch `stage-0-baseline` isolated from `main` | Done | `deploy-pos.yml` remains scoped to `main` only and checksum-protected |
+| `CLAUDE.md` and `.gitignore` | Done | Updated with `rpt_account_statement`, `SUPABASE_DEV_DB_URL`, `fjlkhqjsxtobsajtsegc`, and `20261228000000_baseline.sql` |
+| Verbatim `docs/ARCHITECTURE.md` (v1.1) | **Blocked (owner input)** | Uploaded `ARCHITECTURE.md.pdf` is **v1.0 (DRAFT — not approved)**, not finalized v1.1; **not committed or reconstructed** |
+| Verbatim `docs/IMPLEMENTATION_CONTRACT.md` (v1.1) | **Blocked (owner input)** | File not provided; **not reconstructed** |
+| Supabase folder structure & CLI v3 `config.toml` | Done | `supabase/config.toml` (`major_version` left unchanged until real export verifies it) |
+| Protected file SHA-256 checksums | Done | `tests/protected-files.sha256` + `tests/check-protected-files.mjs` cover both `Lubricants-pos_v7.html` and `.github/workflows/deploy-pos.yml` |
+| Manual schema-only export workflow | Done (not yet run) | `.github/workflows/export-schema-only.yml` uses `SUPABASE_DEV_DB_URL` validated for `fjlkhqjsxtobsajtsegc`, verified CLI `3.8.0` syntax, bcrypt hash detection, and 1-day artifact retention; run manually **after merge to `main`** |
+| CI workflow (`ci.yml`) | Done | Triggers on PRs to `main` and pushes to `stage-*`; stable required check **`CI Required`** |
+| Real schema-only baseline (`20261228000000_baseline.sql`) | **Blocked (owner action)** | Export from `fjlkhqjsxtobsajtsegc` after Stage 0 merge; verify actual PostgreSQL major version first |
+| Full RLS / Auth / Storage / accounting pgTAP suite | **Blocked (needs baseline)** | Waiting on real schema baseline export |
+| `pos-pin-login` Edge Function source committed | Pending | Referenced by `Lubricants-pos_v8-beta.html`; not yet in repo |
+
+## Environments & Safety Boundaries
+
+- **V7.5 fallback (`Lubricants-pos_v7.html`):** Frozen. SHA-256 checksum-protected by CI.
+- **Deploy workflow (`.github/workflows/deploy-pos.yml`):** Frozen. SHA-256 checksum-protected by CI.
+- **V8.19.16 beta:** Unchanged during Stage 0 scaffolding.
+- **Dev Supabase DB (`fjlkhqjsxtobsajtsegc`):** Read-only future schema export only; never reset or modified by CI.
+- **Production DB:** Not created and not accessed.
+
+## Next Owner-Only Actions
+
+1. Provide the **finalized** markdown files for `docs/ARCHITECTURE.md` (v1.1) and `docs/IMPLEMENTATION_CONTRACT.md` (v1.1) so they can be committed verbatim without modifying wording.
+2. Have Claude review the revised `stage-0-baseline` branch and merge the PR to `main` once approved.
+3. Configure GitHub branch protection on `main` requiring status check **`CI Required`**.
+4. Configure repository secret `SUPABASE_DEV_DB_URL` (pointing to dev project `fjlkhqjsxtobsajtsegc`, ideally using a read-only role; never production and never pasted in chat/code).
+5. After merge to `main`, manually trigger **Export Schema Only (Manual)** (`workflow_dispatch`) with confirmation `EXPORT_SCHEMA_ONLY`, inspect the 1-day artifact for zero data rows / zero secrets / zero bcrypt hashes, note the detected PostgreSQL major version before setting `[db].major_version`, and commit the reviewed baseline as `supabase/migrations/20261228000000_baseline.sql`.
