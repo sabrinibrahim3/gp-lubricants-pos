@@ -22,7 +22,10 @@ for(const role of ['Shop 1','Shop 2','Warehouse','Admin / Owner'])assert.ok(ui.i
 for(const page of ['New Sale','Money In / Money Out','Check Stock','Close Day','Dispatch','Reports'])assert.ok(ui.includes(page),'Missing screen '+page);
 assert.match(ui,/rpt_account_statement/);
 assert.match(ui,/Automatic remainder/);
-assert.match(ui,/No order will be saved/);
+assert.match(ui,/Add to session sales/);
+assert.match(ui,/Add tranche to session/);
+assert.match(ui,/sessionRecords/);
+assert.match(ui,/No bank balance, stock or customer balance was changed/);
 assert.ok(!/createClient|https:\/\/.*supabase\.co|\.from\(|\.rpc\(|fetch\(/.test(ui),'Preview must not connect to a database');
 assert.ok(!/createClient|https:\/\/.*supabase\.co|\.from\(|\.rpc\(|fetch\(/.test(mock),'Mock must not connect to a database');
 assert.ok(!/localStorage|sessionStorage/.test(ui+mock),'Preview must not store sensitive state');
