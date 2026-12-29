@@ -6,11 +6,11 @@ const css=fs.readFileSync('app/css/app.css','utf8');
 const ui=fs.readFileSync('app/js/main.js','utf8');
 const mock=fs.readFileSync('app/js/mock.js','utf8');
 assert.match(html,/DEMO PREVIEW/);
-assert.match(html,/<meta\\s+name="robots"\\s+content="noindex">/);
-const externalAssets=/<(?:script|link)\\b[^>]*(?:src|href)\\s*=\\s*["'](?:https?:)?\\/\\//i;
+assert.match(html,/<meta\s+name="robots"\s+content="noindex">/);
+const externalAssets=/<(?:script|link)\b[^>]*(?:src|href)\s*=\s*["'](?:https?:)?\/\//i;
 assert.ok(!externalAssets.test(html),'Preview must not load external scripts or stylesheet/link resources');
 for(const name of ['Beyan','Negash','Coop']) {
-  assert.ok(!new RegExp('\\\\b'+name+'\\\\b','i').test(mock),'Potential real customer name in public mock data: '+name);
+  assert.ok(!new RegExp('\\b'+name+'\\b','i').test(mock),'Potential real customer name in public mock data: '+name);
 }
 for(const name of ['Demo Customer A','Sample Trading','Example Garage']) {
   assert.ok(mock.includes(name),'Expected clearly fictitious customer: '+name);
