@@ -73,8 +73,42 @@ function reports(){
  '<div class="panel"><h2 class="section-title">C · Internal movements (not sales)</h2><p class="muted">Cash deposits, bank transfers, expenses and petty cash movement are reported here independently. They must never be counted as customer collections again.</p></div><div class="notice"><b>Explained difference:</b> Collections 250,000 − Sales 200,000 = 50,000 ETB from older invoices. This is a demonstration of the accounting rule, not a verified business report.</div>'
 }
 function customers(){
- return pageHead('Customer Accounts','Open invoices, customer debt and advances — sample display.')+
- '<div class="panel"><div class="table-wrap"><table class="item-table"><thead><tr><th>Customer</th><th>Debt</th><th>Advance held</th><th>Net position</th><th>Credit limit</th></tr></thead><tbody>'+demo.customers.map(x=>'<tr><td><b>'+esc(x.name)+'</b></td><td>'+money(x.debt)+'</td><td>'+money(x.advance)+'</td><td>'+money(x.debt-x.advance)+'</td><td>'+money(x.limit)+'</td></tr>').join('')+'</tbody></table></div></div><div class="notice">Real customer balances will come from the new customer ledger. Advances remain separate from debt until explicitly allocated.</div>'
+ const rows=customerCatalog();
+ return pageHead('Big Customers','Add, edit and review big customers. New entries stay in this browser session only.')+
+ '<div class="panel"><h2 class="section-title">Add big customer</h2><div class="form-grid">'+
+ '<div class="field"><label for="bigName">Customer / business name *</label><input id="bigName" maxlength="100" placeholder="Business or customer name"></div>'+
+ '<div class="field"><label for="bigPhone">Phone</label><input id="bigPhone" maxlength="35" placeholder="Optional phone"></div>'+
+ '<div class="field"><label for="bigType">Customer type</label><select id="bigType"><option>Big / Credit</option><option>Big / Cash</option></select></div>'+
+ '<div class="field"><label for="bigLimit">Credit limit (ETB)</label><input id="bigLimit" type="number" min="0" step="0.01" value="0"></div>'+
+ '<div class="field"><label for="bigNote">Notes</label><input id="bigNote" maxlength="180" placeholder="Optional notes"></div></div>'+
+ '<button class="primary" id="addBigCustomer">Add big customer</button>'+
+ '<p class="field-hint">Opening debt and advances require verified starting balances; they are not added here.</p></div>'+
+ '<div class="panel"><h2 class="section-title">Customer list ('+rows.length+')</h2>'+
+ '<div class="table-wrap"><table class="item-table"><thead><tr><th>Customer</th><th>Type</th><th>Phone</th><th>Credit limit</th><th>Debt</th><th>Advance</th><th>Source</th><th></th></tr></thead><tbody>'+
+ rows.map(c=>'<tr><td><b>'+esc(c.name)+'</b></td><td>'+esc(c.type||'Big / Credit')+'</td><td>'+esc(c.phone||'—')+'</td><td>'+money(c.limit)+'</td><td>'+money(c.debt||0)+'</td><td>'+money(c.advance||0)+'</td><td>'+esc(c.source||'Session')+'</td><td>'+(c.source==='Session'?'<button class="secondary-button" data-edit-customer="'+esc(c.id)+'">Edit</button>':'—')+'</td></tr>').join('')+
+ '</tbody></table></div></div><div class="notice">Existing examples are fictional. Newly added customers are available for sales and tranche entry in this tab only.</div>';
+}
+function addBigCustomer(){
+ const name=$('bigName').value.trim(),phone=$('bigPhone').value.trim(),type=$('bigType').value,limit=Number($('bigLimit').value),note=$('bigNote').value.trim();
+ if(!name)return alert('Enter the business or customer name.');
+ if(customerCatalog().some(c=>c.name.toLowerCase()===name.toLowerCase()))return alert('Customer name already exists.');
+ if(!Number.isFinite(limit)||limit<0)return alert('Enter a valid credit limit.');
+ const c={id:'LOCAL-C'+(++sessionRecords.customerCounter),name,phone,type,limit:Math.round(limit*100)/100,note,debt:0,advance:0,source:'Session'};
+ sessionRecords.customers.push(c);state.saleCustomer=name;render(false);
+ showConfirm('Big customer added','<p>'+esc(name)+' can now be selected in New Sale and Tranche.</p><div class="warning-note">The record is not stored in the live database.</div>');
+}
+function editBigCustomer(id){
+ const c=sessionRecords.customers.find(c=>c.id===id);if(!c)return;
+ const name=prompt('Edit customer name',c.name);if(name===null)return;
+ const clean=name.trim();if(!clean)return alert('Customer name is required.');
+ if(customerCatalog().some(x=>x.id!==id&&x.name.toLowerCase()===clean.toLowerCase()))return alert('Customer name already exists.');
+ const limit=prompt('Edit credit limit (ETB)',String(c.limit));if(limit===null)return;
+ const value=Number(limit);if(!Number.isFinite(value)||value<0)return alert('Invalid credit limit.');
+ const prev=c.name;c.name=clean;c.limit=Math.round(value*100)/100;
+ if(state.saleCustomer===prev)state.saleCustomer=clean;
+ sessionRecords.sales.forEach(s=>{if(s.customer===prev)s.customer=clean});
+ sessionRecords.tranches.forEach(t=>{if(t.customer===prev)t.customer=clean});
+ render(false);
 }
 function dispatch(){
  return pageHead('Tranche & Dispatch','Enter and review tranche orders. Dispatch posting is not connected to the live ledger.')+
@@ -131,6 +165,8 @@ function render(resetScroll=true){
  document.querySelectorAll('.nav-item,.mobile-tab').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
  $('content').querySelectorAll('[data-period]').forEach(b=>b.addEventListener('click',()=>{state.period=b.dataset.period;render(false)}));
  const s=$('stockSearch');if(s){s.oninput=()=>{state.search=s.value;const start=s.selectionStart;render(false);const next=$('stockSearch');next.focus();next.setSelectionRange(start,start)};$('stockLocation').onchange=e=>{state.location=e.target.value;render(false)}}
+ if($('addBigCustomer'))$('addBigCustomer').onclick=addBigCustomer;
+ $('content').querySelectorAll('[data-edit-customer]').forEach(b=>b.onclick=()=>editBigCustomer(b.dataset.editCustomer));
  if($('saleProduct')){$('saleProduct').onchange=e=>{state.product=+e.target.value;state.unitPrice=null;state.paid=0;render(false)};if($('salePrice'))$('salePrice').onchange=e=>{state.unitPrice=Number(e.target.value);render(false)};$('saleQty').onchange=e=>{state.qty=Math.max(1,Math.floor(Number(e.target.value)||1));render(false)};$('saleMethod').onchange=e=>{state.method=e.target.value};$('saleCustomer').onchange=e=>{state.saleCustomer=e.target.value};$('saleSplit').onchange=e=>{state.split=e.target.checked;state.paid=0;render(false)};if($('salePaid'))$('salePaid').oninput=e=>{state.paid=Number(e.target.value)||0;const r=$('saleRemaining');if(r)r.value=money(Math.max(0,calculate()-state.paid))};$('previewSale').onclick=addSale}
  if($('flowAccount')){$('flowAccount').onchange=e=>{state.flowAccount=e.target.value;render(false)};$('flowPeriod').onchange=e=>{state.period=e.target.value;render(false)};$('flowPrint').onclick=()=>window.print()}
  if($('explainAction'))$('explainAction').onclick=()=>showConfirm('Integration pending','<p>This screen demonstrates the final interface structure. Posting buttons will be connected only to approved server functions, with personal employee identity and ledger tests.</p>');
