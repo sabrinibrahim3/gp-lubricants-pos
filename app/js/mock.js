@@ -17,9 +17,9 @@ export const demo = Object.freeze({
  {name:'Dashen',type:'bank',balance:46000,shop:'All'}
  ],
  customers:[
- {name:'Beyan',debt:52000,advance:0,limit:250000,phone:'—'},
- {name:'Negash',debt:80000,advance:20000,limit:200000,phone:'—'},
- {name:'Coop',debt:0,advance:13000,limit:100000,phone:'—'}
+ {name:'Demo Customer A',debt:52000,advance:0,limit:250000,phone:'—'},
+ {name:'Sample Trading',debt:80000,advance:20000,limit:200000,phone:'—'},
+ {name:'Example Garage',debt:0,advance:13000,limit:100000,phone:'—'}
  ],
  money:[
  {date:'2026-12-28',account:'Shop 1 Sales Cash',type:'Customer payment',ref:'S1-2026-0021',in:9600,out:0,info:'Cash collected for invoice'},
@@ -30,14 +30,14 @@ export const demo = Object.freeze({
  {date:'2026-12-26',account:'Shop 2 Sales Cash',type:'Customer payment',ref:'S2-2026-0006',in:19200,out:0,info:'Cash collected for invoice'}
  ],
  pending:[
- {ref:'TR-S1-0017',customer:'Beyan',product:'15W40 (25L pail)',qty:'20 pails',location:'Warehouse 1',status:'Reserved'},
- {ref:'TR-S2-0009',customer:'Coop',product:'SAE140 (25L pail)',qty:'12 pails',location:'Warehouse 2',status:'Awaiting dispatch'},
- {ref:'TR-S1-0018',customer:'Negash',product:'15W40 (4×4L carton)',qty:'30 ctn',location:'Warehouse 1',status:'Reserved'}
+ {ref:'TR-S1-0017',customer:'Demo Customer A',product:'15W40 (25L pail)',qty:'20 pails',location:'Warehouse 1',status:'Reserved'},
+ {ref:'TR-S2-0009',customer:'Example Garage',product:'SAE140 (25L pail)',qty:'12 pails',location:'Warehouse 2',status:'Awaiting dispatch'},
+ {ref:'TR-S1-0018',customer:'Sample Trading',product:'15W40 (4×4L carton)',qty:'30 ctn',location:'Warehouse 1',status:'Reserved'}
  ],
  exceptions:[
  {severity:'Needs review',title:'Unconfirmed deposit',detail:'Example DP-2026-0005 · Shop 1 → CBE · 25,000 ETB'},
  {severity:'Needs review',title:'Physical stock count not approved',detail:'Example Warehouse 2 · 15W40 25L'},
- {severity:'Information',title:'Unapplied customer advance',detail:'Example Coop · 13,000 ETB'}
+ {severity:'Information',title:'Unapplied customer advance',detail:'Example Example Garage · 13,000 ETB'}
  ],
  metrics:{sales:200000,collections:250000,oldDebt:50000,stock:1824}
 });
