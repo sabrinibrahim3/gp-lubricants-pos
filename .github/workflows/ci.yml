@@ -45,6 +45,9 @@ jobs:
       - name: Test money in / money out accounting totals
         run: node tests/test-money-flow.mjs
 
+      - name: Verify isolated interface preview
+        run: node tests/test-ui-preview.cjs
+
       - name: Hygiene guardrail — block secrets, hashes, and raw data dumps
         run: |
           set -euo pipefail
