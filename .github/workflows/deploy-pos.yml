@@ -7,6 +7,7 @@ on:
       - 'Lubricants-pos_v8-beta.html'
       - 'tests/validate-pos.cjs'
       - 'assets/**'
+      - 'app/**'
       - '.github/workflows/deploy-pos.yml'
   workflow_dispatch:
 permissions:
@@ -34,6 +35,10 @@ jobs:
           cp Lubricants-pos_v7.html site/index.html
           cp Lubricants-pos_v8-beta.html site/Lubricants-pos_v8-beta.html
           cp -R assets site/assets
+          # Publish isolated mock-data UI preview under /app/; do not replace V7.5 or beta.
+          cp -R app site/app
+          test -s site/app/index.html
+          test -s site/app/js/mock.js
           test -s site/index.html
           test -s site/Lubricants-pos_v8-beta.html
           test -s site/assets/gp-logo.webp
