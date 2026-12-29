@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#17283c">
+  <meta name="description" content="GP Lubricants POS — interface preview with demonstration data only">
+  <title>GP Lubricants · Interface Preview</title>
+  <link rel="icon" href="../assets/gp-logo.webp" type="image/webp">
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <img src="../assets/gp-logo.webp" alt="GP Lubricants official logo">
+        <div><strong>GP Lubricants</strong><span>Business operations</span></div>
+      </div>
+      <div class="top-actions">
+        <span class="preview-pill"><span class="pulse"></span> DEMO PREVIEW</span>
+        <button id="roleButton" class="role-button" type="button" aria-label="Change preview role">Shop 1 ⌄</button>
+      </div>
+    </header>
+    <div class="demo-warning" role="status"><strong>Interface preview only.</strong> All figures are examples. No real sales, stock, payments or database changes can be saved here.</div>
+    <div class="workspace">
+      <aside class="sidebar" aria-label="Main navigation">
+        <div class="side-heading" id="navHeading">SHOP 1</div>
+        <nav id="navigation" aria-label="Section navigation"></nav>
+        <div class="side-bottom">
+          <div class="side-mini"><span class="online-dot"></span> Preview mode · no database</div>
+          <p>GP Lubricants<br><small>Simple. Accurate. Traceable.</small></p>
+        </div>
+      </aside>
+      <main id="content" tabindex="-1"></main>
+    </div>
+    <nav class="mobile-tabs" id="mobileTabs" aria-label="Mobile navigation"></nav>
+  </div>
+  <div id="roleDialog" class="dialog-backdrop" hidden>
+    <div class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="roleTitle">
+      <div class="dialog-head"><h2 id="roleTitle">Preview a workspace</h2><button class="ghost icon-only" id="closeRoleDialog" aria-label="Close">✕</button></div>
+      <p class="muted">Switch between example interfaces. No sign-in or permissions are active in this demo.</p>
+      <div id="roleOptions" class="role-options"></div>
+    </div>
+  </div>
+  <div id="confirmDialog" class="dialog-backdrop" hidden>
+    <div class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="dialog-head"><h2 id="confirmTitle">Preview confirmation</h2><button class="ghost icon-only" id="closeConfirmDialog" aria-label="Close">✕</button></div>
+      <div id="confirmBody"></div>
+      <div class="dialog-actions"><button id="closeConfirm" class="primary">Close preview</button></div>
+    </div>
+  </div>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
