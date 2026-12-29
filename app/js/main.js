@@ -8,6 +8,8 @@ const definitions={
  'Warehouse':[['home','⌂','Home'],['dispatch','▣','Dispatch'],['receive','＋','Receive Stock'],['transfer','⇄','Transfer Stock'],['stock','▦','Stock'],['reports','▥','Reports']],
  'Admin / Owner':[['home','⌂','Home'],['reports','▥','Reports'],['flow','⇅','Money Flow'],['customers','♙','Customers'],['stock','▦','Stock'],['dispatch','▣','Tranche'],['exceptions','⚑','Exceptions'],['accounts','▤','Accounts'],['staff','♧','Staff & Setup']]
 };
+const sessionRecords={sales:[],tranches:[]};
+const nextReference=(prefix,arr)=>prefix+'-'+String(arr.length+1).padStart(4,'0');
 const state={role:'Shop 1',page:'home',product:1,qty:1,method:'Cash',split:false,paid:0,search:'',location:'All locations',flowAccount:'All accounts',period:'Today',previewStep:1};
 const shop=()=>state.role.startsWith('Shop ')?state.role:'Shop 1';
 const el=(name,attrs={})=>{const n=document.createElement(name);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));return n};
@@ -45,8 +47,8 @@ function sell(){
  return pageHead('New Sale','Fast selling workflow — preview only. No order will be saved.')+
  '<div class="panel"><div class="panel-head"><h2>1 · Choose products</h2><span class="tag">Shop: '+esc(shop())+'</span></div><div class="form-grid"><div class="field"><label for="saleProduct">Product / packaging</label><select id="saleProduct">'+demo.products.map(x=>'<option value="'+x.id+'" '+(state.product===x.id?'selected':'')+'>'+esc(x.grade+' — '+x.pack)+'</option>').join('')+'</select></div><div class="field"><label for="saleQty">Quantity ('+esc(p.unit)+')</label><input type="number" id="saleQty" min="1" step="1" value="'+esc(state.qty)+'"></div><div class="field"><label>Unit price</label><input readonly value="'+money(p.price)+'"></div><div class="field"><label>Subtotal · example</label><input readonly value="'+money(total)+'"></div></div></div>'+
  '<div class="panel"><div class="panel-head"><h2>2 · Customer & payment</h2><span class="tag">Automatic remainder</span></div><div class="form-grid"><div class="field"><label for="saleCustomer">Customer</label><select id="saleCustomer"><option>Walk-in</option>'+demo.customers.map(c=>'<option>'+esc(c.name)+'</option>').join('')+'</select></div><div class="field"><label for="saleMethod">First payment</label><select id="saleMethod">'+['Cash','CBE — Main','Awash','Credit'].map(x=>'<option '+(state.method===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div></div><div class="mini-item"><label><input id="saleSplit" type="checkbox" '+(state.split?'checked':'')+'> Split payment</label><strong>'+money(total)+'</strong></div>'+
- (state.split?'<div class="form-grid"><div class="field"><label for="salePaid">First payment amount</label><input id="salePaid" type="number" min="0" max="'+total+'" step=".01" value="'+(Number(state.paid)||0)+'"></div><div class="field"><label for="saleRemaining">Remaining amount · automatic</label><input id="saleRemaining" readonly value="'+money(remaining)+'"></div><div class="field"><label>Remaining method</label><select><option>Cash</option><option>CBE — Main</option><option>Credit</option></select></div></div>':'')+'</div>'+
- '<div class="big-summary"><div><span class="muted">Example total before tax</span><br><strong>'+money(total)+'</strong></div><button class="primary" id="previewSale">Review sale →</button></div><p class="field-hint">Final VAT, withholding, invoice numbering and posting are intentionally disabled until verified database integration.</p>'
+ (state.split?'<div class="form-grid"><div class="field"><label for="salePaid">First payment amount</label><input id="salePaid" type="number" min="0" max="'+total+'" step=".01" value="'+(Number(state.paid)||0)+'"></div><div class="field"><label for="saleRemaining">Remaining amount · automatic</label><input id="saleRemaining" readonly value="'+money(remaining)+'"></div><div class="field"><label>Remaining method</label><select id="saleSecondMethod"><option>Cash</option><option>CBE — Main</option><option>Credit</option></select></div></div>':'')+'</div>'+
+ '<div class="big-summary"><div><span class="muted">Subtotal before tax (not posted)</span><br><strong>'+money(total)+'</strong></div><button class="primary" id="previewSale">Add to session sales</button></div><p class="field-hint">Final VAT, withholding, invoice numbering and posting are intentionally disabled until verified database integration.</p>'
 }
 function flow(){
  const opts=['All accounts',...demo.accounts.map(a=>a.name)];
@@ -70,9 +72,46 @@ function customers(){
  '<div class="panel"><div class="table-wrap"><table class="item-table"><thead><tr><th>Customer</th><th>Debt</th><th>Advance held</th><th>Net position</th><th>Credit limit</th></tr></thead><tbody>'+demo.customers.map(x=>'<tr><td><b>'+esc(x.name)+'</b></td><td>'+money(x.debt)+'</td><td>'+money(x.advance)+'</td><td>'+money(x.debt-x.advance)+'</td><td>'+money(x.limit)+'</td></tr>').join('')+'</tbody></table></div></div><div class="notice">Real customer balances will come from the new customer ledger. Advances remain separate from debt until explicitly allocated.</div>'
 }
 function dispatch(){
- return pageHead('Tranche & Dispatch','Reserve stock, verify driver details and photograph each dispatch. Preview only.')+
- '<div class="panel"><h2 class="section-title">Pending orders</h2><div class="table-wrap"><table class="item-table"><thead><tr><th>Reference</th><th>Customer</th><th>Product</th><th>Quantity</th><th>Location</th><th>Status</th><th></th></tr></thead><tbody>'+demo.pending.map(x=>'<tr><td>'+esc(x.ref)+'</td><td>'+esc(x.customer)+'</td><td>'+esc(x.product)+'</td><td>'+esc(x.qty)+'</td><td>'+esc(x.location)+'</td><td><span class="status pending">'+esc(x.status)+'</span></td><td><button class="secondary-button dispatchDemo" type="button">Review</button></td></tr>').join('')+'</tbody></table></div></div>'+
- '<div class="panel"><h2 class="section-title">Dispatch checklist</h2><div class="form-grid">'+['Logged-in employee (automatic in final system)','Driver name','Vehicle plate','Waybill number'].map((x,i)=>'<div class="field"><label>'+x+'</label><input '+(i===0?'readonly value="Personal sign-in pending"':'placeholder="Enter '+x.toLowerCase()+'"')+'></div>').join('')+'<div class="field"><label>Required photo proof</label><input type="file" accept="image/*" disabled></div></div><p class="field-hint">File upload and dispatch submission become available only after secure employee authentication and protected storage are configured.</p></div>'
+ return pageHead('Tranche & Dispatch','Enter and review tranche orders. Dispatch posting is not connected to the live ledger.')+
+ '<div class="panel"><h2 class="section-title">New tranche order</h2><div class="form-grid">'+
+ '<div class="field"><label for="trCustomer">Customer</label><input id="trCustomer" placeholder="Customer or business name" maxlength="100"></div>'+
+ '<div class="field"><label for="trProduct">Product</label><select id="trProduct">'+demo.products.map(p=>'<option value="'+p.id+'">'+esc(p.grade+' — '+p.pack)+'</option>').join('')+'</select></div>'+
+ '<div class="field"><label for="trQty">Quantity</label><input id="trQty" type="number" min="1" step="1" value="1"></div>'+
+ '<div class="field"><label for="trLocation">Dispatch location</label><select id="trLocation">'+['Warehouse 1','Warehouse 2','Warehouse 3','Shop 1','Shop 2'].map(x=>'<option>'+x+'</option>').join('')+'</select></div>'+
+ '<div class="field"><label for="trEmployee">Employee responsible</label><input id="trEmployee" maxlength="100" placeholder="Full name (required)"></div>'+
+ '<div class="field"><label for="trDriver">Driver name</label><input id="trDriver" maxlength="100" placeholder="Driver name"></div>'+
+ '<div class="field"><label for="trPlate">Vehicle plate</label><input id="trPlate" maxlength="50" placeholder="Plate number"></div>'+
+ '<div class="field"><label for="trWaybill">Waybill</label><input id="trWaybill" maxlength="80" placeholder="Waybill reference"></div>'+
+ '<div class="field"><label for="trPhoto">Dispatch photo</label><input id="trPhoto" type="file" accept="image/*"><small class="field-hint">Photo can be selected for review but is not uploaded or stored.</small></div>'+
+ '</div><button class="primary" id="addTranche" type="button">Add tranche to session</button><p class="field-hint">This is an unsubmitted tranche record. It does not reserve or dispatch stock.</p></div>'+
+ '<div class="panel"><h2 class="section-title">Tranches entered in this browser session ('+sessionRecords.tranches.length+')</h2>'+
+ '<div class="table-wrap"><table class="item-table"><thead><tr><th>Reference</th><th>Customer</th><th>Product</th><th>Qty</th><th>Location</th><th>Employee</th><th>Status</th><th></th></tr></thead><tbody>'+
+ (sessionRecords.tranches.length?sessionRecords.tranches.map((x,i)=>'<tr><td>'+esc(x.ref)+'</td><td>'+esc(x.customer)+'</td><td>'+esc(x.product)+'</td><td>'+x.qty+'</td><td>'+esc(x.location)+'</td><td>'+esc(x.employee)+'</td><td>Session only</td><td><button class="secondary-button" data-remove-tranche="'+i+'">Remove</button></td></tr>').join(''):'<tr><td colspan="8" class="empty">No tranches entered yet.</td></tr>')+
+ '</tbody></table></div></div>';
+}
+function addSale(){
+ const qty=Number(state.qty),total=calculate(),product=chosen();
+ const customer=$('saleCustomer')?.value||'Walk-in';
+ const payment=state.method,paid=state.split?Number(state.paid):payment==='Credit'?0:total;
+ const secondMethod=$('saleSecondMethod')?.value||'Credit';
+ if(!Number.isSafeInteger(qty)||qty<=0||!Number.isFinite(total)||total<=0)return alert('Enter a valid positive quantity.');
+ if(!Number.isFinite(paid)||paid<0||paid>total)return alert('First payment must be between zero and sale total.');
+ if(state.split&&secondMethod==='Credit'&&customer==='Walk-in')return alert('Choose a customer for credit sales.');
+ if(!state.split&&payment==='Credit'&&customer==='Walk-in')return alert('Choose a customer for credit sales.');
+ const sale={ref:nextReference('LOCAL-S',sessionRecords.sales),product:product.grade+' '+product.pack,qty,customer,price:product.price,total,payment,paid:Math.round(paid*100)/100,remainder:Math.round((total-paid)*100)/100,secondMethod:state.split?secondMethod:null,shop:shop(),time:new Date().toLocaleString()};
+ sessionRecords.sales.push(sale);render(false);
+ showConfirm('Sale added to browser session','<p><b>'+esc(sale.ref)+'</b> · '+esc(sale.product)+'</p><p>Qty: '+sale.qty+' · Subtotal: '+money(sale.total)+'</p><p>First payment: '+money(sale.paid)+' · Remaining: '+money(sale.remainder)+'</p><div class="warning-note">Not a tax invoice. No bank balance, stock or customer balance was changed. This record exists in this open page only.</div>');
+}
+function addTranche(){
+ const field=id=>$(id)?.value?.trim()||'';
+ const customer=field('trCustomer'),employee=field('trEmployee'),driver=field('trDriver'),plate=field('trPlate'),waybill=field('trWaybill'),location=field('trLocation'),qty=Number(field('trQty'));
+ if(!customer||!employee||!driver||!plate||!waybill||!Number.isSafeInteger(qty)||qty<=0)return alert('Enter customer, employee, driver, plate, waybill and a positive whole quantity.');
+ const p=demo.products.find(p=>p.id===Number(field('trProduct')));
+ const file=$('trPhoto')?.files?.[0];
+ if(!file||!file.type.startsWith('image/'))return alert('Select the required dispatch photo before reviewing a tranche.');
+ const tranche={ref:nextReference('LOCAL-TR',sessionRecords.tranches),customer,employee,driver,plate,waybill,location,qty,product:p.grade+' '+p.pack,photoName:file.name};
+ sessionRecords.tranches.push(tranche);render(false);
+ showConfirm('Tranche added to browser session','<p><b>'+esc(tranche.ref)+'</b> · '+esc(tranche.customer)+'</p><p>'+tranche.qty+' × '+esc(tranche.product)+'</p><p>Proof selected: '+esc(tranche.photoName)+'</p><div class="warning-note">Not dispatched or reserved. The image was not uploaded or stored.</div>');
 }
 function accounts(){return pageHead('Cash & Banks','An uncluttered list of accounts. All balances are sample values.')+'<div class="cards-two">'+demo.accounts.map(a=>'<div class="panel"><div class="panel-head"><h2>'+esc(a.name)+'</h2><span class="tag">'+esc(a.type.replaceAll('_',' '))+'</span></div><strong style="font-size:1.5rem">'+money(a.balance)+'</strong><p class="muted">'+esc(a.shop)+' · Example amount</p><button class="secondary-button" data-go="flow">Transactions →</button></div>').join('')+'</div>'}
 function exceptions(){return pageHead('Exceptions','Differences stay visible until reviewed. This is a sample list.')+'<div class="panel">'+demo.exceptions.map(e=>'<div class="entry"><div class="entry-top"><b>'+esc(e.title)+'</b><span class="status pending">'+esc(e.severity)+'</span></div><div class="entry-detail">'+esc(e.detail)+'</div></div>').join('')+'</div>'}
@@ -87,10 +126,12 @@ function render(resetScroll=true){
  document.querySelectorAll('.nav-item,.mobile-tab').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
  $('content').querySelectorAll('[data-period]').forEach(b=>b.addEventListener('click',()=>{state.period=b.dataset.period;render(false)}));
  const s=$('stockSearch');if(s){s.oninput=()=>{state.search=s.value;const start=s.selectionStart;render(false);const next=$('stockSearch');next.focus();next.setSelectionRange(start,start)};$('stockLocation').onchange=e=>{state.location=e.target.value;render(false)}}
- if($('saleProduct')){$('saleProduct').onchange=e=>{state.product=+e.target.value;state.paid=0;render(false)};$('saleQty').onchange=e=>{state.qty=Math.max(1,Math.floor(Number(e.target.value)||1));render(false)};$('saleMethod').onchange=e=>{state.method=e.target.value};$('saleSplit').onchange=e=>{state.split=e.target.checked;state.paid=0;render(false)};if($('salePaid'))$('salePaid').oninput=e=>{state.paid=Number(e.target.value)||0;const r=$('saleRemaining');if(r)r.value=money(Math.max(0,calculate()-state.paid))};$('previewSale').onclick=()=>showConfirm('Sale review (demo)','<p>Example product: <b>'+esc(chosen().grade+' '+chosen().pack)+'</b></p><p>Quantity: '+state.qty+' · Subtotal: <b>'+money(calculate())+'</b></p><div class="notice">This is not an invoice. No stock or money has moved, and no tax calculation or customer balance has been posted.</div>')}
+ if($('saleProduct')){$('saleProduct').onchange=e=>{state.product=+e.target.value;state.paid=0;render(false)};$('saleQty').onchange=e=>{state.qty=Math.max(1,Math.floor(Number(e.target.value)||1));render(false)};$('saleMethod').onchange=e=>{state.method=e.target.value};$('saleSplit').onchange=e=>{state.split=e.target.checked;state.paid=0;render(false)};if($('salePaid'))$('salePaid').oninput=e=>{state.paid=Number(e.target.value)||0;const r=$('saleRemaining');if(r)r.value=money(Math.max(0,calculate()-state.paid))};$('previewSale').onclick=addSale}
  if($('flowAccount')){$('flowAccount').onchange=e=>{state.flowAccount=e.target.value;render(false)};$('flowPeriod').onchange=e=>{state.period=e.target.value;render(false)};$('flowPrint').onclick=()=>window.print()}
  if($('explainAction'))$('explainAction').onclick=()=>showConfirm('Integration pending','<p>This screen demonstrates the final interface structure. Posting buttons will be connected only to approved server functions, with personal employee identity and ledger tests.</p>');
- $('content').querySelectorAll('.dispatchDemo').forEach(b=>b.onclick=()=>showConfirm('Dispatch review','<p>Actual dispatch requires a signed-in employee, authorized location, verified reservation, driver, plate, waybill and photo evidence. Nothing is dispatched from this preview.</p>'));
+ if($('addTranche'))$('addTranche').onclick=addTranche;
+ $('content').querySelectorAll('[data-remove-tranche]').forEach(b=>b.onclick=()=>{sessionRecords.tranches.splice(Number(b.dataset.removeTranche),1);render(false)});
+ $('content').querySelectorAll('[data-remove-sale]').forEach(b=>b.onclick=()=>{sessionRecords.sales.splice(Number(b.dataset.removeSale),1);render(false)});
  if(resetScroll)window.scrollTo({top:0,behavior:'instant'});
 }
 function go(page){state.page=page;render()}
