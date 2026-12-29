@@ -16,7 +16,7 @@ for(const name of ['Demo Customer A','Sample Trading','Example Garage']) {
   assert.ok(mock.includes(name),'Expected clearly fictitious customer: '+name);
 }
 assert.match(html,/Browser-session workspace/);
-assert.match(html,/assets\/gp-logo\.webp/);
+assert.match(html,/assets\/gp-general-petroleum-official\.webp/);
 assert.match(css,/@media\(max-width:780px\)/);
 for(const role of ['Shop 1','Shop 2','Warehouse','Admin / Owner'])assert.ok(ui.includes(role),'Missing role '+role);
 for(const page of ['New Sale','Money In / Money Out','Check Stock','Close Day','Dispatch','Reports'])assert.ok(ui.includes(page),'Missing screen '+page);
