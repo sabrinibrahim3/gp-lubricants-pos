@@ -1,6 +1,6 @@
 # GP Lubricants POS — Project Status
 
-**Last updated:** 2026-12-27  
+**Last updated:** 2026-12-29  
 **Active branch:** `stage-0-baseline`  
 **Current stage:** Stage 0 — Foundation (review revisions applied; **no real schema exported yet**)
 
@@ -42,3 +42,11 @@
 3. Configure GitHub branch protection on `main` requiring status check **`CI Required`**.
 4. Configure repository secret `SUPABASE_DEV_DB_URL` (pointing to dev project `fjlkhqjsxtobsajtsegc`, ideally using a read-only role; never production and never pasted in chat/code).
 5. After merge to `main`, manually trigger **Export Schema Only (Manual)** (`workflow_dispatch`) with confirmation `EXPORT_SCHEMA_ONLY`, inspect the 1-day artifact for zero data rows / zero secrets / zero bcrypt hashes, note the detected PostgreSQL major version before setting `[db].major_version`, and commit the reviewed baseline as `supabase/migrations/20261228000000_baseline.sql`.
+
+## PR #3 — Approved scope exception for isolated UI preview (2026-12-29)
+
+- **Exception to sequence:** The owner has authorized preparing an isolated, browser-visible mock interface before Stage 0b, solely for UI review. This is an exception to the implementation order, not a declaration that Stage 0b is complete. Merge remains subject to PR approval and checks.
+- **Exception to protected deployment workflow:** PR #3 changes `.github/workflows/deploy-pos.yml` only to include the `app/**` trigger and copy the new `app/` preview into the GitHub Pages site. The updated workflow fingerprint is pinned in `tests/protected-files.sha256`. Existing V7.5, beta, index, asset and backup code remains unchanged.
+- **Preview is NOT Stage 4:** `/app/` is mock-only, with fictitious customers and sample amounts, no Supabase/database connection, authentication, persistent storage or financial posting. It must not be used for business transactions or interpreted as the production Stage 4 app.
+- **Next implementation priority:** **Stage 0b (real database baseline)** remains the next priority after this narrowly scoped preview work, when the owner resumes database tasks. No real schema baseline has been exported yet.
+- **Stage 4 safeguard:** Replace/remove `app/js/mock.js` when implementing the real production app, and add a release-blocking test that ensures demo fixtures do not ship to production.
