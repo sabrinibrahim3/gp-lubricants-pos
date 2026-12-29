@@ -5,7 +5,7 @@ const html=fs.readFileSync('app/index.html','utf8');
 const css=fs.readFileSync('app/css/app.css','utf8');
 const ui=fs.readFileSync('app/js/main.js','utf8');
 const mock=fs.readFileSync('app/js/mock.js','utf8');
-assert.match(html,/DEMO PREVIEW/);
+assert.match(html,/EDITABLE WORKSPACE/);
 assert.match(html,/<meta\s+name="robots"\s+content="noindex">/);
 const externalAssets=/<(?:script|link)\b[^>]*(?:src|href)\s*=\s*["'](?:https?:)?\/\//i;
 assert.ok(!externalAssets.test(html),'Preview must not load external scripts or stylesheet/link resources');
@@ -15,7 +15,7 @@ for(const name of ['Beyan','Negash','Coop']) {
 for(const name of ['Demo Customer A','Sample Trading','Example Garage']) {
   assert.ok(mock.includes(name),'Expected clearly fictitious customer: '+name);
 }
-assert.match(html,/Interface preview only/);
+assert.match(html,/Browser-session workspace/);
 assert.match(html,/assets\/gp-logo\.webp/);
 assert.match(css,/@media\(max-width:780px\)/);
 for(const role of ['Shop 1','Shop 2','Warehouse','Admin / Owner'])assert.ok(ui.includes(role),'Missing role '+role);
