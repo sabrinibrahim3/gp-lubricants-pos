@@ -165,8 +165,8 @@ function dispatch(){
  '<div class="field"><label for="trPhoto">Photo proof *</label><input id="trPhoto" type="file" accept="image/*"><small class="field-hint">Photo can be selected for review but is not uploaded or stored.</small></div>'+
  '</div><button class="primary" id="addTranche" type="button">Add tranche to session</button><p class="field-hint">Mandatory: customer, product, quantity, dispatch location, employee, plate, waybill and photograph. Driver name is optional. Does not reserve or dispatch stock.</p></div>'+
  '<div class="panel"><h2 class="section-title">Tranches entered in this browser session ('+sessionRecords.tranches.length+')</h2>'+
- '<div class="table-wrap"><table class="item-table"><thead><tr><th>Reference</th><th>Customer</th><th>Product</th><th>Qty</th><th>Location</th><th>Employee</th><th>Status</th><th></th></tr></thead><tbody>'+
- (sessionRecords.tranches.length?sessionRecords.tranches.map((x,i)=>'<tr><td>'+esc(x.ref)+'</td><td>'+esc(x.customer)+'</td><td>'+esc(x.product)+'</td><td>'+x.qty+'</td><td>'+esc(x.location)+'</td><td>'+esc(x.employee)+'</td><td>Unsubmitted</td><td><button class="secondary-button" data-remove-tranche="'+i+'">Remove</button></td></tr>').join(''):'<tr><td colspan="8" class="empty">No tranches entered yet.</td></tr>')+
+ '<div class="table-wrap"><table class="item-table"><thead><tr><th>Reference</th><th>Customer</th><th>Product</th><th>Qty</th><th>Location</th><th>Employee</th><th>Waybill</th><th>Photo</th><th>Status</th><th class="no-print"></th></tr></thead><tbody>'+
+ (sessionRecords.tranches.length?sessionRecords.tranches.map((x,i)=>'<tr><td>'+esc(x.ref)+'</td><td>'+esc(x.customer)+'</td><td>'+esc(x.product)+'</td><td>'+x.qty+'</td><td>'+esc(x.location)+'</td><td>'+esc(x.employee)+'</td><td>'+esc(x.waybill)+'</td><td><img class="proof-thumb" src="'+esc(x.photoUrl)+'" alt="Selected dispatch photograph"></td><td>Unsubmitted</td><td class="no-print"><button class="secondary-button" data-remove-tranche="'+i+'">Remove</button></td></tr>').join(''):'<tr><td colspan="10" class="empty">No tranches entered yet.</td></tr>')+
  '</tbody></table></div></div>';
 }
 function addSale(){
@@ -190,7 +190,8 @@ function addTranche(){
  const p=demo.products.find(p=>p.id===Number(field('trProduct')));
  const file=$('trPhoto')?.files?.[0];
  if(!file||!file.type.startsWith('image/'))return alert('Select the required dispatch photo before reviewing a tranche.');
- const tranche={date:nowDate(),ref:nextReference('LOCAL-TR',sessionRecords.tranches),customer,employee,driver,plate,waybill,location,qty,product:p.grade+' '+p.pack,productId:p.id,photoName:file.name,status:'Unsubmitted — session only'};
+ if(file.size>8*1024*1024)return alert('Select a photograph smaller than 8 MB.');
+ const tranche={photoUrl:URL.createObjectURL(file),date:nowDate(),ref:nextReference('LOCAL-TR',sessionRecords.tranches),customer,employee,driver,plate,waybill,location,qty,product:p.grade+' '+p.pack,productId:p.id,photoName:file.name,status:'Unsubmitted — session only'};
  sessionRecords.tranches.push(tranche);render(false);
  showConfirm('Tranche added to browser session','<p><b>'+esc(tranche.ref)+'</b> · '+esc(tranche.customer)+'</p><p>'+tranche.qty+' × '+esc(tranche.product)+'</p><p>Proof selected: '+esc(tranche.photoName)+'</p><div class="warning-note">Not dispatched or reserved. The image was not uploaded or stored.</div>');
 }
@@ -309,7 +310,7 @@ function render(resetScroll=true){
  if($('flowAccount')){$('flowAccount').onchange=e=>{state.flowAccount=e.target.value;render(false)};$('flowPeriod').onchange=e=>{state.period=e.target.value;render(false)};$('flowPrint').onclick=()=>window.print()}
  if($('explainAction'))$('explainAction').onclick=()=>showConfirm('Integration pending','<p>This screen demonstrates the final interface structure. Posting buttons will be connected only to approved server functions, with personal employee identity and ledger tests.</p>');
  if($('addTranche'))$('addTranche').onclick=addTranche;
- $('content').querySelectorAll('[data-remove-tranche]').forEach(b=>b.onclick=()=>{sessionRecords.tranches.splice(Number(b.dataset.removeTranche),1);render(false)});
+ $('content').querySelectorAll('[data-remove-tranche]').forEach(b=>b.onclick=()=>{const removed=sessionRecords.tranches.splice(Number(b.dataset.removeTranche),1)[0];if(removed?.photoUrl)URL.revokeObjectURL(removed.photoUrl);render(false)});
  $('content').querySelectorAll('[data-remove-sale]').forEach(b=>b.onclick=()=>{sessionRecords.sales.splice(Number(b.dataset.removeSale),1);render(false)});
  if(resetScroll)window.scrollTo({top:0,behavior:'instant'});
 }
