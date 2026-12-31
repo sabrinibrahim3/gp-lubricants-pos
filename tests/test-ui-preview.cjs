@@ -5,6 +5,7 @@ const html=fs.readFileSync('app/index.html','utf8');
 const css=fs.readFileSync('app/css/app.css','utf8');
 const ui=fs.readFileSync('app/js/main.js','utf8');
 const mock=fs.readFileSync('app/js/mock.js','utf8');
+const productSource=fs.readFileSync('app/js/products.js','utf8');
 assert.match(html,/EDITABLE WORKSPACE/);
 assert.match(html,/<meta\s+name="robots"\s+content="noindex">/);
 const externalAssets=/<(?:script|link)\b[^>]*(?:src|href)\s*=\s*["'](?:https?:)?\/\//i;
@@ -12,7 +13,14 @@ assert.ok(!externalAssets.test(html),'Preview must not load external scripts or 
 for(const name of ['Beyan','Negash','Coop']) {
   assert.ok(!new RegExp('\\b'+name+'\\b','i').test(mock),'Potential real customer name in public mock data: '+name);
 }
+assert.match(mock,/products:\[\]/);
 assert.match(mock,/customers:\[\]/);
+assert.equal((productSource.match(/"grade":/g)||[]).length,35,'All 35 source product/packaging combinations must be present');
+assert.ok(!/"shop1"|"shop2"|"sedil"|"store2"/.test(productSource),'Private stock counts must not be committed to public assets');
+assert.match(ui,/stockSnapshotFile/);
+assert.match(ui,/importStockSnapshot/);
+assert.match(ui,/expectedStockSnapshotDate/);
+assert.match(ui,/Snapshot loaded/);
 assert.ok(!/stock:\{'Shop/.test(mock),'Do not ship fabricated stock balances');
 assert.match(mock,/pending:\[\]/);
 assert.match(mock,/money:\[\]/);
@@ -51,7 +59,7 @@ assert.match(ui,/No verified bank balance, physical stock or customer ledger was
 assert.ok(!/createClient|https:\/\/.*supabase\.co|\.from\(|\.rpc\(|fetch\(/.test(ui),'Preview must not connect to a database');
 assert.ok(!/createClient|https:\/\/.*supabase\.co|\.from\(|\.rpc\(|fetch\(/.test(mock),'Mock must not connect to a database');
 assert.ok(!/localStorage|sessionStorage/.test(ui+mock),'Preview must not store sensitive state');
-for(const f of ['app/js/main.js','app/js/mock.js','app/js/accounting.js'])execFileSync(process.execPath,['--check',f],{stdio:'pipe'});
+for(const f of ['app/js/main.js','app/js/mock.js','app/js/accounting.js','app/js/products.js'])execFileSync(process.execPath,['--check',f],{stdio:'pipe'});
 
 const accounting=fs.readFileSync('app/js/accounting.js','utf8');
 assert.ok(!/fetch\(|localStorage|sessionStorage|createClient|\.rpc\(/.test(accounting));
