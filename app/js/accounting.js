@@ -3,6 +3,7 @@
 export const BANKS=['CBE','Awash','Abyssinia','Dashen','Cooperative Oromia','Nova'];
 export const HOLDERS=['Semira Umer','Aman','Bilal','Hamid'];
 export const accountCatalog=[
+ {id:'Deposits in Transit',label:'Deposits in Transit — awaiting bank verification',holder:'Reconciliation',bank:null,kind:'transit'},
  ...['Shop 1','Shop 2'].flatMap(shop=>[{id:shop+' Cash',label:shop+' — Sales Cash',holder:shop,bank:null,kind:'cash'},{id:shop+' Petty Cash',label:shop+' — Petty Cash',holder:shop,bank:null,kind:'petty'}]),
  ...[
  ['Semira Umer','CBE'],['Semira Umer','Abyssinia'],['Semira Umer','Nova'],
@@ -48,7 +49,7 @@ export function movementLines(records,period,account='All accounts',now=formatDa
   if(s.paid>0)lines.push({date:s.date,account:s.account,type:'Sale collection',details:s.customer,ref:s.ref,amount:round(s.paid),direction:'in',classification:'collection'});
  }
  for(const m of records.movements||[]){
-  if(m.type==='deposit'){lines.push({date:m.date,account:m.from,type:'Cash sent to bank',details:m.note,ref:m.ref,amount:round(m.amount),direction:'out',classification:'internal'});lines.push({date:m.date,account:m.to,type:'Bank deposit (pending verification)',details:m.note,ref:m.ref,amount:round(m.amount),direction:'in',classification:'internal'});}
+  if(m.type==='deposit'){lines.push({date:m.date,account:m.from,type:'Cash sent to bank',details:m.note,ref:m.ref,amount:round(m.amount),direction:'out',classification:'internal'});lines.push({date:m.date,account:m.status==='confirmed'?m.to:'Deposits in Transit',type:m.status==='confirmed'?'Bank deposit confirmed':'Deposit awaiting bank verification',details:m.note,ref:m.ref,amount:round(m.amount),direction:'in',classification:'internal'});}
   else lines.push({date:m.date,account:m.account,type:m.type==='expense'?'Expense':'Older invoice receipt',details:m.note,ref:m.ref,amount:round(m.amount),direction:m.type==='expense'?'out':'in',classification:m.type==='expense'?'expense':'collection'});
  }
  return lines.filter(x=>inPeriod(x.date,period,now,from,to)&&(account==='All accounts'||x.account===account)).sort((a,b)=>b.date.localeCompare(a.date));
