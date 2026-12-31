@@ -50,3 +50,14 @@
 - **Preview is NOT Stage 4:** `/app/` is mock-only, with fictitious customers and sample amounts, no Supabase/database connection, authentication, persistent storage or financial posting. It must not be used for business transactions or interpreted as the production Stage 4 app.
 - **Next implementation priority:** **Stage 0b (real database baseline)** remains the next priority after this narrowly scoped preview work, when the owner resumes database tasks. No real schema baseline has been exported yet.
 - **Stage 4 safeguard:** Replace/remove `app/js/mock.js` when implementing the real production app, and add a release-blocking test that ensures demo fixtures do not ship to production.
+
+## PR #5 — Reconciliation-first browser workspace (2026-12-31)
+
+- **Status:** Draft PR for review; NOT a live, persistent POS release. All new records stay in browser session memory and are lost after refresh.
+- **Purpose:** Owner requested simplified real-looking forms (without fictional customer data) plus separate sales, stock receipts, old invoice collections, cash, banks, expenses, pending deposits, tranche evidence, daily cash closing and week/month/quarter/year/custom reports.
+- **Warehouse control:** A named warehouse employee enters receipts and prepares dispatch; in production the authorized admin controls setup, adjustments, permissions and deposit/stock approvals.
+- **Evidence:** Photo, customer, employee, location, plate, waybill and positive quantity are required to create a **session-only tranche**. The photo is shown/printable in the current page but is **not uploaded, preserved or an approved dispatch**.
+- **Accounting:** Session calculations tested against 1,000 cartons received, 500 sold, 50M ETB sales; account holders and banks are labels requiring owner verification. Pending deposits remain in transit until matched, never automatic bank receipts.
+- **No legacy changes:** V7.5, V8 beta, deployment workflow, archived backups and Supabase data remain unchanged.
+- **Next priority:** Stage 0b real schema baseline, then authenticated/atomic transaction posting, approved opening balances, RLS, audit log, protected photo storage, VAT/withholding validation, backups and real statements. Production switch is not authorized by this PR.
+- **Review checklist:** Claude validates bank/cash semantics, customer-credit separation, photo requirements, privacy of the public page, print behavior, tests and the narrow preview scope before owner merge.
