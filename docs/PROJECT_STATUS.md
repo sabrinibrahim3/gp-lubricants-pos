@@ -68,3 +68,10 @@
 - Customers: Admin registers Big/Cash and Credit; shop sales select customer type and registered customer. No shop customer-edit control.
 - Warehouse: receiving, transfer and product setup restricted to Admin workspace; shops may only prepare requests (no live dispatch).
 - Deployment: only official GitHub Pages `/app/` after approved PR+CI. No third-party preview domains. These are front-end-only restrictions, not authentication.
+
+## Stock workbook review (2026-12-31)
+
+- Latest owner-provided snapshot file: `Stock_3-12-2026 (2).xlsx`, dated **2026-12-03**.
+- 35 grade+packaging records, 4 stated locations: Shop 1, Shop 2, Sedil, Store 2.
+- Public app code adds product identifiers and packaging descriptions only. Exact physical quantities are supplied separately to owner as a private local JSON import, with row validation; no confidential inventory data committed to public repo.
+- Snapshot is not a live count nor approved Jan 2027 opening. Flag packaging assumptions and ATF labeling for review before authorization.
