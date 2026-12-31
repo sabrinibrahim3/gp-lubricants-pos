@@ -9,7 +9,7 @@ const definitions={
  'Warehouse':[['home','⌂','Home'],['dispatch','▣','Dispatch'],['receive','＋','Receive Stock'],['transfer','⇄','Transfer Stock'],['stock','▦','Stock'],['reports','▥','Reports']],
  'Admin / Owner':[['home','⌂','Home'],['reports','▥','Reports'],['flow','⇅','Money Flow'],['expenses','−','Expenses'],['customers','♙','Big Customers'],['stock','▦','Stock'],['dispatch','▣','Tranche'],['exceptions','⚑','Exceptions'],['accounts','▤','Accounts'],['staff','♧','Staff & Setup']]
 };
-const sessionRecords={sales:[],tranches:[],customers:[],customerCounter:0,stockReceipts:[],movements:[]};
+const sessionRecords={sales:[],tranches:[],customers:[],customerCounter:0,stockReceipts:[],movements:[],closings:[]};
 const usedRef={};
 const accountName=id=>accountCatalog.find(a=>a.id===id)?.label||id;
 const accountSelect=(selected='',allowCredit=false)=>'<option value="">Choose account</option>'+accountCatalog.map(a=>'<option value="'+esc(a.id)+'" '+(a.id===selected?'selected':'')+'>'+esc(a.label)+'</option>').join('')+(allowCredit?'<option value="Credit">Credit / unpaid</option>':'');
@@ -195,7 +195,7 @@ function addTranche(){
  showConfirm('Tranche added to browser session','<p><b>'+esc(tranche.ref)+'</b> · '+esc(tranche.customer)+'</p><p>'+tranche.qty+' × '+esc(tranche.product)+'</p><p>Proof selected: '+esc(tranche.photoName)+'</p><div class="warning-note">Not dispatched or reserved. The image was not uploaded or stored.</div>');
 }
 function accounts(){
- const groups=['Shop 1','Shop 2','Semira Umer','Aman','Bilal','Hamid'];
+ const groups=['Shop 1','Shop 2','Semira Umer','Aman','Bilal','Hamid','Reconciliation'];
  return pageHead('Banks & Cash — by holder','Configured account labels (no account numbers or verified balances). Enter actual movements under the correct holder.')+
  groups.map(holder=>'<div class="panel"><h2 class="section-title">'+esc(holder)+'</h2><div class="table-wrap"><table class="item-table"><thead><tr><th>Account</th><th>Money in</th><th>Money out</th><th>Net movement</th><th>Opening balance</th></tr></thead><tbody>'+
  accountCatalog.filter(a=>a.holder===holder).map(a=>{const rows=movementLines(sessionRecords,state.period,a.id,nowDate(),state.from,state.to);const income=rows.filter(x=>x.direction==='in').reduce((n,x)=>n+x.amount,0),out=rows.filter(x=>x.direction==='out').reduce((n,x)=>n+x.amount,0);return '<tr><td>'+esc(a.label)+'</td><td>'+money(income)+'</td><td>'+money(out)+'</td><td>'+money(income-out)+'</td><td>Not loaded</td></tr>'}).join('')+
@@ -258,17 +258,47 @@ function saveOperation(){
  showConfirm('Recorded for review only','<p>Entry added to this browser session. It is not saved on the server or synchronized with shops.</p>');
 }
 
+function closing(){
+ const shopName=shop(),account=shopName+' Cash',day=nowDate();
+ const closingRows=sessionRecords.closings.filter(x=>x.shop===shopName);
+ return pageHead('Daily Cash Closing','Count physical cash and reconcile it with recorded receipts, expenses and deposits. Opening cash must be entered and verified.')+
+ '<div class="panel"><div class="form-grid"><div class="field"><label>Shop</label><input readonly value="'+esc(shopName)+'"></div>'+
+ '<div class="field"><label for="closeDate">Business date (Ethiopia)</label><input id="closeDate" type="date" value="'+day+'"></div>'+
+ '<div class="field"><label for="closeOpening">Authorized opening cash (ETB) *</label><input id="closeOpening" type="number" min="0" step="0.01"></div>'+
+ '<div class="field"><label for="closeCounted">Physically counted cash (ETB) *</label><input id="closeCounted" type="number" min="0" step="0.01"></div>'+
+ '<div class="field"><label for="closeEmployee">Counted by employee *</label><input id="closeEmployee" maxlength="100"></div>'+
+ '<div class="field"><label for="closeNotes">Reason for difference (if any)</label><input id="closeNotes" maxlength="180"></div></div>'+
+ '<button class="primary" id="saveClosing">Calculate & record cash closing</button></div>'+
+ '<div class="panel"><h2>Previous session closings</h2><div class="table-wrap"><table class="item-table"><thead><tr><th>Date</th><th>Opening</th><th>Money in</th><th>Money out</th><th>Expected cash</th><th>Counted</th><th>Difference</th><th>Employee</th></tr></thead><tbody>'+
+ (closingRows.length?closingRows.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+money(x.opening)+'</td><td>'+money(x.incoming)+'</td><td>'+money(x.outgoing)+'</td><td>'+money(x.expected)+'</td><td>'+money(x.counted)+'</td><td>'+money(x.difference)+'</td><td>'+esc(x.employee)+'</td></tr>').join(''):'<tr><td colspan="8" class="empty">No cash close entered for this shop.</td></tr>')+
+ '</tbody></table></div><p class="field-hint">In this preview, the closing is not submitted to the backend or approved by an admin.</p></div>';
+}
+function saveClosing(){
+ const num=id=>Number($(id)?.value),date=$('closeDate').value,opening=num('closeOpening'),counted=num('closeCounted'),employee=$('closeEmployee').value.trim(),note=$('closeNotes').value.trim();
+ if(!$('closeOpening').value||!$('closeCounted').value||!employee||!date||![opening,counted].every(x=>Number.isFinite(x)&&x>=0))return alert('Date, authorized opening, physical count and employee are required.');
+ const account=shop()+' Cash';
+ const rows=movementLines(sessionRecords,'Custom',account,nowDate(),date,date);
+ const incoming=rows.filter(x=>x.direction==='in').reduce((n,x)=>n+x.amount,0);
+ const outgoing=rows.filter(x=>x.direction==='out').reduce((n,x)=>n+x.amount,0);
+ const expected=Math.round((opening+incoming-outgoing)*100)/100,difference=Math.round((counted-expected)*100)/100;
+ if(difference!==0&&!note)return alert('Enter a reason for the cash difference.');
+ sessionRecords.closings.push({date,shop:shop(),opening,counted,incoming,outgoing,expected,difference,employee,note});
+ render(false);
+ showConfirm('Cash close recorded in session','<p>Expected cash: <b>'+money(expected)+'</b><p>Physically counted: '+money(counted)+'</p><p>Difference: <b>'+money(difference)+'</b></p><div class="warning-note">Not an approved financial closing; no records saved to the server.</div>');
+}
+
 function simplePage(){
  const d={payments:['Receive Customer Payment','Choose a customer, identify the invoice and record money received.','Payment', ['Customer','Receipt amount (ETB)','Payment account','Reference']],deposit:['Deposit Cash','Record when shop cash is handed over and track it until confirmed at the bank.','Deposit',['From account','To bank','Amount (ETB)','Deposit slip reference']],closing:['Close Day','Count the physical cash and show differences without altering the expected amount.','Daily close',['Business date','Expected cash','Counted cash','Difference / reason']],receive:['Receive Supplier Stock','Record received goods with a supplier, location and source reference.','Supplier receipt',['Supplier','Destination warehouse','Product','Reference']],transfer:['Transfer Stock','Move stock between authorized locations with a traceable reference.','Transfer',['From location','To location','Product','Quantity']],staff:['Staff & Setup','Role permissions, personal PIN switching and setup will be enabled after the security stage.','Employee setup',['Employee','Role','Assigned locations','Permissions']]};
  const [title,sub,action,fields]=d[state.page]||d.staff;
  return pageHead(title,sub)+'<div class="panel"><h2 class="section-title">'+esc(action)+' · layout preview</h2><div class="form-grid">'+fields.map(f=>'<div class="field"><label>'+esc(f)+'</label><input readonly placeholder="Available after integration"></div>').join('')+'</div><p class="field-hint">This screen is a design preview. No records can be posted.</p><div style="margin-top:17px"><button class="secondary-button" id="explainAction">View planned workflow</button></div></div>'
 }
 function render(resetScroll=true){
- nav();const fn={home:overview,stock,sell,flow,reports,customers,dispatch,accounts,exceptions,expenses:operations,deposit:operations,receive:operations,payments:operations};$('content').innerHTML=(fn[state.page]||simplePage)();
+ nav();const fn={home:overview,stock,sell,flow,reports,customers,dispatch,accounts,exceptions,expenses:operations,deposit:operations,receive:operations,payments:operations,closing};$('content').innerHTML=(fn[state.page]||simplePage)();
  $('content').querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
  document.querySelectorAll('.nav-item,.mobile-tab').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
  $('content').querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>window.print());
  if($('saveOperation'))$('saveOperation').onclick=saveOperation;
+ if($('saveClosing'))$('saveClosing').onclick=saveClosing;
  if($('fromDate'))$('fromDate').onchange=e=>{state.from=e.target.value;render(false)};
  if($('toDate'))$('toDate').onchange=e=>{state.to=e.target.value;render(false)};
  $('content').querySelectorAll('[data-period]').forEach(b=>b.addEventListener('click',()=>{state.period=b.dataset.period;render(false)}));
