@@ -302,7 +302,7 @@ function operations(){
  let form='';
  if(isReceipt)form=common+
  field('opProduct','Product / packaging','<select id="opProduct">'+productCatalog().map(x=>'<option value="'+x.id+'">'+esc(x.grade+' — '+x.pack)+'</option>').join('')+'</select>')+
- field('opQty','Quantity','<input id="opQty" type="number" min="1" step="1">')+
+ field('opQty','Quantity (individual stock units)','<input id="opQty" type="number" min="1" step="1">')+
  field('opLocation','Received at','<select id="opLocation">'+['Warehouse 1','Warehouse 2','Warehouse 3','Shop 1','Shop 2'].map(x=>'<option>'+x+'</option>').join('')+'</select>')+
  f('opEmployee','Received by (employee) *')+f('opReference','Supplier waybill / reference *')+
  '</div><button class="primary" id="saveOperation">Record GP receipt in session</button>';
@@ -415,4 +415,5 @@ $('closeRoleDialog').onclick=()=>$('roleDialog').hidden=true;
 $('closeConfirmDialog').onclick=$('closeConfirm').onclick=()=>$('confirmDialog').hidden=true;
 for(const id of ['roleDialog','confirmDialog'])$(id).addEventListener('click',e=>{if(e.target===$(id))$(id).hidden=true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('roleDialog').hidden=true;$('confirmDialog').hidden=true}});
+window.addEventListener('beforeunload',e=>{if(sessionRecords.sales.length||sessionRecords.tranches.length||sessionRecords.customers.length||sessionRecords.stockReceipts.length||sessionRecords.movements.length||sessionRecords.closings.length||sessionRecords.stockSnapshot){e.preventDefault();e.returnValue='';}});
 render();
