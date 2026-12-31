@@ -68,3 +68,11 @@ Shop cash net movement from these example transactions = 30,000,000 + 4,000,000 
 
 ## Production gate
 No production switch or direct database integration in this PR. Finish Stage 0b (real schema baseline and security). Verify permissions, atomic server posting, proof upload, price/tax history, bank matches, customer allocations, test migration/rollback and backups before replacing the older authorized POS.
+
+## Owner revision — Admin-only master data and official deployment (2026-12-31)
+
+- Admin/Owner manages **Big / Cash and Credit customer master records**. Shop employees can select registered customer type and customer in New Sale, but do not add or edit customer master data. Walk-ins are for immediate-payment pickup sales.
+- Admin/Owner manages **warehouse receiving, stock transfer setup and product catalog**. Shops can prepare **unsubmitted tranche requests**, without authorization to complete stock dispatch or edit warehouse stock. A warehouse employee can be named in evidence fields, but the untrusted browser role selector is not an access control.
+- The old beta supports **4×4L carton, 12×1L carton, 4×5L carton, 25L pail and 208L drum**. Product grades and actual SKU/packaging combinations require verified source data. The UI has an Admin-only expandable, searchable catalog; no claim is made that the 5 initial examples are the entire GP product inventory.
+- **Official deployment only:** use existing `https://sabrinibrahim3.github.io/gp-lubricants-pos/app/` after the reviewed PR is merged and the protected Pages deployment passes. Do not use third-party raw GitHub preview hosts. PR branch is not live until approved/merged.
+- **Backend integration gate:** role permissions must be enforced by Supabase Auth/RLS/Edge Functions before live customer, product, warehouse or financial operations. Stage 0b schema-only baseline and verified opening balances remain prerequisites.
