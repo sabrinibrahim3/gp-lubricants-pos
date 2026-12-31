@@ -121,7 +121,34 @@ function reports(){
  (a.byProduct.length?a.byProduct.map(x=>'<tr><td>'+esc(x.product)+'</td><td>'+x.received+'</td><td>'+x.sold+'</td><td>'+x.remaining+'</td><td>'+money(x.salesETB)+'</td></tr>').join(''):'<tr><td colspan="5" class="empty">No entries for this period.</td></tr>')+'</tbody></table></div></div>'+
  '<div class="warning-note">These are amounts before VAT / withholding. Permanent audit-ready reconciliation requires verified opening stock and bank balances, unique posted invoices, approved transfers and deposit confirmation.</div>';
 }
+function products(){
+ if(!isAdmin())return pageHead('Products','Admin-managed only.');
+ const rows=productCatalog();
+ return pageHead('Product Catalog','Products are set up here by Admin. Add every actual grade and packaging from GP invoices or approved stock records, without guessed quantities or prices.')+
+ '<div class="panel"><h2 class="section-title">Add product</h2><div class="form-grid">'+
+ '<div class="field"><label for="newGrade">Product grade / name *</label><input id="newGrade" maxlength="90" placeholder="e.g. 15W40, SAE90"></div>'+
+ '<div class="field"><label for="newPack">Packaging *</label><select id="newPack">'+packagingOptions.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join('')+'</select></div>'+
+ '<div class="field"><label for="newUnit">Unit type</label><select id="newUnit"><option value="ctn">Carton</option><option value="pail">Pail</option><option value="drum">Drum</option><option value="pcs">Piece</option></select></div>'+
+ '<div class="field"><label for="newPer">Pieces per pack</label><input type="number" id="newPer" min="1" step="1" value="4"></div>'+
+ '</div><button id="addProduct" class="primary">Add Product</button><p class="field-hint">The earlier V8 POS supports 4×4L, 12×1L, 4×5L, 25L pail and 208L drum. Use the product name and packaging from the actual GP catalogue. Prices and stock must be authorized separately.</p></div>'+
+ '<div class="panel"><h2 class="section-title">Product list ('+rows.length+')</h2>'+
+ '<div class="field"><label for="catalogSearch">Search all grades and packaging</label><input id="catalogSearch" type="search" placeholder="Type grade or packaging"></div>'+
+ '<div class="table-wrap"><table class="item-table" id="catalogTable"><thead><tr><th>Grade</th><th>Packaging</th><th>Unit</th><th>Pack pieces</th></tr></thead><tbody>'+
+ rows.map(p=>'<tr><td>'+esc(p.grade)+'</td><td>'+esc(p.pack)+'</td><td>'+esc(p.unit)+'</td><td>'+p.per+'</td></tr>').join('')+
+ '</tbody></table></div></div><div class="warning-note">Changes stay in this browser session. The full production product list will be loaded from the authorized Supabase products table when Stage 0b and secure integration are ready.</div>';
+}
+function addProduct(){
+ if(!isAdmin())return alert('Only Admin can add products.');
+ const grade=$('newGrade')?.value.trim(),pack=$('newPack')?.value,unit=$('newUnit')?.value,per=Number($('newPer')?.value);
+ if(!grade||!pack||!unit||!Number.isSafeInteger(per)||per<1)return alert('Enter grade, packaging, unit and valid pack pieces.');
+ if(productCatalog().some(p=>p.grade.toLowerCase()===grade.toLowerCase()&&p.pack.toLowerCase()===pack.toLowerCase()))return alert('That product and packaging is already registered.');
+ const id=productCatalog().reduce((n,p)=>Math.max(n,p.id),0)+1;
+ sessionRecords.products.push({id,grade,pack,unit,per,price:0,stock:{}});
+ render(false);
+ showConfirm('Product added for review','<p>'+esc(grade)+' — '+esc(pack)+' is now selectable in sales, receiving and tranche entry.</p><div class="warning-note">Browser session only; no product has been created in Supabase.</div>');
+}
 function customers(){
+ if(!isAdmin())return pageHead('Big / Credit Customers','Admin setup only.');
  const rows=customerCatalog();
  return pageHead('Big Customers','Add, edit and review big customers. New entries stay in this browser session only.')+
  '<div class="panel"><h2 class="section-title">Add big customer</h2><div class="form-grid">'+
@@ -138,6 +165,7 @@ function customers(){
  '</tbody></table></div></div><div class="notice">Newly added customers are available for sales and tranche entry in this tab only. No contacts are uploaded to a public database.</div>';
 }
 function addBigCustomer(){
+ if(!isAdmin())return alert('Only Admin can register Big and Credit customers.');
  const name=$('bigName').value.trim(),phone=$('bigPhone').value.trim(),type=$('bigType').value,limit=Number($('bigLimit').value),note=$('bigNote').value.trim();
  if(!name)return alert('Enter the business or customer name.');
  if(customerCatalog().some(c=>c.name.toLowerCase()===name.toLowerCase()))return alert('Customer name already exists.');
@@ -147,6 +175,7 @@ function addBigCustomer(){
  showConfirm('Big customer added','<p>'+esc(name)+' can now be selected in New Sale and Tranche.</p><div class="warning-note">The record is not stored in the live database.</div>');
 }
 function editBigCustomer(id){
+ if(!isAdmin())return alert('Only Admin can edit customers.');
  const c=sessionRecords.customers.find(c=>c.id===id);if(!c)return;
  const name=prompt('Edit customer name',c.name);if(name===null)return;
  const clean=name.trim();if(!clean)return alert('Customer name is required.');
@@ -264,6 +293,7 @@ function saveOperation(){
  const v=id=>$(id)?.value?.trim()||'',date=v('opDate'),employee=v('opEmployee'),ref=v('opReference');
  if(!date||!employee||!ref)return alert('Date, employee and reference are required.');
  if(state.page==='receive'){
+  if(!isAdmin())return alert('Only Admin may record warehouse stock receiving.');
   const qty=Number(v('opQty')),p=productCatalog().find(x=>x.id===Number(v('opProduct')));
   if(!p||!Number.isSafeInteger(qty)||qty<1)return alert('Enter a valid quantity.');
   sessionRecords.stockReceipts.push({date,employee,ref,qty,productId:p.id,product:p.grade+' '+p.pack,location:v('opLocation'),supplier:'GP'});
@@ -321,7 +351,7 @@ function simplePage(){
  return pageHead(title,sub)+'<div class="panel"><h2 class="section-title">'+esc(action)+' · layout preview</h2><div class="form-grid">'+fields.map(f=>'<div class="field"><label>'+esc(f)+'</label><input readonly placeholder="Available after integration"></div>').join('')+'</div><p class="field-hint">This screen is a design preview. No records can be posted.</p><div style="margin-top:17px"><button class="secondary-button" id="explainAction">View planned workflow</button></div></div>'
 }
 function render(resetScroll=true){
- nav();const fn={home:overview,stock,sell,flow,reports,customers,dispatch,accounts,exceptions,expenses:operations,deposit:operations,receive:operations,payments:operations,closing};$('content').innerHTML=(fn[state.page]||simplePage)();
+ nav();const fn={home:overview,stock,sell,flow,reports,customers,products,dispatch,accounts,exceptions,expenses:operations,deposit:operations,receive:operations,payments:operations,closing};$('content').innerHTML=(fn[state.page]||simplePage)();
  $('content').querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
  document.querySelectorAll('.nav-item,.mobile-tab').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
  $('content').querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>window.print());
@@ -332,6 +362,9 @@ function render(resetScroll=true){
  $('content').querySelectorAll('[data-period]').forEach(b=>b.addEventListener('click',()=>{state.period=b.dataset.period;render(false)}));
  const s=$('stockSearch');if(s){s.oninput=()=>{state.search=s.value;const start=s.selectionStart;render(false);const next=$('stockSearch');next.focus();next.setSelectionRange(start,start)};$('stockLocation').onchange=e=>{state.location=e.target.value;render(false)}}
  if($('addBigCustomer'))$('addBigCustomer').onclick=addBigCustomer;
+ if($('addProduct'))$('addProduct').onclick=addProduct;
+ if($('catalogSearch'))$('catalogSearch').oninput=e=>{const q=e.target.value.toLowerCase();$('catalogTable').querySelectorAll('tbody tr').forEach(row=>row.hidden=!row.textContent.toLowerCase().includes(q))};
+ if($('newPack'))$('newPack').onchange=e=>{const p=e.target.value;$('newPer').value=p.startsWith('4x')?4:p.startsWith('12x')?12:1;$('newUnit').value=p.includes('carton')?'ctn':p.includes('pail')?'pail':'drum'};
  $('content').querySelectorAll('[data-match-deposit]').forEach(b=>b.onclick=()=>matchDeposit(Number(b.dataset.matchDeposit)));
  $('content').querySelectorAll('[data-edit-customer]').forEach(b=>b.onclick=()=>editBigCustomer(b.dataset.editCustomer));
  if($('saleProduct')){$('saleProduct').onchange=e=>{state.product=+e.target.value;state.unitPrice=null;state.paid=0;render(false)};if($('salePrice'))$('salePrice').onchange=e=>{state.unitPrice=Number(e.target.value);render(false)};$('saleQty').onchange=e=>{state.qty=Math.max(1,Math.floor(Number(e.target.value)||1));render(false)};$('saleMethod').onchange=e=>{state.method=e.target.value};$('saleCustomer').onchange=e=>{state.saleCustomer=e.target.value};$('saleSplit').onchange=e=>{state.split=e.target.checked;state.paid=0;render(false)};if($('salePaid'))$('salePaid').oninput=e=>{state.paid=Number(e.target.value)||0;const r=$('saleRemaining');if(r)r.value=money(Math.max(0,calculate()-state.paid))};$('previewSale').onclick=addSale}
