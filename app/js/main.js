@@ -208,8 +208,20 @@ function accounts(){
  groups.map(holder=>'<div class="panel"><h2 class="section-title">'+esc(holder)+'</h2><div class="table-wrap"><table class="item-table"><thead><tr><th>Account</th><th>Money in</th><th>Money out</th><th>Net movement</th><th>Opening balance</th></tr></thead><tbody>'+
  accountCatalog.filter(a=>a.holder===holder).map(a=>{const rows=movementLines(sessionRecords,state.period,a.id,nowDate(),state.from,state.to);const income=rows.filter(x=>x.direction==='in').reduce((n,x)=>n+x.amount,0),out=rows.filter(x=>x.direction==='out').reduce((n,x)=>n+x.amount,0);return '<tr><td>'+esc(a.label)+'</td><td>'+money(income)+'</td><td>'+money(out)+'</td><td>'+money(income-out)+'</td><td>Not loaded</td></tr>'}).join('')+
  '</tbody></table></div></div>').join('')+
- '<div class="notice">Bank/holder combinations are account setup placeholders, not confirmations that every account exists. Confirm or remove each with the owner before production. No balances have been invented.</div>';
+ '<div class="panel"><h2>Deposit reconciliation (in transit until bank matched)</h2><div class="table-wrap"><table class="item-table"><thead><tr><th>Shop cash</th><th>Destination bank</th><th>Amount</th><th>Deposit slip</th><th>Status</th><th></th></tr></thead><tbody>'+
+ (sessionRecords.movements.filter(m=>m.type==='deposit').length?sessionRecords.movements.map((m,i)=>({m,i})).filter(x=>x.m.type==='deposit').map(({m,i})=>'<tr><td>'+esc(accountName(m.from))+'</td><td>'+esc(accountName(m.to))+'</td><td>'+money(m.amount)+'</td><td>'+esc(m.ref)+'</td><td>'+esc(m.status==='confirmed'?'Matched: '+(m.bankRef||''):'In transit')+'</td><td>'+(state.role==='Admin / Owner'&&m.status!=='confirmed'?'<button class="secondary-button" data-match-deposit="'+i+'">Match to bank reference</button>':'—')+'</td></tr>').join(''):'<tr><td colspan="6" class="empty">No cash-to-bank deposits entered.</td></tr>')+'</tbody></table></div></div>'+
+ '<div class="notice">Bank/holder combinations are configuration candidates, not confirmed active accounts. Match bank deposits only using actual statement evidence; this preview is not an authenticated approval system. No opening balances have been invented.</div>';
 }
+function matchDeposit(index){
+ if(state.role!=='Admin / Owner')return alert('Only the Admin/Owner workspace can mark deposits matched in this preview.');
+ const m=sessionRecords.movements[index];if(!m||m.type!=='deposit'||m.status==='confirmed')return;
+ const bankRef=prompt('Enter exact bank statement reference for this deposit:');
+ if(bankRef===null)return;
+ if(!bankRef.trim())return alert('Bank statement reference is required.');
+ m.status='confirmed';m.bankRef=bankRef.trim();render(false);
+ showConfirm('Session-only bank match','<p>Deposit '+esc(m.ref)+' has been marked matched to '+esc(m.bankRef)+' in this browser tab.</p><div class="warning-note">Not verified against any actual bank statement or approved by production access controls.</div>');
+}
+
 function exceptions(){return pageHead('Exceptions','Differences stay visible until reviewed. This is a sample list.')+'<div class="panel">'+demo.exceptions.map(e=>'<div class="entry"><div class="entry-top"><b>'+esc(e.title)+'</b><span class="status pending">'+esc(e.severity)+'</span></div><div class="entry-detail">'+esc(e.detail)+'</div></div>').join('')+'</div>'}
 function operations(){
  const field=(id,label,control)=>'<div class="field"><label for="'+id+'">'+label+'</label>'+control+'</div>';
@@ -312,6 +324,7 @@ function render(resetScroll=true){
  $('content').querySelectorAll('[data-period]').forEach(b=>b.addEventListener('click',()=>{state.period=b.dataset.period;render(false)}));
  const s=$('stockSearch');if(s){s.oninput=()=>{state.search=s.value;const start=s.selectionStart;render(false);const next=$('stockSearch');next.focus();next.setSelectionRange(start,start)};$('stockLocation').onchange=e=>{state.location=e.target.value;render(false)}}
  if($('addBigCustomer'))$('addBigCustomer').onclick=addBigCustomer;
+ $('content').querySelectorAll('[data-match-deposit]').forEach(b=>b.onclick=()=>matchDeposit(Number(b.dataset.matchDeposit)));
  $('content').querySelectorAll('[data-edit-customer]').forEach(b=>b.onclick=()=>editBigCustomer(b.dataset.editCustomer));
  if($('saleProduct')){$('saleProduct').onchange=e=>{state.product=+e.target.value;state.unitPrice=null;state.paid=0;render(false)};if($('salePrice'))$('salePrice').onchange=e=>{state.unitPrice=Number(e.target.value);render(false)};$('saleQty').onchange=e=>{state.qty=Math.max(1,Math.floor(Number(e.target.value)||1));render(false)};$('saleMethod').onchange=e=>{state.method=e.target.value};$('saleCustomer').onchange=e=>{state.saleCustomer=e.target.value};$('saleSplit').onchange=e=>{state.split=e.target.checked;state.paid=0;render(false)};if($('salePaid'))$('salePaid').oninput=e=>{state.paid=Number(e.target.value)||0;const r=$('saleRemaining');if(r)r.value=money(Math.max(0,calculate()-state.paid))};$('previewSale').onclick=addSale}
  if($('flowAccount')){$('flowAccount').onchange=e=>{state.flowAccount=e.target.value;render(false)};$('flowPeriod').onchange=e=>{state.period=e.target.value;render(false)};$('flowPrint').onclick=()=>window.print()}
