@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#17283c">
-  <meta name="description" content="GP Lubricants POS — interface preview with demonstration data only">
-  <title>GP Lubricants · Interface Preview</title>
+  <meta name="description" content="GP Lubricants operations workspace — session-only entry and reconciliation">
+  <title>GP Lubricants · Operations Workspace</title>
   <link rel="icon" href="../assets/gp-general-petroleum-official.webp" type="image/webp">
   <link rel="stylesheet" href="./css/app.css">
 </head>
@@ -22,13 +22,13 @@
         <button id="roleButton" class="role-button" type="button" aria-label="Change preview role">Shop 1 ⌄</button>
       </div>
     </header>
-    <div class="demo-warning" role="status"><strong>Browser-session workspace.</strong> Sales and tranches can be entered and reviewed, but they are NOT saved to Supabase, shared between devices, or posted to actual accounts. Keep using the existing V8 beta for authorized business transactions.</div>
+    <div class="demo-warning" role="status"><strong>Browser-session workspace.</strong> You can enter sales, GP receipts, tranches, expenses and bank movements to test reconciliation, but they disappear on refresh. No records are posted to actual accounts. Do not use this public workspace for real customer or financial data.</div>
     <div class="workspace">
       <aside class="sidebar" aria-label="Main navigation">
         <div class="side-heading" id="navHeading">SHOP 1</div>
         <nav id="navigation" aria-label="Section navigation"></nav>
         <div class="side-bottom">
-          <div class="side-mini"><span class="online-dot"></span> Preview mode · no database</div>
+          <div class="side-mini"><span class="online-dot"></span> Session only · no database</div>
           <p>GP Lubricants<br><small>Simple. Accurate. Traceable.</small></p>
         </div>
       </aside>
@@ -38,8 +38,8 @@
   </div>
   <div id="roleDialog" class="dialog-backdrop" hidden>
     <div class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="roleTitle">
-      <div class="dialog-head"><h2 id="roleTitle">Preview a workspace</h2><button class="ghost icon-only" id="closeRoleDialog" aria-label="Close">✕</button></div>
-      <p class="muted">Switch between example interfaces. No sign-in or permissions are active in this demo.</p>
+      <div class="dialog-head"><h2 id="roleTitle">Choose workspace</h2><button class="ghost icon-only" id="closeRoleDialog" aria-label="Close">✕</button></div>
+      <p class="muted">Switch between work areas for interface review. Access permissions are not active yet.</p>
       <div id="roleOptions" class="role-options"></div>
     </div>
   </div>
@@ -47,7 +47,7 @@
     <div class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
       <div class="dialog-head"><h2 id="confirmTitle">Preview confirmation</h2><button class="ghost icon-only" id="closeConfirmDialog" aria-label="Close">✕</button></div>
       <div id="confirmBody"></div>
-      <div class="dialog-actions"><button id="closeConfirm" class="primary">Close preview</button></div>
+      <div class="dialog-actions"><button id="closeConfirm" class="primary">Close</button></div>
     </div>
   </div>
   <script type="module" src="./js/main.js"></script>
