@@ -37,7 +37,7 @@ export const demo = Object.freeze({
  exceptions:[
  {severity:'Needs review',title:'Unconfirmed deposit',detail:'Example DP-2026-0005 · Shop 1 → CBE · 25,000 ETB'},
  {severity:'Needs review',title:'Physical stock count not approved',detail:'Example Warehouse 2 · 15W40 25L'},
- {severity:'Information',title:'Unapplied customer advance',detail:'Example Example Garage · 13,000 ETB'}
+ {severity:'Information',title:'Unapplied customer advance',detail:'Example Garage · 13,000 ETB'}
  ],
  metrics:{sales:200000,collections:250000,oldDebt:50000,stock:1824}
 });
