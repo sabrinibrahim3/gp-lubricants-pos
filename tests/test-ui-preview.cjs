@@ -63,7 +63,7 @@ for(const f of ['app/js/main.js','app/js/mock.js','app/js/accounting.js','app/js
 
 const accounting=fs.readFileSync('app/js/accounting.js','utf8');
 assert.ok(!/fetch\(|localStorage|sessionStorage|createClient|\.rpc\(/.test(accounting));
-const a=new Function(accounting.replace(/^export /gm,'')+';return {summary,movementLines,inPeriod,accountCatalog};')();
+const a=new Function(accounting.replace(/^export /gm,'')+';return {summary,movementLines,inPeriod,accountCatalog,creditAllowed,saleQuantityPieces};')();
 const rec={
  stockReceipts:[{date:'2026-12-31',productId:1,product:'15W40 4×4L carton',qty:1000}],
  sales:[{date:'2026-12-31',productId:1,product:'15W40 4×4L carton',qty:500,total:50000000,paid:30000000,remainder:20000000,account:'Shop 1 Cash',ref:'TEST-S1',customer:'Test only'}],
@@ -73,8 +73,7 @@ const rec={
   {date:'2026-12-31',type:'collection',account:'Shop 1 Cash',amount:4000000,note:'Old invoice',ref:'TEST-C1'}
  ]};
 const view=a.summary(rec,'This month','2026-12-31');
-assert.equal(view.received,1000);
-assert.equal(view.sold,500);
+assert.ok(!('received' in view)&&!('sold' in view),'Do not aggregate mixed stock units');
 assert.equal(view.byProduct[0].remaining,500);
 assert.equal(view.gross,50000000);
 assert.equal(view.paid,30000000);
@@ -91,4 +90,31 @@ assert.equal(a.movementLines(rec,'This month','Deposits in Transit','2026-12-31'
 assert.equal(a.summary(rec,'This month','2027-01-15').gross,0);
 assert.equal(a.summary(rec,'This quarter','2026-12-31').gross,50000000);
 assert.equal(a.summary(rec,'This year','2026-12-31').gross,50000000);
+
+// C1: strict credit limits, including existing debt and zero-credit accounts.
+assert.equal(a.creditAllowed({limit:0,debt:0,existingUnpaid:0,newUnpaid:1}),false);
+assert.equal(a.creditAllowed({limit:0,debt:0,existingUnpaid:0,newUnpaid:0}),true);
+assert.equal(a.creditAllowed({limit:100,debt:90,existingUnpaid:5,newUnpaid:6}),false);
+assert.equal(a.creditAllowed({limit:100,debt:90,existingUnpaid:5,newUnpaid:5}),true);
+assert.equal(a.creditAllowed({limit:100,debt:101,existingUnpaid:0,newUnpaid:1}),false);
+assert.match(ui,/creditAllowed\(\{limit:registered.limit,debt:registered.debt/);
+// C2: each product/packaging is separate, no physical totals across mixed pack types.
+const mixed=a.summary({
+ stockReceipts:[{date:'2026-12-31',productId:1,product:'15W40 4x4',qty:8},{date:'2026-12-31',productId:2,product:'SAE 140 25L',qty:2}],
+ sales:[{date:'2026-12-31',productId:1,product:'15W40 4x4',qty:4,total:100,paid:100,remainder:0}],
+ movements:[]
+},'This month','2026-12-31');
+assert.equal(mixed.byProduct.length,2);
+assert.deepEqual(mixed.byProduct.map(p=>p.remaining),[4,2]);
+assert.ok(!('received' in mixed)&&!('sold' in mixed));
+assert.ok(!/a\.received\+|a\.sold\+|a\.received-a\.sold/.test(ui));
+// C3: sale quantity is explicit per piece or full pack; stock is always individual units.
+assert.equal(a.saleQuantityPieces(3,'pack',4),12);
+assert.equal(a.saleQuantityPieces(3,'pcs',4),3);
+assert.equal(a.saleQuantityPieces(2,'pack',12),24);
+assert.throws(()=>a.saleQuantityPieces(1.5,'pack',4));
+assert.throws(()=>a.saleQuantityPieces(1,'invalid',4));
+assert.match(ui,/id="saleUnit"/);
+assert.match(ui,/qty:pieces,enteredQty:qty,sellingUnit:state.saleUnit/);
+console.log('PASS: C1-C3 credit limits, mixed stock units and sale pack conversion');
 console.log('PASS: session-only reconciliation, cash classification, pending deposits, quantities, and periods');

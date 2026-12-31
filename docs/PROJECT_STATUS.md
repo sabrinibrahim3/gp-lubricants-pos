@@ -75,3 +75,11 @@
 - 35 grade+packaging records, 4 stated locations: Shop 1, Shop 2, Sedil, Store 2.
 - Public app code adds product identifiers and packaging descriptions only. Exact physical quantities are supplied separately to owner as a private local JSON import, with row validation; no confidential inventory data committed to public repo.
 - Snapshot is not a live count nor approved Jan 2027 opening. Flag packaging assumptions and ATF labeling for review before authorization.
+
+## Preview audit fixes — Claude C1/C2/C3 (2026-12-31)
+- **C1 credit:** Limit zero blocks any new unpaid sale. Include existing approved customer debt (as available in session) plus other session unpaid invoices and the proposed unpaid amount. Pure helper and regression tests added. Production must evaluate the real ledger atomically on the server.
+- **C2 stock:** Removed the misleading total that summed piece/carton/pail/drum counts. Reports show product-specific quantities only; mixed stock formats must not be added.
+- **C3 unit selection:** Sale form explicitly chooses individual units or a full pack (where `pieces_per_pack > 1`); entered pack quantity is converted to individual stock pieces while price is per selected selling unit. Tested 4-piece and 12-piece pack conversions.
+- A browser navigation/refresh warning now appears when there are unsaved session records; there is still no persistence or authenticated ledger.
+- **C4 and C5 pending owner review:** Decide if public preview can show bank holder labels; verify Nova classification, GL-5 product packaging and Bi-Fluid `0.25ml` text against source before approving master data.
+- This is strictly a UI-test fix. **Stage 0b schema-only export is not complete; opening balances remain unauthorized.**

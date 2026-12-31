@@ -37,11 +37,10 @@ export function summary(records,period='This month',now=formatDate(),from='',to=
  const collectedOld=total(movements.filter(m=>m.type==='collection').map(m=>m.amount));
  const expenses=total(movements.filter(m=>m.type==='expense').map(m=>m.amount));
  const deposits=total(movements.filter(m=>m.type==='deposit').map(m=>m.amount));
- const received=receipts.reduce((n,x)=>n+Number(x.qty),0),sold=sales.reduce((n,x)=>n+Number(x.qty),0);
  const byProduct=new Map();
  for(const row of receipts){const k=row.productId;const entry=byProduct.get(k)||{product:row.product,received:0,sold:0,salesETB:0};entry.received+=Number(row.qty);byProduct.set(k,entry);}
  for(const row of sales){const k=row.productId;const entry=byProduct.get(k)||{product:row.product,received:0,sold:0,salesETB:0};entry.sold+=Number(row.qty);entry.salesETB=round(entry.salesETB+Number(row.total));byProduct.set(k,entry);}
- return {sales,receipts,movements,byProduct:[...byProduct.values()].map(e=>({...e,remaining:e.received-e.sold})),gross,paid,due,receiptDifference:round(gross-paid-due),collectedOld,expenses,deposits,received,sold};
+ return {sales,receipts,movements,byProduct:[...byProduct.values()].map(e=>({...e,remaining:e.received-e.sold})),gross,paid,due,receiptDifference:round(gross-paid-due),collectedOld,expenses,deposits};
 }
 export function movementLines(records,period,account='All accounts',now=formatDate(),from='',to=''){
  const lines=[];
@@ -53,4 +52,18 @@ export function movementLines(records,period,account='All accounts',now=formatDa
   else lines.push({date:m.date,account:m.account,type:m.type==='expense'?'Expense':'Older invoice receipt',details:m.note,ref:m.ref,amount:round(m.amount),direction:m.type==='expense'?'out':'in',classification:m.type==='expense'?'expense':'collection'});
  }
  return lines.filter(x=>inPeriod(x.date,period,now,from,to)&&(account==='All accounts'||x.account===account)).sort((a,b)=>b.date.localeCompare(a.date));
+}
+
+// These calculations are preview-only. In production enforce both inside a posting transaction.
+export function creditAllowed({limit,debt=0,existingUnpaid=0,newUnpaid}){
+ const values=[limit,debt,existingUnpaid,newUnpaid].map(Number);
+ return values.every(x=>Number.isFinite(x)&&x>=0)&&values[1]+values[2]+values[3]<=values[0]+1e-9;
+}
+export function saleQuantityPieces(quantity,unit,piecesPerPack){
+ const qty=Number(quantity),per=Number(piecesPerPack);
+ if(!Number.isSafeInteger(qty)||qty<1||!Number.isSafeInteger(per)||per<1)throw new Error('Quantity and pack conversion must be positive integers');
+ if(!['pcs','pack'].includes(unit))throw new Error('Unknown sale quantity unit');
+ const pieces=unit==='pack'?qty*per:qty;
+ if(!Number.isSafeInteger(pieces))throw new Error('Quantity is too large');
+ return pieces;
 }
