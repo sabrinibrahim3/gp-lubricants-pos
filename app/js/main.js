@@ -179,6 +179,13 @@ function addSale(){
  if(!Number.isFinite(paid)||paid<0||paid>total)return alert('First payment must be between zero and sale total.');
  if(state.split&&Number(state.paid)<total&&customer==='Walk-in')return alert('Choose a registered customer for unpaid credit sales.');
  if(!state.split&&payment==='Credit'&&customer==='Walk-in')return alert('Choose a registered customer for credit sales.');
+ const dueNow=Math.round((total-paid)*100)/100;
+ const registered=customerCatalog().find(c=>c.name===customer);
+ if(dueNow>0&&(!registered||registered.type!=='Credit'))return alert('Unpaid sales require a registered Credit customer. Big / Cash customers cannot buy on credit.');
+ if(dueNow>0&&registered.limit>0){
+  const existing=sessionRecords.sales.filter(x=>x.customer===customer).reduce((n,x)=>n+Number(x.remainder),0);
+  if(existing+dueNow>registered.limit)return alert('This sale exceeds the session credit limit for this customer. Ask admin to review.');
+ }
  const sale={date:nowDate(),account:payment==='Cash'?shop()+' Cash':payment,productId:product.id,ref:nextReference('LOCAL-S',sessionRecords.sales),product:product.grade+' '+product.pack,qty,customer,price:state.unitPrice===null?product.price:state.unitPrice,total,payment,paid:Math.round(paid*100)/100,remainder:Math.round((total-paid)*100)/100,secondMethod:state.split?secondMethod:null,shop:shop(),time:new Date().toLocaleString()};
  sessionRecords.sales.push(sale);render(false);
  showConfirm('Sale added to browser session','<p><b>'+esc(sale.ref)+'</b> · '+esc(sale.product)+'</p><p>Qty: '+sale.qty+' · Subtotal: '+money(sale.total)+'</p><p>First payment: '+money(sale.paid)+' · Remaining: '+money(sale.remainder)+'</p><div class="warning-note">Not a tax invoice. No verified bank balance, physical stock or customer ledger was changed. This record exists in this open page only.</div>');
