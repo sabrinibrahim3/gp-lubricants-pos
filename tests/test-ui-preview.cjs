@@ -12,9 +12,10 @@ assert.ok(!externalAssets.test(html),'Preview must not load external scripts or 
 for(const name of ['Beyan','Negash','Coop']) {
   assert.ok(!new RegExp('\\b'+name+'\\b','i').test(mock),'Potential real customer name in public mock data: '+name);
 }
-for(const name of ['Demo Customer A','Sample Trading','Example Garage']) {
-  assert.ok(mock.includes(name),'Expected clearly fictitious customer: '+name);
-}
+assert.match(mock,/customers:\[\]/);
+assert.match(mock,/pending:\[\]/);
+assert.match(mock,/money:\[\]/);
+assert.ok(!/Demo Customer A|Sample Trading|Example Garage/.test(mock),'No customer examples in public pages');
 assert.match(html,/Browser-session workspace/);
 assert.match(html,/assets\/gp-general-petroleum-official\.webp/);
 assert.match(css,/@media\(max-width:780px\)/);
@@ -25,10 +26,14 @@ assert.match(ui,/Automatic remainder/);
 assert.match(ui,/Add to session sales/);
 assert.match(ui,/Add tranche to session/);
 assert.match(ui,/Add big customer/);
+assert.match(ui,/Record GP receipt in session/);
+assert.match(ui,/Record expense in session/);
+assert.match(ui,/Record deposit in session/);
+assert.match(ui,/Print \/ Save PDF/);
 assert.match(ui,/customerCatalog/);
 assert.match(ui,/data-edit-customer/);
 assert.match(ui,/sessionRecords/);
-assert.match(ui,/No bank balance, stock or customer balance was changed/);
+assert.match(ui,/No verified bank balance, physical stock or customer ledger was changed/);
 assert.ok(!/createClient|https:\/\/.*supabase\.co|\.from\(|\.rpc\(|fetch\(/.test(ui),'Preview must not connect to a database');
 assert.ok(!/createClient|https:\/\/.*supabase\.co|\.from\(|\.rpc\(|fetch\(/.test(mock),'Mock must not connect to a database');
 assert.ok(!/localStorage|sessionStorage/.test(ui+mock),'Preview must not store sensitive state');
