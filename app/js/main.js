@@ -1,4 +1,5 @@
 import {demo} from './mock.js';
+import {sourceCatalog,expectedStockSnapshotDate,sourceLocations} from './products.js';
 import {accountCatalog,summary,movementLines,formatDate} from './accounting.js';
 const $=id=>document.getElementById(id), money=v=>new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(v)||0)+' ETB';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -11,9 +12,9 @@ const definitions={
  'Shop 2':[['home','⌂','Home'],['sell','▤','New Sale'],['dispatch','▣','Tranche Request'],['payments','▣','Receive Payment'],['flow','⇅','Money Flow'],['stock','▦','Check Stock'],['deposit','⇧','Deposit Cash'],['closing','✓','Close Day'],['reports','▥','Reports']],
  'Admin / Owner':[['home','⌂','Home'],['reports','▥','Reports'],['flow','⇅','Money Flow'],['expenses','−','Expenses'],['customers','♙','Big / Credit Customers'],['products','▦','Products'],['receive','＋','Warehouse: Receive'],['transfer','⇄','Warehouse: Transfer'],['stock','▦','Stock'],['dispatch','▣','Dispatch / Tranche'],['exceptions','⚑','Exceptions'],['accounts','▤','Accounts'],['staff','♧','Staff & Setup']]
 };
-const sessionRecords={sales:[],tranches:[],customers:[],products:demo.products.map(p=>({...p})),customerCounter:0,stockReceipts:[],movements:[],closings:[]};
+const sessionRecords={sales:[],tranches:[],customers:[],products:sourceCatalog.map(p=>({...p})),customerCounter:0,stockReceipts:[],movements:[],closings:[],stockSnapshot:null};
 const productCatalog=()=>sessionRecords.products;
-const packagingOptions=['4x4L carton','12x1L carton','4x5L carton','25L pail','208L drum'];
+const packagingOptions=['1x12','4x4','4x5','20L','25L','208L','GL-5','0.25ml'];
 const usedRef={};
 const accountName=id=>accountCatalog.find(a=>a.id===id)?.label||id;
 const accountSelect=(selected='',allowCredit=false)=>'<option value="">Choose account</option>'+accountCatalog.map(a=>'<option value="'+esc(a.id)+'" '+(a.id===selected?'selected':'')+'>'+esc(a.label)+'</option>').join('')+(allowCredit?'<option value="Credit">Credit / unpaid</option>':'');
@@ -125,7 +126,7 @@ function products(){
  if(!isAdmin())return pageHead('Products','Admin-managed only.');
  const rows=productCatalog();
  return pageHead('Product Catalog','Products are set up here by Admin. Add every actual grade and packaging from GP invoices or approved stock records, without guessed quantities or prices.')+
- '<div class="panel"><h2 class="section-title">Add product</h2><div class="form-grid">'+
+ '<div class="panel"><h2 class="section-title">Import dated stock snapshot (Admin only)</h2><p class="muted">Select the private JSON export prepared from the 3 December 2026 stock Excel. The file is processed only inside this browser tab; no upload or database call occurs.</p><input type="file" id="stockSnapshotFile" accept="application/json,.json"><p id="stockImportStatus" class="field-hint">'+(sessionRecords.stockSnapshot?'Snapshot loaded: '+esc(sessionRecords.stockSnapshot.snapshot_date)+' · '+sessionRecords.stockSnapshot.products.length+' products':'No stock snapshot loaded. Product names are available, but balances are not.')+'</p></div><div class="panel"><h2 class="section-title">Add product</h2><div class="form-grid">'+
  '<div class="field"><label for="newGrade">Product grade / name *</label><input id="newGrade" maxlength="90" placeholder="e.g. 15W40, SAE90"></div>'+
  '<div class="field"><label for="newPack">Packaging *</label><select id="newPack">'+packagingOptions.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join('')+'</select></div>'+
  '<div class="field"><label for="newUnit">Unit type</label><select id="newUnit"><option value="ctn">Carton</option><option value="pail">Pail</option><option value="drum">Drum</option><option value="pcs">Piece</option></select></div>'+
@@ -136,6 +137,25 @@ function products(){
  '<div class="table-wrap"><table class="item-table" id="catalogTable"><thead><tr><th>Grade</th><th>Packaging</th><th>Unit</th><th>Pack pieces</th></tr></thead><tbody>'+
  rows.map(p=>'<tr><td>'+esc(p.grade)+'</td><td>'+esc(p.pack)+'</td><td>'+esc(p.unit)+'</td><td>'+p.per+'</td></tr>').join('')+
  '</tbody></table></div></div><div class="warning-note">Changes stay in this browser session. The full production product list will be loaded from the authorized Supabase products table when Stage 0b and secure integration are ready.</div>';
+}
+async function importStockSnapshot(file){
+ if(!isAdmin())return alert('Admin workspace required.');
+ if(!file||file.size>1_000_000)return alert('Select a stock JSON file below 1 MB.');
+ try{
+  const parsed=JSON.parse(await file.text());
+  if(parsed.snapshot_date!==expectedStockSnapshotDate||!Array.isArray(parsed.products)||parsed.products.length!==sourceCatalog.length)throw Error('Unexpected snapshot date or product count.');
+  const seen=new Set();
+  for(const p of parsed.products){
+   const key=p.item+'|'+p.pack;
+   if(seen.has(key)||!sourceCatalog.some(x=>x.grade===p.item&&x.pack===p.pack))throw Error('Duplicate or unrecognized product '+key);
+   seen.add(key);
+   if(!['shop1','shop2','sedil','store2','total'].every(k=>Number.isSafeInteger(p[k])&&p[k]>=0))throw Error('Invalid count for '+key);
+   if(p.shop1+p.shop2+p.sedil+p.store2!==p.total)throw Error('Location totals do not match for '+key);
+  }
+  sessionRecords.stockSnapshot=parsed;
+  render(false);
+  showConfirm('Stock snapshot loaded','<p>Imported '+parsed.products.length+' product rows from 3 December 2026 with 4 recorded locations.</p><div class="warning-note">Historical reference only. Not approved December 31 stock or January 1 opening balance. Not uploaded to a server.</div>');
+ }catch(e){alert('Import rejected: '+e.message)}
 }
 function addProduct(){
  if(!isAdmin())return alert('Only Admin can add products.');
@@ -366,6 +386,7 @@ function render(resetScroll=true){
  const s=$('stockSearch');if(s){s.oninput=()=>{state.search=s.value;const start=s.selectionStart;render(false);const next=$('stockSearch');next.focus();next.setSelectionRange(start,start)};$('stockLocation').onchange=e=>{state.location=e.target.value;render(false)}}
  if($('addBigCustomer'))$('addBigCustomer').onclick=addBigCustomer;
  if($('addProduct'))$('addProduct').onclick=addProduct;
+ if($('stockSnapshotFile'))$('stockSnapshotFile').onchange=e=>importStockSnapshot(e.target.files?.[0]);
  if($('catalogSearch'))$('catalogSearch').oninput=e=>{const q=e.target.value.toLowerCase();$('catalogTable').querySelectorAll('tbody tr').forEach(row=>row.hidden=!row.textContent.toLowerCase().includes(q))};
  if($('newPack'))$('newPack').onchange=e=>{const p=e.target.value;$('newPer').value=p.startsWith('4x')?4:p.startsWith('12x')?12:1;$('newUnit').value=p.includes('carton')?'ctn':p.includes('pail')?'pail':'drum'};
  $('content').querySelectorAll('[data-match-deposit]').forEach(b=>b.onclick=()=>matchDeposit(Number(b.dataset.matchDeposit)));
