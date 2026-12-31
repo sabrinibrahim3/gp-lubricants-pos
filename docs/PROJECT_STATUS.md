@@ -50,3 +50,28 @@
 - **Preview is NOT Stage 4:** `/app/` is mock-only, with fictitious customers and sample amounts, no Supabase/database connection, authentication, persistent storage or financial posting. It must not be used for business transactions or interpreted as the production Stage 4 app.
 - **Next implementation priority:** **Stage 0b (real database baseline)** remains the next priority after this narrowly scoped preview work, when the owner resumes database tasks. No real schema baseline has been exported yet.
 - **Stage 4 safeguard:** Replace/remove `app/js/mock.js` when implementing the real production app, and add a release-blocking test that ensures demo fixtures do not ship to production.
+
+## PR #5 — Reconciliation-first browser workspace (2026-12-31)
+
+- **Status:** Draft PR for review; NOT a live, persistent POS release. All new records stay in browser session memory and are lost after refresh.
+- **Purpose:** Owner requested simplified real-looking forms (without fictional customer data) plus separate sales, stock receipts, old invoice collections, cash, banks, expenses, pending deposits, tranche evidence, daily cash closing and week/month/quarter/year/custom reports.
+- **Warehouse control:** A named warehouse employee enters receipts and prepares dispatch; in production the authorized admin controls setup, adjustments, permissions and deposit/stock approvals.
+- **Evidence:** Photo, customer, employee, location, plate, waybill and positive quantity are required to create a **session-only tranche**. The photo is shown/printable in the current page but is **not uploaded, preserved or an approved dispatch**.
+- **Accounting:** Session calculations tested against 1,000 cartons received, 500 sold, 50M ETB sales; account holders and banks are labels requiring owner verification. Pending deposits remain in transit until matched, never automatic bank receipts.
+- **No legacy changes:** V7.5, V8 beta, deployment workflow, archived backups and Supabase data remain unchanged.
+- **Next priority:** Stage 0b real schema baseline, then authenticated/atomic transaction posting, approved opening balances, RLS, audit log, protected photo storage, VAT/withholding validation, backups and real statements. Production switch is not authorized by this PR.
+- **Review checklist:** Claude validates bank/cash semantics, customer-credit separation, photo requirements, privacy of the public page, print behavior, tests and the narrow preview scope before owner merge.
+
+## PR #5 follow-up — Admin-owned master data (2026-12-31)
+
+- Products: dynamic admin-managed catalog with the earlier beta's five packaging families; authoritative product SKUs/prices still need approval/source data.
+- Customers: Admin registers Big/Cash and Credit; shop sales select customer type and registered customer. No shop customer-edit control.
+- Warehouse: receiving, transfer and product setup restricted to Admin workspace; shops may only prepare requests (no live dispatch).
+- Deployment: only official GitHub Pages `/app/` after approved PR+CI. No third-party preview domains. These are front-end-only restrictions, not authentication.
+
+## Stock workbook review (2026-12-31)
+
+- Latest owner-provided snapshot file: `Stock_3-12-2026 (2).xlsx`, dated **2026-12-03**.
+- 35 grade+packaging records, 4 stated locations: Shop 1, Shop 2, Sedil, Store 2.
+- Public app code adds product identifiers and packaging descriptions only. Exact physical quantities are supplied separately to owner as a private local JSON import, with row validation; no confidential inventory data committed to public repo.
+- Snapshot is not a live count nor approved Jan 2027 opening. Flag packaging assumptions and ATF labeling for review before authorization.
