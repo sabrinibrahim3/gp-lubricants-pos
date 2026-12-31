@@ -71,13 +71,21 @@ function overview(){
  '<div class="panel"><h2>Current session</h2><div class="flow-bridge"><span>Stock receipts</span><b>'+sessionRecords.stockReceipts.length+'</b></div><div class="flow-bridge"><span>Sales</span><b>'+sessionRecords.sales.length+'</b></div><div class="flow-bridge"><span>Tranches (not dispatched)</span><b>'+sessionRecords.tranches.length+'</b></div><div class="flow-bridge"><span>Other money movements</span><b>'+sessionRecords.movements.length+'</b></div></div>';
 }
 function stock(){
- const a=sumNow();const rows=a.byProduct;
- return pageHead('Stock movement','Trace GP receipts and sales. Only entries in this browser session are shown, not verified physical inventory.')+
- '<div class="panel"><h2 class="section-title">Quantity reconciliation — '+esc(state.period)+'</h2>'+
- '<div class="table-wrap"><table class="item-table"><thead><tr><th>Product</th><th>Received</th><th>Sold</th><th>Difference</th><th>Sales value (ETB)</th></tr></thead><tbody>'+
- (rows.length?rows.map(x=>'<tr><td>'+esc(x.product)+'</td><td>'+x.received+'</td><td>'+x.sold+'</td><td><b>'+x.remaining+'</b>'+(x.remaining<0?' <span class="status alert">Review opening stock</span>':'')+'</td><td>'+money(x.salesETB)+'</td></tr>').join(''):'<tr><td colspan="5" class="empty">No stock receipt or sale entered for this period.</td></tr>')+
- '</tbody></table></div><p class="field-hint">Received − sold = movement difference. Without approved opening stock and inter-location transfers, this is not physical closing stock.</p></div>'+
- actions([['receive','＋','Receive Stock','Register received GP cartons or pails'],['sell','▤','Record Sale','Track sold quantity and amount']]);
+ const snapshot=sessionRecords.stockSnapshot;
+ const move=sumNow();
+ const group=sourceLocations.map((x,i)=>({name:x,key:['shop1','shop2','sedil','store2'][i]}));
+ const snapshotPanel=snapshot?'<div class="panel"><div class="panel-head"><h2>Stock by location — '+esc(snapshot.snapshot_date)+'</h2><span class="tag">Historical snapshot</span></div>'+
+ '<div class="table-wrap"><table class="item-table"><thead><tr><th>Grade</th><th>Pack</th><th>Counting unit</th>'+group.map(g=>'<th>'+esc(g.name)+'</th>').join('')+'<th>Total</th><th>Review notes</th></tr></thead><tbody>'+
+ snapshot.products.map(p=>{const src=productCatalog().find(x=>x.grade===p.item&&x.pack===p.pack);return '<tr><td>'+esc(p.item)+'</td><td>'+esc(p.pack)+'</td><td>'+esc(src?.unit||'unit')+'</td>'+group.map(g=>'<td>'+p[g.key]+'</td>').join('')+'<td><b>'+p.total+'</b></td><td>'+esc(p.notes||'—')+'</td></tr>'}).join('')+
+ '</tbody></table></div><p class="field-hint">Counts in 1x12, 4x4, 4x5 and GL-5 lines are converted to individual pieces in the source workbook. Pails/drums/containers are counted as individual units. Do not add different pack types as if they were cartons.</p></div>':
+ '<div class="panel"><h2>Historical snapshot not loaded</h2><p>The private 3 December 2026 Excel stock counts are not built into this public website. Admin can import the matching JSON snapshot under <b>Products</b> to inspect all four locations without posting data online.</p></div>';
+ return pageHead('Stock — by product and location','Product register: '+productCatalog().length+' grade/packaging combinations from the uploaded stock Excel. Historical stock is not today’s physical balance.')+
+ snapshotPanel+
+ '<div class="panel"><h2 class="section-title">Movement entered in this browser session — '+esc(state.period)+'</h2>'+
+ '<div class="table-wrap"><table class="item-table"><thead><tr><th>Product</th><th>Received since starting session</th><th>Sold since starting session</th><th>Movement difference</th><th>Sales value (ETB)</th></tr></thead><tbody>'+
+ (move.byProduct.length?move.byProduct.map(x=>'<tr><td>'+esc(x.product)+'</td><td>'+x.received+'</td><td>'+x.sold+'</td><td>'+x.remaining+'</td><td>'+money(x.salesETB)+'</td></tr>').join(''):'<tr><td colspan="5" class="empty">No session movements recorded in this period.</td></tr>')+
+ '</tbody></table></div><p class="field-hint">Stock dated 3 December 2026 and later session movements are intentionally separate. Verified current stock requires all sales, receipts, transfers, returns and count approvals after that date.</p></div>'+
+ actions([...(isAdmin()?[['products','▦','Manage Products','Search and import dated stock'],['receive','＋','Receive GP Stock','Register stock receipt']]:[]),['sell','▤','Record Sale','Track sold quantity and amount']]);
 }
 function chosen(){return productCatalog().find(p=>p.id===Number(state.product))||productCatalog()[0]}
 function calculate(){return (state.unitPrice===null?chosen().price:Number(state.unitPrice))*(Number(state.qty)||0)}
