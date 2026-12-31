@@ -84,7 +84,7 @@ function sell(){
  const p=chosen(),total=calculate(),paid=state.split?Math.max(0,Math.min(total,Number(state.paid)||0)):state.method==='Credit'?0:total,remaining=Math.max(0,total-paid);
  return pageHead('New Sale','Editable entry form. Entries remain in this browser tab until it is closed or refreshed.')+
  '<div class="panel"><div class="panel-head"><h2>1 · Choose products</h2><span class="tag">Shop: '+esc(shop())+'</span></div><div class="form-grid"><div class="field"><label for="saleProduct">Product / packaging</label><select id="saleProduct">'+productCatalog().map(x=>'<option value="'+x.id+'" '+(state.product===x.id?'selected':'')+'>'+esc(x.grade+' — '+x.pack)+'</option>').join('')+'</select></div><div class="field"><label for="saleQty">Quantity ('+esc(p.unit)+')</label><input type="number" id="saleQty" min="1" step="1" value="'+esc(state.qty)+'"></div><div class="field"><label for="salePrice">Unit price (ETB)</label><input id="salePrice" type="number" min="0.01" step="0.01" value="'+(state.unitPrice===null?p.price:state.unitPrice)+'"></div><div class="field"><label>Subtotal before tax</label><input readonly value="'+money(total)+'"></div></div></div>'+
- '<div class="panel"><div class="panel-head"><h2>2 · Customer & payment</h2><span class="tag">Automatic remainder</span></div><div class="form-grid"><div class="field"><label for="saleCustomer">Customer</label><select id="saleCustomer">'+customerOptions(state.saleCustomer)+'</select><small class="field-hint"><button type="button" class="text-button" data-go="customers">Add big customer</button></small></div><div class="field"><label for="saleMethod">First payment</label><select id="saleMethod"><option value="Cash" '+(state.method==='Cash'?'selected':'')+'>Cash</option><option value="Credit" '+(state.method==='Credit'?'selected':'')+'>Credit / unpaid</option>'+accountCatalog.filter(a=>a.kind==='bank').map(a=>'<option value="'+esc(a.id)+'" '+(state.method===a.id?'selected':'')+'>'+esc(a.label)+'</option>').join('')+'</select></div></div><div class="mini-item"><label><input id="saleSplit" type="checkbox" '+(state.split?'checked':'')+'> Partial payment / credit</label><strong>'+money(total)+'</strong></div>'+
+ '<div class="panel"><div class="panel-head"><h2>2 · Customer & payment</h2><span class="tag">Automatic remainder</span></div><div class="form-grid"><div class="field"><label for="saleCustomerType">Customer type</label><select id="saleCustomerType">'+customerTypeOptions()+'</select></div><div class="field"><label for="saleCustomer">Customer</label><select id="saleCustomer">'+customerOptions(state.saleCustomer,state.customerType)+'</select><small class="field-hint">Big and Credit customers must be registered by Admin first.</small></div><div class="field"><label for="saleMethod">First payment</label><select id="saleMethod"><option value="Cash" '+(state.method==='Cash'?'selected':'')+'>Cash</option><option value="Credit" '+(state.method==='Credit'?'selected':'')+'>Credit / unpaid</option>'+accountCatalog.filter(a=>a.kind==='bank').map(a=>'<option value="'+esc(a.id)+'" '+(state.method===a.id?'selected':'')+'>'+esc(a.label)+'</option>').join('')+'</select></div></div><div class="mini-item"><label><input id="saleSplit" type="checkbox" '+(state.split?'checked':'')+'> Partial payment / credit</label><strong>'+money(total)+'</strong></div>'+
  (state.split?'<div class="form-grid"><div class="field"><label for="salePaid">Amount received now</label><input id="salePaid" type="number" min="0" max="'+total+'" step=".01" value="'+(Number(state.paid)||0)+'"></div><div class="field"><label for="saleRemaining">Unpaid remainder · automatic</label><input id="saleRemaining" readonly value="'+money(remaining)+'"></div></div>':'')+'</div>'+
  '<div class="big-summary"><div><span class="muted">Subtotal before tax (not posted)</span><br><strong>'+money(total)+'</strong></div><button class="primary" id="previewSale">Add to session sales</button></div><p class="field-hint">Amounts are before tax; this session does not issue invoices or post VAT/withholding. An unpaid remainder is NOT a collection.</p>'+
  '<div class="panel"><h2 class="section-title">Sales entered in this session ('+sessionRecords.sales.length+')</h2><div class="table-wrap"><table class="item-table"><thead><tr><th>Reference</th><th>Customer</th><th>Product</th><th>Qty</th><th>Subtotal</th><th>Paid</th><th>Unpaid</th><th></th></tr></thead><tbody>'+
@@ -189,8 +189,8 @@ function editBigCustomer(id){
  render(false);
 }
 function dispatch(){
- return pageHead('Tranche & Dispatch','Enter and review tranche orders. Dispatch posting is not connected to the live ledger.')+
- '<div class="panel"><h2 class="section-title">New tranche order</h2><div class="form-grid">'+
+ return pageHead(isAdmin()?'Warehouse Tranche / Dispatch':'Tranche Request','Shops prepare unsubmitted requests; Admin controls warehouse fulfilment. Neither action posts stock in this preview.')+
+ '<div class="panel"><h2 class="section-title">'+(isAdmin()?'Prepare warehouse tranche':'Request a tranche')+'</h2><div class="form-grid">'+
  '<div class="field"><label for="trCustomer">Customer</label><select id="trCustomer">'+customerOptions(state.saleCustomer)+'</select></div>'+
  '<div class="field"><label for="trProduct">Product</label><select id="trProduct">'+productCatalog().map(p=>'<option value="'+p.id+'">'+esc(p.grade+' — '+p.pack)+'</option>').join('')+'</select></div>'+
  '<div class="field"><label for="trQty">Quantity</label><input id="trQty" type="number" min="1" step="1" value="1"></div>'+
@@ -208,7 +208,7 @@ function dispatch(){
 }
 function addSale(){
  const qty=Number(state.qty),total=calculate(),product=chosen();
- const customer=$('saleCustomer')?.value.trim()||'Walk-in';
+ const customer=$('saleCustomer')?.value.trim()||'';
  const payment=state.method,paid=state.split?Number(state.paid):payment==='Credit'?0:total;
  const secondMethod='Credit';
  if(payment==='Credit'&&state.split&&paid>0)return alert('Select the account that received the first payment, or turn off partial payment.');
@@ -216,6 +216,8 @@ function addSale(){
  if(!Number.isFinite(paid)||paid<0||paid>total)return alert('First payment must be between zero and sale total.');
  if(state.split&&Number(state.paid)<total&&customer==='Walk-in')return alert('Choose a registered customer for unpaid credit sales.');
  if(!state.split&&payment==='Credit'&&customer==='Walk-in')return alert('Choose a registered customer for credit sales.');
+ if(state.customerType==='Walk-in'&&customer!=='Walk-in')return alert('Choose Walk-in for walk-in sales.');
+ if(state.customerType!=='Walk-in'&&(!customer||!customerCatalog().some(c=>c.name===customer&&c.type===state.customerType)))return alert('Choose a customer registered by Admin under the selected customer type.');
  const dueNow=Math.round((total-paid)*100)/100;
  const registered=customerCatalog().find(c=>c.name===customer);
  if(dueNow>0&&(!registered||registered.type!=='Credit'))return alert('Unpaid sales require a registered Credit customer. Big / Cash customers cannot buy on credit.');
@@ -223,11 +225,12 @@ function addSale(){
   const existing=sessionRecords.sales.filter(x=>x.customer===customer).reduce((n,x)=>n+Number(x.remainder),0);
   if(existing+dueNow>registered.limit)return alert('This sale exceeds the session credit limit for this customer. Ask admin to review.');
  }
- const sale={date:nowDate(),account:payment==='Cash'?shop()+' Cash':payment,productId:product.id,ref:nextReference('LOCAL-S',sessionRecords.sales),product:product.grade+' '+product.pack,qty,customer,price:state.unitPrice===null?product.price:state.unitPrice,total,payment,paid:Math.round(paid*100)/100,remainder:Math.round((total-paid)*100)/100,secondMethod:state.split?secondMethod:null,shop:shop(),time:new Date().toLocaleString()};
+ const sale={customerType:state.customerType,date:nowDate(),account:payment==='Cash'?shop()+' Cash':payment,productId:product.id,ref:nextReference('LOCAL-S',sessionRecords.sales),product:product.grade+' '+product.pack,qty,customer,price:state.unitPrice===null?product.price:state.unitPrice,total,payment,paid:Math.round(paid*100)/100,remainder:Math.round((total-paid)*100)/100,secondMethod:state.split?secondMethod:null,shop:shop(),time:new Date().toLocaleString()};
  sessionRecords.sales.push(sale);render(false);
  showConfirm('Sale added to browser session','<p><b>'+esc(sale.ref)+'</b> · '+esc(sale.product)+'</p><p>Qty: '+sale.qty+' · Subtotal: '+money(sale.total)+'</p><p>First payment: '+money(sale.paid)+' · Remaining: '+money(sale.remainder)+'</p><div class="warning-note">Not a tax invoice. No verified bank balance, physical stock or customer ledger was changed. This record exists in this open page only.</div>');
 }
 function addTranche(){
+ // Shops may prepare an unsubmitted request; Admin controls actual warehouse dispatch.
  const field=id=>$(id)?.value?.trim()||'';
  const customer=field('trCustomer'),employee=field('trEmployee'),driver=field('trDriver'),plate=field('trPlate'),waybill=field('trWaybill'),location=field('trLocation'),qty=Number(field('trQty'));
  if(!customer||customer==='Walk-in'||!employee||!plate||!waybill||!location||!Number.isSafeInteger(qty)||qty<=0)return alert('Customer, employee, plate, waybill, dispatch location and positive quantity are required.');
@@ -367,7 +370,7 @@ function render(resetScroll=true){
  if($('newPack'))$('newPack').onchange=e=>{const p=e.target.value;$('newPer').value=p.startsWith('4x')?4:p.startsWith('12x')?12:1;$('newUnit').value=p.includes('carton')?'ctn':p.includes('pail')?'pail':'drum'};
  $('content').querySelectorAll('[data-match-deposit]').forEach(b=>b.onclick=()=>matchDeposit(Number(b.dataset.matchDeposit)));
  $('content').querySelectorAll('[data-edit-customer]').forEach(b=>b.onclick=()=>editBigCustomer(b.dataset.editCustomer));
- if($('saleProduct')){$('saleProduct').onchange=e=>{state.product=+e.target.value;state.unitPrice=null;state.paid=0;render(false)};if($('salePrice'))$('salePrice').onchange=e=>{state.unitPrice=Number(e.target.value);render(false)};$('saleQty').onchange=e=>{state.qty=Math.max(1,Math.floor(Number(e.target.value)||1));render(false)};$('saleMethod').onchange=e=>{state.method=e.target.value};$('saleCustomer').onchange=e=>{state.saleCustomer=e.target.value};$('saleSplit').onchange=e=>{state.split=e.target.checked;state.paid=0;render(false)};if($('salePaid'))$('salePaid').oninput=e=>{state.paid=Number(e.target.value)||0;const r=$('saleRemaining');if(r)r.value=money(Math.max(0,calculate()-state.paid))};$('previewSale').onclick=addSale}
+ if($('saleProduct')){$('saleProduct').onchange=e=>{state.product=+e.target.value;state.unitPrice=null;state.paid=0;render(false)};if($('salePrice'))$('salePrice').onchange=e=>{state.unitPrice=Number(e.target.value);render(false)};$('saleQty').onchange=e=>{state.qty=Math.max(1,Math.floor(Number(e.target.value)||1));render(false)};$('saleMethod').onchange=e=>{state.method=e.target.value};$('saleCustomer').onchange=e=>{state.saleCustomer=e.target.value};$('saleCustomerType').onchange=e=>{state.customerType=e.target.value;state.saleCustomer=state.customerType==='Walk-in'?'Walk-in':'';render(false)};$('saleSplit').onchange=e=>{state.split=e.target.checked;state.paid=0;render(false)};if($('salePaid'))$('salePaid').oninput=e=>{state.paid=Number(e.target.value)||0;const r=$('saleRemaining');if(r)r.value=money(Math.max(0,calculate()-state.paid))};$('previewSale').onclick=addSale}
  if($('flowAccount')){$('flowAccount').onchange=e=>{state.flowAccount=e.target.value;render(false)};$('flowPeriod').onchange=e=>{state.period=e.target.value;render(false)};$('flowPrint').onclick=()=>window.print()}
  if($('explainAction'))$('explainAction').onclick=()=>showConfirm('Integration pending','<p>This screen demonstrates the final interface structure. Posting buttons will be connected only to approved server functions, with personal employee identity and ledger tests.</p>');
  if($('addTranche'))$('addTranche').onclick=addTranche;
