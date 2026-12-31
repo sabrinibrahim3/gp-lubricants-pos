@@ -2,14 +2,18 @@ import {demo} from './mock.js';
 import {accountCatalog,summary,movementLines,formatDate} from './accounting.js';
 const $=id=>document.getElementById(id), money=v=>new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(v)||0)+' ETB';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const roles=['Shop 1','Shop 2','Warehouse','Admin / Owner'];
+const roles=['Shop 1','Shop 2','Admin / Owner'];
+const adminOnlyPages=new Set(['customers','products','receive','transfer','staff','accounts','exceptions']);
+const isAdmin=()=>state.role==='Admin / Owner';
+const canOpen=page=>!adminOnlyPages.has(page)||isAdmin();
 const definitions={
- 'Shop 1':[['home','⌂','Home'],['sell','▤','New Sale'],['dispatch','▣','Tranche'],['customers','♙','Big Customers'],['payments','▣','Receive Payment'],['flow','⇅','Money Flow'],['stock','▦','Check Stock'],['deposit','⇧','Deposit Cash'],['expenses','−','Expenses'],['closing','✓','Close Day'],['reports','▥','Reports']],
- 'Shop 2':[['home','⌂','Home'],['sell','▤','New Sale'],['dispatch','▣','Tranche'],['customers','♙','Big Customers'],['payments','▣','Receive Payment'],['flow','⇅','Money Flow'],['stock','▦','Check Stock'],['deposit','⇧','Deposit Cash'],['closing','✓','Close Day'],['reports','▥','Reports']],
- 'Warehouse':[['home','⌂','Home'],['dispatch','▣','Dispatch'],['receive','＋','Receive Stock'],['transfer','⇄','Transfer Stock'],['stock','▦','Stock'],['reports','▥','Reports']],
- 'Admin / Owner':[['home','⌂','Home'],['reports','▥','Reports'],['flow','⇅','Money Flow'],['expenses','−','Expenses'],['customers','♙','Big Customers'],['stock','▦','Stock'],['dispatch','▣','Tranche'],['exceptions','⚑','Exceptions'],['accounts','▤','Accounts'],['staff','♧','Staff & Setup']]
+ 'Shop 1':[['home','⌂','Home'],['sell','▤','New Sale'],['dispatch','▣','Tranche Request'],['payments','▣','Receive Payment'],['flow','⇅','Money Flow'],['stock','▦','Check Stock'],['deposit','⇧','Deposit Cash'],['expenses','−','Expenses'],['closing','✓','Close Day'],['reports','▥','Reports']],
+ 'Shop 2':[['home','⌂','Home'],['sell','▤','New Sale'],['dispatch','▣','Tranche Request'],['payments','▣','Receive Payment'],['flow','⇅','Money Flow'],['stock','▦','Check Stock'],['deposit','⇧','Deposit Cash'],['closing','✓','Close Day'],['reports','▥','Reports']],
+ 'Admin / Owner':[['home','⌂','Home'],['reports','▥','Reports'],['flow','⇅','Money Flow'],['expenses','−','Expenses'],['customers','♙','Big / Credit Customers'],['products','▦','Products'],['receive','＋','Warehouse: Receive'],['transfer','⇄','Warehouse: Transfer'],['stock','▦','Stock'],['dispatch','▣','Dispatch / Tranche'],['exceptions','⚑','Exceptions'],['accounts','▤','Accounts'],['staff','♧','Staff & Setup']]
 };
-const sessionRecords={sales:[],tranches:[],customers:[],customerCounter:0,stockReceipts:[],movements:[],closings:[]};
+const sessionRecords={sales:[],tranches:[],customers:[],products:demo.products.map(p=>({...p})),customerCounter:0,stockReceipts:[],movements:[],closings:[]};
+const productCatalog=()=>sessionRecords.products;
+const packagingOptions=['4x4L carton','12x1L carton','4x5L carton','25L pail','208L drum'];
 const usedRef={};
 const accountName=id=>accountCatalog.find(a=>a.id===id)?.label||id;
 const accountSelect=(selected='',allowCredit=false)=>'<option value="">Choose account</option>'+accountCatalog.map(a=>'<option value="'+esc(a.id)+'" '+(a.id===selected?'selected':'')+'>'+esc(a.label)+'</option>').join('')+(allowCredit?'<option value="Credit">Credit / unpaid</option>':'');
@@ -17,9 +21,10 @@ const nowDate=()=>formatDate();
 const sumNow=()=>summary(sessionRecords,state.period,nowDate(),state.from,state.to);
 const reportPeriods=['Today','Yesterday','This week','This month','This quarter','This year','All','Custom'];
 const customerCatalog=()=>sessionRecords.customers;
-const customerOptions=selected=>['Walk-in',...customerCatalog().map(c=>c.name)].map(name=>'<option '+(name===selected?'selected':'')+'>'+esc(name)+'</option>').join('');
+const customerOptions=(selected,type='All')=>{const names=customerCatalog().filter(c=>type==='All'||c.type===type).map(c=>c.name);return (type==='Walk-in'?['Walk-in']:type==='All'?['Walk-in',...names]:names).map(name=>'<option '+(name===selected?'selected':'')+'>'+esc(name)+'</option>').join('')};
+const customerTypeOptions=()=>['Walk-in','Big / Cash','Credit'].map(t=>'<option value="'+esc(t)+'" '+(state.customerType===t?'selected':'')+'>'+esc(t==='Big / Cash'?'Big Customer (Cash)':t==='Credit'?'Credit Customer':'Walk-in')+'</option>').join('');
 const nextReference=(prefix,arr)=>prefix+'-'+String(usedRef[prefix]=(usedRef[prefix]||0)+1).padStart(4,'0');
-const state={unitPrice:null,role:'Shop 1',page:'home',product:1,qty:1,method:'Cash',split:false,paid:0,search:'',location:'All locations',flowAccount:'All accounts',period:'This month',from:'',to:'',saleCustomer:'Walk-in',previewStep:1};
+const state={customerType:'Walk-in',unitPrice:null,role:'Shop 1',page:'home',product:1,qty:1,method:'Cash',split:false,paid:0,search:'',location:'All locations',flowAccount:'All accounts',period:'This month',from:'',to:'',saleCustomer:'Walk-in',previewStep:1};
 const shop=()=>state.role.startsWith('Shop ')?state.role:'Shop 1';
 const el=(name,attrs={})=>{const n=document.createElement(name);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));return n};
 function pageHead(title,subtitle,extra=''){return '<div class="page-header"><div><h1>'+esc(title)+'</h1><p class="subtext">'+subtitle+'</p></div><div class="page-actions">'+extra+'<button type="button" class="secondary-button" data-print="page">Print / Save PDF</button></div></div>'}
@@ -34,12 +39,15 @@ function metrics(){
 }
 function nav(){const opts=definitions[state.role];$('navHeading').textContent=state.role.toUpperCase();$('roleButton').textContent=state.role+' ⌄';$('navigation').innerHTML=opts.map(([id,ic,title])=>'<button class="nav-item '+(state.page===id?'active':'')+'" data-go="'+id+'"><span class="nav-icon">'+ic+'</span><span>'+title+'</span></button>').join('');const mobile=opts.filter(([id])=>['home','sell','dispatch','customers','stock'].includes(id)).slice(0,5);$('mobileTabs').innerHTML=mobile.map(([id,ic,title])=>'<button class="mobile-tab '+(state.page===id?'active':'')+'" data-go="'+id+'"><span class="tab-ico">'+ic+'</span>'+title+'</button>').join('')}
 function overview(){
- const admin=state.role==='Admin / Owner',warehouse=state.role==='Warehouse';
+ const admin=isAdmin(),warehouse=false;
  const actionsList=admin?[
  ['reports','▥','Reconciliation','Sales, stock, collections and expenses'],
  ['accounts','▤','Banks & Cash','By account holder and bank'],
  ['flow','⇅','Transactions','Every money movement'],
- ['customers','♙','Customers','Big, credit and walk-in'],
+ ['customers','♙','Big / Credit Customers','Admin creates customer accounts'],
+ ['products','▦','Product Catalog','Add real grade and packaging'],
+ ['receive','＋','Warehouse Receipts','Admin-controlled stock receiving'],
+ ['dispatch','▣','Warehouse Dispatch','Review tranche details and proof'],
  ['stock','▦','Stock Movement','Received minus sold'],
  ['expenses','−','Record Expense','Account and payment proof']
  ]:warehouse?[
@@ -50,14 +58,14 @@ function overview(){
  ]:[
  ['sell','▤','New Sale','Enter sale and payment'],
  ['dispatch','▣','Tranche','Create an unsubmitted order'],
- ['customers','♙','Big / Credit','Manage customers'],
+ 
  ['payments','▣','Receive Payment','Against an older invoice'],
  ['deposit','⇧','Bank Deposit','Track cash transfer separately'],
  ['expenses','−','Record Expense','Cash or bank expenses']
  ];
  return pageHead(admin?'Owner Dashboard':warehouse?'Warehouse Desk':state.role+' Dashboard',
  'Record quantities and money separately, then reconcile them by period. Browser-session entries only.')+
- '<div class="notice"><b>Who controls the warehouse?</b> A designated warehouse employee receives goods and prepares dispatches. The admin approves opening balances, adjustments and final reconciliations. Role switching here is a UI preview, not security.</div>'+
+ '<div class="notice"><b>Who controls the warehouse?</b> Admin/Owner controls warehouse receipts, product setup and customer registration; shop users can request tranches and record sales. This role selector is only a visual preview, not real security.</div>'+
  metrics()+'<h2 class="section-title">Main tasks</h2>'+actions(actionsList)+
  '<div class="panel"><h2>Current session</h2><div class="flow-bridge"><span>Stock receipts</span><b>'+sessionRecords.stockReceipts.length+'</b></div><div class="flow-bridge"><span>Sales</span><b>'+sessionRecords.sales.length+'</b></div><div class="flow-bridge"><span>Tranches (not dispatched)</span><b>'+sessionRecords.tranches.length+'</b></div><div class="flow-bridge"><span>Other money movements</span><b>'+sessionRecords.movements.length+'</b></div></div>';
 }
@@ -70,12 +78,12 @@ function stock(){
  '</tbody></table></div><p class="field-hint">Received − sold = movement difference. Without approved opening stock and inter-location transfers, this is not physical closing stock.</p></div>'+
  actions([['receive','＋','Receive Stock','Register received GP cartons or pails'],['sell','▤','Record Sale','Track sold quantity and amount']]);
 }
-function chosen(){return demo.products.find(p=>p.id===Number(state.product))||demo.products[0]}
+function chosen(){return productCatalog().find(p=>p.id===Number(state.product))||productCatalog()[0]}
 function calculate(){return (state.unitPrice===null?chosen().price:Number(state.unitPrice))*(Number(state.qty)||0)}
 function sell(){
  const p=chosen(),total=calculate(),paid=state.split?Math.max(0,Math.min(total,Number(state.paid)||0)):state.method==='Credit'?0:total,remaining=Math.max(0,total-paid);
  return pageHead('New Sale','Editable entry form. Entries remain in this browser tab until it is closed or refreshed.')+
- '<div class="panel"><div class="panel-head"><h2>1 · Choose products</h2><span class="tag">Shop: '+esc(shop())+'</span></div><div class="form-grid"><div class="field"><label for="saleProduct">Product / packaging</label><select id="saleProduct">'+demo.products.map(x=>'<option value="'+x.id+'" '+(state.product===x.id?'selected':'')+'>'+esc(x.grade+' — '+x.pack)+'</option>').join('')+'</select></div><div class="field"><label for="saleQty">Quantity ('+esc(p.unit)+')</label><input type="number" id="saleQty" min="1" step="1" value="'+esc(state.qty)+'"></div><div class="field"><label for="salePrice">Unit price (ETB)</label><input id="salePrice" type="number" min="0.01" step="0.01" value="'+(state.unitPrice===null?p.price:state.unitPrice)+'"></div><div class="field"><label>Subtotal before tax</label><input readonly value="'+money(total)+'"></div></div></div>'+
+ '<div class="panel"><div class="panel-head"><h2>1 · Choose products</h2><span class="tag">Shop: '+esc(shop())+'</span></div><div class="form-grid"><div class="field"><label for="saleProduct">Product / packaging</label><select id="saleProduct">'+productCatalog().map(x=>'<option value="'+x.id+'" '+(state.product===x.id?'selected':'')+'>'+esc(x.grade+' — '+x.pack)+'</option>').join('')+'</select></div><div class="field"><label for="saleQty">Quantity ('+esc(p.unit)+')</label><input type="number" id="saleQty" min="1" step="1" value="'+esc(state.qty)+'"></div><div class="field"><label for="salePrice">Unit price (ETB)</label><input id="salePrice" type="number" min="0.01" step="0.01" value="'+(state.unitPrice===null?p.price:state.unitPrice)+'"></div><div class="field"><label>Subtotal before tax</label><input readonly value="'+money(total)+'"></div></div></div>'+
  '<div class="panel"><div class="panel-head"><h2>2 · Customer & payment</h2><span class="tag">Automatic remainder</span></div><div class="form-grid"><div class="field"><label for="saleCustomer">Customer</label><select id="saleCustomer">'+customerOptions(state.saleCustomer)+'</select><small class="field-hint"><button type="button" class="text-button" data-go="customers">Add big customer</button></small></div><div class="field"><label for="saleMethod">First payment</label><select id="saleMethod"><option value="Cash" '+(state.method==='Cash'?'selected':'')+'>Cash</option><option value="Credit" '+(state.method==='Credit'?'selected':'')+'>Credit / unpaid</option>'+accountCatalog.filter(a=>a.kind==='bank').map(a=>'<option value="'+esc(a.id)+'" '+(state.method===a.id?'selected':'')+'>'+esc(a.label)+'</option>').join('')+'</select></div></div><div class="mini-item"><label><input id="saleSplit" type="checkbox" '+(state.split?'checked':'')+'> Partial payment / credit</label><strong>'+money(total)+'</strong></div>'+
  (state.split?'<div class="form-grid"><div class="field"><label for="salePaid">Amount received now</label><input id="salePaid" type="number" min="0" max="'+total+'" step=".01" value="'+(Number(state.paid)||0)+'"></div><div class="field"><label for="saleRemaining">Unpaid remainder · automatic</label><input id="saleRemaining" readonly value="'+money(remaining)+'"></div></div>':'')+'</div>'+
  '<div class="big-summary"><div><span class="muted">Subtotal before tax (not posted)</span><br><strong>'+money(total)+'</strong></div><button class="primary" id="previewSale">Add to session sales</button></div><p class="field-hint">Amounts are before tax; this session does not issue invoices or post VAT/withholding. An unpaid remainder is NOT a collection.</p>'+
@@ -155,7 +163,7 @@ function dispatch(){
  return pageHead('Tranche & Dispatch','Enter and review tranche orders. Dispatch posting is not connected to the live ledger.')+
  '<div class="panel"><h2 class="section-title">New tranche order</h2><div class="form-grid">'+
  '<div class="field"><label for="trCustomer">Customer</label><select id="trCustomer">'+customerOptions(state.saleCustomer)+'</select></div>'+
- '<div class="field"><label for="trProduct">Product</label><select id="trProduct">'+demo.products.map(p=>'<option value="'+p.id+'">'+esc(p.grade+' — '+p.pack)+'</option>').join('')+'</select></div>'+
+ '<div class="field"><label for="trProduct">Product</label><select id="trProduct">'+productCatalog().map(p=>'<option value="'+p.id+'">'+esc(p.grade+' — '+p.pack)+'</option>').join('')+'</select></div>'+
  '<div class="field"><label for="trQty">Quantity</label><input id="trQty" type="number" min="1" step="1" value="1"></div>'+
  '<div class="field"><label for="trLocation">Dispatch location</label><select id="trLocation">'+['Warehouse 1','Warehouse 2','Warehouse 3','Shop 1','Shop 2'].map(x=>'<option>'+x+'</option>').join('')+'</select></div>'+
  '<div class="field"><label for="trEmployee">Warehouse / dispatch employee *</label><input id="trEmployee" maxlength="100" placeholder="Full name (required)"></div>'+
@@ -194,7 +202,7 @@ function addTranche(){
  const field=id=>$(id)?.value?.trim()||'';
  const customer=field('trCustomer'),employee=field('trEmployee'),driver=field('trDriver'),plate=field('trPlate'),waybill=field('trWaybill'),location=field('trLocation'),qty=Number(field('trQty'));
  if(!customer||customer==='Walk-in'||!employee||!plate||!waybill||!location||!Number.isSafeInteger(qty)||qty<=0)return alert('Customer, employee, plate, waybill, dispatch location and positive quantity are required.');
- const p=demo.products.find(p=>p.id===Number(field('trProduct')));
+ const p=productCatalog().find(p=>p.id===Number(field('trProduct')));
  const file=$('trPhoto')?.files?.[0];
  if(!file||!file.type.startsWith('image/'))return alert('Select the required dispatch photo before reviewing a tranche.');
  if(file.size>8*1024*1024)return alert('Select a photograph smaller than 8 MB.');
@@ -232,7 +240,7 @@ function operations(){
  const common='<div class="form-grid">'+field('opDate','Business date (Ethiopia)','<input id="opDate" type="date" value="'+nowDate()+'">');
  let form='';
  if(isReceipt)form=common+
- field('opProduct','Product / packaging','<select id="opProduct">'+demo.products.map(x=>'<option value="'+x.id+'">'+esc(x.grade+' — '+x.pack)+'</option>').join('')+'</select>')+
+ field('opProduct','Product / packaging','<select id="opProduct">'+productCatalog().map(x=>'<option value="'+x.id+'">'+esc(x.grade+' — '+x.pack)+'</option>').join('')+'</select>')+
  field('opQty','Quantity','<input id="opQty" type="number" min="1" step="1">')+
  field('opLocation','Received at','<select id="opLocation">'+['Warehouse 1','Warehouse 2','Warehouse 3','Shop 1','Shop 2'].map(x=>'<option>'+x+'</option>').join('')+'</select>')+
  f('opEmployee','Received by (employee) *')+f('opReference','Supplier waybill / reference *')+
@@ -256,7 +264,7 @@ function saveOperation(){
  const v=id=>$(id)?.value?.trim()||'',date=v('opDate'),employee=v('opEmployee'),ref=v('opReference');
  if(!date||!employee||!ref)return alert('Date, employee and reference are required.');
  if(state.page==='receive'){
-  const qty=Number(v('opQty')),p=demo.products.find(x=>x.id===Number(v('opProduct')));
+  const qty=Number(v('opQty')),p=productCatalog().find(x=>x.id===Number(v('opProduct')));
   if(!p||!Number.isSafeInteger(qty)||qty<1)return alert('Enter a valid quantity.');
   sessionRecords.stockReceipts.push({date,employee,ref,qty,productId:p.id,product:p.grade+' '+p.pack,location:v('opLocation'),supplier:'GP'});
  }else{
@@ -334,9 +342,9 @@ function render(resetScroll=true){
  $('content').querySelectorAll('[data-remove-sale]').forEach(b=>b.onclick=()=>{sessionRecords.sales.splice(Number(b.dataset.removeSale),1);render(false)});
  if(resetScroll)window.scrollTo({top:0,behavior:'instant'});
 }
-function go(page){state.page=page;render()}
+function go(page){if(!canOpen(page)){showConfirm('Admin-controlled setup','<p>Only the Admin workspace can manage customers, products and warehouse stock operations in this preview. Real access control requires Supabase authentication.</p>');return}state.page=page;render()}
 function showConfirm(title,body){$('confirmTitle').textContent=title;$('confirmBody').innerHTML=body;$('confirmDialog').hidden=false}
-$('roleButton').onclick=()=>{$('roleOptions').innerHTML=roles.map(r=>'<button class="role-option" data-role="'+esc(r)+'"><span>'+esc(r)+'</span><span>→</span></button>').join('');$('roleOptions').querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{state.role=b.dataset.role;state.page='home';$('roleDialog').hidden=true;render()});$('roleDialog').hidden=false};
+$('roleButton').onclick=()=>{$('roleOptions').innerHTML=roles.map(r=>'<button class="role-option" data-role="'+esc(r)+'"><span>'+esc(r)+'</span><span>→</span></button>').join('');$('roleOptions').querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{state.role=b.dataset.role;state.page='home';state.customerType='Walk-in';state.saleCustomer='Walk-in';$('roleDialog').hidden=true;render()});$('roleDialog').hidden=false};
 $('closeRoleDialog').onclick=()=>$('roleDialog').hidden=true;
 $('closeConfirmDialog').onclick=$('closeConfirm').onclick=()=>$('confirmDialog').hidden=true;
 for(const id of ['roleDialog','confirmDialog'])$(id).addEventListener('click',e=>{if(e.target===$(id))$(id).hidden=true});
