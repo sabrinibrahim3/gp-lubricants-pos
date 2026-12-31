@@ -61,3 +61,10 @@
 - **No legacy changes:** V7.5, V8 beta, deployment workflow, archived backups and Supabase data remain unchanged.
 - **Next priority:** Stage 0b real schema baseline, then authenticated/atomic transaction posting, approved opening balances, RLS, audit log, protected photo storage, VAT/withholding validation, backups and real statements. Production switch is not authorized by this PR.
 - **Review checklist:** Claude validates bank/cash semantics, customer-credit separation, photo requirements, privacy of the public page, print behavior, tests and the narrow preview scope before owner merge.
+
+## PR #5 follow-up — Admin-owned master data (2026-12-31)
+
+- Products: dynamic admin-managed catalog with the earlier beta's five packaging families; authoritative product SKUs/prices still need approval/source data.
+- Customers: Admin registers Big/Cash and Credit; shop sales select customer type and registered customer. No shop customer-edit control.
+- Warehouse: receiving, transfer and product setup restricted to Admin workspace; shops may only prepare requests (no live dispatch).
+- Deployment: only official GitHub Pages `/app/` after approved PR+CI. No third-party preview domains. These are front-end-only restrictions, not authentication.
