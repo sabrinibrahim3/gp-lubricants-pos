@@ -76,3 +76,12 @@ No production switch or direct database integration in this PR. Finish Stage 0b 
 - The old beta supports **4×4L carton, 12×1L carton, 4×5L carton, 25L pail and 208L drum**. Product grades and actual SKU/packaging combinations require verified source data. The UI has an Admin-only expandable, searchable catalog; no claim is made that the 5 initial examples are the entire GP product inventory.
 - **Official deployment only:** use existing `https://sabrinibrahim3.github.io/gp-lubricants-pos/app/` after the reviewed PR is merged and the protected Pages deployment passes. Do not use third-party raw GitHub preview hosts. PR branch is not live until approved/merged.
 - **Backend integration gate:** role permissions must be enforced by Supabase Auth/RLS/Edge Functions before live customer, product, warehouse or financial operations. Stage 0b schema-only baseline and verified opening balances remain prerequisites.
+
+## Dated inventory source — 3 December 2026 (private local import)
+
+- Owner provided `Stock_3-12-2026 (2).xlsx`; `Consolidated` records **35 grade/packaging combinations**, with location columns Shop 1, Shop 2, Sedil and Store 2. These are **the locations documented by this workbook**, not an invented third warehouse.
+- Product grade/packaging names are committed in `app/js/products.js`; **quantities are intentionally not committed to the public GitHub Pages repository**. Admin loads a private, validated JSON snapshot through Products. No network or persistent browser storage is used.
+- The Excel counts for multi-piece cartons are converted to individual pieces; containers/pails/drums are individual items. Never interpret the sum of mixed units as a number of cartons.
+- Source notes require human verification: GL-5 packaging was assumed; 15W40 4x5 had inconsistent label formats between shops; ATF Dex IV may have been mislabeled. Preserve the raw names and notes instead of silently normalizing them.
+- Stock at 2026-12-03 is **historical reference**, not a verified 2026-12-31 closing balance or approved 2027-01-01 opening. Stock movements after this date require complete, approved ledgers; do not overwrite current verified production records with this file.
+- Production inventory import must be server-side, authenticated, location-scoped and audit-logged, with explicit owner approval and duplicate snapshot prevention.
