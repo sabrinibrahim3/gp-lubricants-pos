@@ -1,0 +1,1418 @@
+{
+  "source": "read-only Supabase catalog hashes and access flags; no SQL bodies or business rows",
+  "project_ref": "fjlkhqjsxtobsajtsegc",
+  "captured_on": "2027-01-01",
+  "indexes": [
+    {
+      "schema": "private",
+      "table": "pos_pin_credentials",
+      "name": "pos_pin_credentials_auth_user_id_key",
+      "definition_sha256": "9d130c47cbbfecc03459279dc243c1954bf048b7364da3211e22032580a5a96e"
+    },
+    {
+      "schema": "private",
+      "table": "pos_pin_credentials",
+      "name": "pos_pin_credentials_pkey",
+      "definition_sha256": "4c0fdc2bfd9e59405b8e78e6a821b65dd27f8b4aacb54c88d28e42c6ee5f9a3c"
+    },
+    {
+      "schema": "public",
+      "table": "account_transactions",
+      "name": "account_transactions_account_id_transaction_date_idx",
+      "definition_sha256": "02ac510383babefce1f6e1e4bdf18e5568a16ff4ccc82d9312488167cae7a10f"
+    },
+    {
+      "schema": "public",
+      "table": "account_transactions",
+      "name": "account_transactions_pkey",
+      "definition_sha256": "843606128d1a55a69ea33b19152eb8226c657d9affd879acd3e410248f5806c2"
+    },
+    {
+      "schema": "public",
+      "table": "accounts",
+      "name": "accounts_pkey",
+      "definition_sha256": "d19efd8fcc959abb47b535f5e7d53759f683485047180aa6892d9ef28664bfc0"
+    },
+    {
+      "schema": "public",
+      "table": "audit_logs",
+      "name": "audit_logs_pkey",
+      "definition_sha256": "e98438c2e2446478210d6a6e52085309d6c21220b0b161ea2eb514d2a92b7dff"
+    },
+    {
+      "schema": "public",
+      "table": "customer_receipts",
+      "name": "customer_receipts_customer_idx",
+      "definition_sha256": "efae3082e6ca5a54fc39b11c7361d006e5e3aea6d89806b9b28fbf16a61fb66d"
+    },
+    {
+      "schema": "public",
+      "table": "customer_receipts",
+      "name": "customer_receipts_pkey",
+      "definition_sha256": "9c4cc83a9b56a68a37b2d9389c112edcc4e1db9cbfc7116d031b69ffc0e88229"
+    },
+    {
+      "schema": "public",
+      "table": "customer_receipts",
+      "name": "customer_receipts_request_key_key",
+      "definition_sha256": "735056c009dfaf2e910f198e2579af7112e05130858d21e78445883826d4b169"
+    },
+    {
+      "schema": "public",
+      "table": "customers",
+      "name": "customers_pkey",
+      "definition_sha256": "09bcf2424203693e43b0716b73d7de4eb45f824ebf95faa502707a7baa64ea76"
+    },
+    {
+      "schema": "public",
+      "table": "daily_closes",
+      "name": "daily_closes_pkey",
+      "definition_sha256": "ed4fe9c97a419593be142993572ca27da0898901c930974d7c8cceac7c361da7"
+    },
+    {
+      "schema": "public",
+      "table": "daily_closes",
+      "name": "daily_closes_shop_id_business_date_key",
+      "definition_sha256": "0eb1eb604ca6e882bda661a90d4101e06442887eb00ea7179390557b00c85429"
+    },
+    {
+      "schema": "public",
+      "table": "inventory",
+      "name": "inventory_pkey",
+      "definition_sha256": "e93f24833f1b7678e7e69928620f22ba9b7863378ead70efba86851971947ed9"
+    },
+    {
+      "schema": "public",
+      "table": "invoice_sequences",
+      "name": "invoice_sequences_pkey",
+      "definition_sha256": "92b42392d91a46995da0ccc0e2ec408ee6ff3cfd8f5de64a18694017dffe64c7"
+    },
+    {
+      "schema": "public",
+      "table": "locations",
+      "name": "locations_pkey",
+      "definition_sha256": "0f18d450089486a6c95b1010b9f2f1546f5454d8c7401e289dac2be92198bd40"
+    },
+    {
+      "schema": "public",
+      "table": "payments",
+      "name": "payments_customer_id_payment_date_idx",
+      "definition_sha256": "54eac7e88c852ef13b3e5dd77529dee97b9761ff8d5ddf0a50e4aa85fb59775d"
+    },
+    {
+      "schema": "public",
+      "table": "payments",
+      "name": "payments_pkey",
+      "definition_sha256": "59649b15bdfd383e491f0236acf758c625383de2c5f401be1b5fb8e96d0d8b5e"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_bank_presets",
+      "name": "pos_document_bank_presets_issuer_company_preset_name_key",
+      "definition_sha256": "5f7a53c4a8b7d8fef3cfa687e5117c934e8f9b02bf190e73d5c617395a001207"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_bank_presets",
+      "name": "pos_document_bank_presets_pkey",
+      "definition_sha256": "e1f6f6035524794079b980c4372261693524ce29045411c27d5e8b309d4b00f4"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_branding",
+      "name": "pos_document_branding_pkey",
+      "definition_sha256": "ca9a8f1f5e938b7a703c9d644350329b9b3799c532fddef36f0e2d16b934aaac"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_company_sequences",
+      "name": "pos_document_company_sequences_pkey",
+      "definition_sha256": "9aee9373885c54d309f04b5d7b5e471ea9ecff7ecfc1485bbe4ae5cb050bea1a"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_drafts",
+      "name": "pos_document_drafts_document_no_key",
+      "definition_sha256": "736795a34de7394d34c9e07f77c347e72a3ff998aca87efda656a57dc0a25b28"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_drafts",
+      "name": "pos_document_drafts_pkey",
+      "definition_sha256": "f0500fc6cb490cf873b9d70fa1d13a468e5028a3d7616e0ac1b74b9e9db0285a"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_sequences",
+      "name": "pos_document_sequences_pkey",
+      "definition_sha256": "efbb9b994c46e293bd0196b76bb00976c437b1b52115a983b5b077709240958d"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_term_presets",
+      "name": "pos_document_term_presets_issuer_company_preset_name_key",
+      "definition_sha256": "8656a8468ebc4bcceae2f725891a04746d4dc4a588d9a1479724d47fae44ac54"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_term_presets",
+      "name": "pos_document_term_presets_pkey",
+      "definition_sha256": "b295abd1fb982f345a9d7412f15868d36d25864ec28ea0601afff4cfaa61540a"
+    },
+    {
+      "schema": "public",
+      "table": "products",
+      "name": "products_pkey",
+      "definition_sha256": "5f675105eb5ed183435e840c5e58eea72d5ca1170e1444c318acd07fd9683a13"
+    },
+    {
+      "schema": "public",
+      "table": "profiles",
+      "name": "profiles_pkey",
+      "definition_sha256": "ea35cd8a0b67526ac3405df04d8923ba21d408c18df4d9cb8c5be825eb5888bc"
+    },
+    {
+      "schema": "public",
+      "table": "receipt_allocations",
+      "name": "receipt_allocations_pkey",
+      "definition_sha256": "84f9b3d5617e6d519aed7e94543525d79f2856c4c54ae6305c2d3539e91ef575"
+    },
+    {
+      "schema": "public",
+      "table": "receipt_allocations",
+      "name": "receipt_allocations_receipt_id_sale_id_key",
+      "definition_sha256": "fa5b3ff7913f63945cdff97aed249cdce2274b90b2db944168c45280404683d0"
+    },
+    {
+      "schema": "public",
+      "table": "receipt_allocations",
+      "name": "receipt_allocations_sale_idx",
+      "definition_sha256": "ecb96fc8907591ae9dd4d3adf2b526904ff3341dacde6bbce0908889c10d9ab8"
+    },
+    {
+      "schema": "public",
+      "table": "sale_items",
+      "name": "sale_items_pkey",
+      "definition_sha256": "fc4c86cb24230ea86c047ea9b70bf22b0caf4289ca715e7f1e2eabca9adb8b2c"
+    },
+    {
+      "schema": "public",
+      "table": "sales",
+      "name": "sales_invoice_no_unique",
+      "definition_sha256": "485e5d80f24e0b6e23d2985ecba56ade133eb2b4ed40839355989af0af20c145"
+    },
+    {
+      "schema": "public",
+      "table": "sales",
+      "name": "sales_pkey",
+      "definition_sha256": "5216572937da7abd4cc35606a6f937136b7a529889bd4afaea56d10dd787dda9"
+    },
+    {
+      "schema": "public",
+      "table": "sales",
+      "name": "sales_request_key_key",
+      "definition_sha256": "548f0b28eb0b754ca5c39653dbf9e8d44698f149939b003ca18fdeb09d54fc7b"
+    },
+    {
+      "schema": "public",
+      "table": "sales",
+      "name": "sales_shop_id_sale_date_idx",
+      "definition_sha256": "51d198008a497129ecd51c802b1b9d2ce8947382ebb07399d121bb361b416fec"
+    },
+    {
+      "schema": "public",
+      "table": "stock_movements",
+      "name": "stock_movements_pkey",
+      "definition_sha256": "a321cf3284a1e5e6233424c161eeff9b8a92089c2a6dd50ea23cb8ac1775a6f1"
+    },
+    {
+      "schema": "public",
+      "table": "stock_movements",
+      "name": "stock_movements_product_id_location_id_idx",
+      "definition_sha256": "a1468216383d09151f6031c6d141338bca0673e14b3f4c8270820ff21bd000c5"
+    },
+    {
+      "schema": "public",
+      "table": "tranche_dispatch_items",
+      "name": "tranche_dispatch_items_pkey",
+      "definition_sha256": "2d1132cd3b473c1e72a76c77922fe9767b7a42399ede45f4f027987890a2c1af"
+    },
+    {
+      "schema": "public",
+      "table": "tranche_dispatches",
+      "name": "tranche_dispatch_unique_proof",
+      "definition_sha256": "14d62a6eb9597e8d4645c80fbc23bbb9adfde9bceb52664de08e937dc80c6bc9"
+    },
+    {
+      "schema": "public",
+      "table": "tranche_dispatches",
+      "name": "tranche_dispatches_pkey",
+      "definition_sha256": "e9681dfc764f16b85a0e8eb4bb802e87dcaf73270ea7b3933ff98172211b8e07"
+    },
+    {
+      "schema": "public",
+      "table": "tranche_dispatches",
+      "name": "tranche_dispatches_sale_id_idx",
+      "definition_sha256": "494fac15860d3abe0fcc7cef640a53159be3c14f0b83e05e4039267f6ac5bedf"
+    }
+  ],
+  "constraints": [
+    {
+      "schema": "private",
+      "table": "pos_pin_credentials",
+      "name": "pos_pin_credentials_auth_user_id_fkey",
+      "type": "f",
+      "definition_sha256": "ae200796df052b59f0e8fa927cfec5140c6c38c19f1f21c0974db41736164f9d"
+    },
+    {
+      "schema": "private",
+      "table": "pos_pin_credentials",
+      "name": "pos_pin_credentials_auth_user_id_key",
+      "type": "u",
+      "definition_sha256": "c363e1a068709a832b0a955a30f5d6e4f105ef58418f866454f935808b84e8f8"
+    },
+    {
+      "schema": "private",
+      "table": "pos_pin_credentials",
+      "name": "pos_pin_credentials_pkey",
+      "type": "p",
+      "definition_sha256": "e4b6256dea999bd7b6f9f133fdfb02abe2459fa853d68c3ca500f4fa7930e48a"
+    },
+    {
+      "schema": "private",
+      "table": "pos_pin_credentials",
+      "name": "pos_pin_credentials_role_check",
+      "type": "c",
+      "definition_sha256": "6f262781f6f0e04569327e8959a65a9135ff6c8371b84c7c98a8b4ca18019dc7"
+    },
+    {
+      "schema": "public",
+      "table": "account_transactions",
+      "name": "account_transactions_account_id_fkey",
+      "type": "f",
+      "definition_sha256": "f4b96b9dac7dba4ec31ca2d1c8de4589ed1196d63209d22144f95e69557ecb08"
+    },
+    {
+      "schema": "public",
+      "table": "account_transactions",
+      "name": "account_transactions_pkey",
+      "type": "p",
+      "definition_sha256": "8c8464f42472e42ee190fc91ca8db79b5351d3a4609040516578d229c56f6fa5"
+    },
+    {
+      "schema": "public",
+      "table": "account_transactions",
+      "name": "account_transactions_recorded_by_fkey",
+      "type": "f",
+      "definition_sha256": "5e0441c422e037880ad9acd0e63c592a529225a0c418748356b33b27ba2d1c1e"
+    },
+    {
+      "schema": "public",
+      "table": "accounts",
+      "name": "accounts_kind_check",
+      "type": "c",
+      "definition_sha256": "f8317b49287613196ee326b09249490f55888358f43d6b5752d6fb7f71af2320"
+    },
+    {
+      "schema": "public",
+      "table": "accounts",
+      "name": "accounts_pkey",
+      "type": "p",
+      "definition_sha256": "8c8464f42472e42ee190fc91ca8db79b5351d3a4609040516578d229c56f6fa5"
+    },
+    {
+      "schema": "public",
+      "table": "accounts",
+      "name": "accounts_shop_id_fkey",
+      "type": "f",
+      "definition_sha256": "5f67a7f86788aeb97ddecad56ff7aef505dee55848b0aa94f97e383c05b4f329"
+    },
+    {
+      "schema": "public",
+      "table": "audit_logs",
+      "name": "audit_logs_actor_fkey",
+      "type": "f",
+      "definition_sha256": "d585221bb073dfdd75cc3b5e0bee4a49dce681fa68281b9bca37e15baa734347"
+    },
+    {
+      "schema": "public",
+      "table": "audit_logs",
+      "name": "audit_logs_pkey",
+      "type": "p",
+      "definition_sha256": "8c8464f42472e42ee190fc91ca8db79b5351d3a4609040516578d229c56f6fa5"
+    },
+    {
+      "schema": "public",
+      "table": "customer_receipts",
+      "name": "customer_receipts_account_id_fkey",
+      "type": "f",
+      "definition_sha256": "f4b96b9dac7dba4ec31ca2d1c8de4589ed1196d63209d22144f95e69557ecb08"
+    },
+    {
+      "schema": "public",
+      "table": "customer_receipts",
+      "name": "customer_receipts_check",
+      "type": "c",
+      "definition_sha256": "82a2ed0711bfacd082ad50f810a916d2501066703d79032399da0d18c08f8792"
+    },
+    {
+      "schema": "public",
+      "table": "customer_receipts",
+      "name": "customer_receipts_customer_id_fkey",
+      "type": "f",
+      "definition_sha256": "823884b7293847c24184c8dc8adccdcfa930f5df8424b16a22f0d39ca4e1ac2f"
+    },
+    {
+      "schema": "public",
+      "table": "customer_receipts",
+      "name": "customer_receipts_pkey",
+      "type": "p",
+      "definition_sha256": "8c8464f42472e42ee190fc91ca8db79b5351d3a4609040516578d229c56f6fa5"
+    },
+    {
+      "schema": "public",
+      "table": "customer_receipts",
+      "name": "customer_receipts_received_cents_check",
+      "type": "c",
+      "definition_sha256": "b92df89d280ff4b45ce7ee139fb8aa4586454147603958e39ea199ca97e37c26"
+    },
+    {
+      "schema": "public",
+      "table": "customer_receipts",
+      "name": "customer_receipts_recorded_by_fkey",
+      "type": "f",
+      "definition_sha256": "5e0441c422e037880ad9acd0e63c592a529225a0c418748356b33b27ba2d1c1e"
+    },
+    {
+      "schema": "public",
+      "table": "customer_receipts",
+      "name": "customer_receipts_request_key_key",
+      "type": "u",
+      "definition_sha256": "771d45aed45d39927774bff4bc344c7a7baed3a2cc5b39d5d300935ac13f7164"
+    },
+    {
+      "schema": "public",
+      "table": "customers",
+      "name": "customers_credit_limit_cents_check",
+      "type": "c",
+      "definition_sha256": "15ba260c92c896c7c930ea632264751e15a94c7a2a0cb19d518ce76208e5d13b"
+    },
+    {
+      "schema": "public",
+      "table": "customers",
+      "name": "customers_customer_type_check",
+      "type": "c",
+      "definition_sha256": "859570ca09a9e05880d00178edac13ef7bc292b31235b61a68221ab0059b5995"
+    },
+    {
+      "schema": "public",
+      "table": "customers",
+      "name": "customers_pkey",
+      "type": "p",
+      "definition_sha256": "8c8464f42472e42ee190fc91ca8db79b5351d3a4609040516578d229c56f6fa5"
+    },
+    {
+      "schema": "public",
+      "table": "daily_closes",
+      "name": "daily_closes_closed_by_fkey",
+      "type": "f",
+      "definition_sha256": "248530e6c354510d3c8a252fd0cb0727443a2ef8dd03cf38bf7fb0da18f6d1ba"
+    },
+    {
+      "schema": "public",
+      "table": "daily_closes",
+      "name": "daily_closes_counted_cash_cents_check",
+      "type": "c",
+      "definition_sha256": "23d095c013c1f054562561eadee08348eb7c424fffce9114aa9619783f072e09"
+    },
+    {
+      "schema": "public",
+      "table": "daily_closes",
+      "name": "daily_closes_pkey",
+      "type": "p",
+      "definition_sha256": "8c8464f42472e42ee190fc91ca8db79b5351d3a4609040516578d229c56f6fa5"
+    },
+    {
+      "schema": "public",
+      "table": "daily_closes",
+      "name": "daily_closes_shop_id_business_date_key",
+      "type": "u",
+      "definition_sha256": "0d10d2f3dbcd6ec80591770faf9268bccc8baa8571a0f6cec61a66646430966c"
+    },
+    {
+      "schema": "public",
+      "table": "daily_closes",
+      "name": "daily_closes_shop_id_fkey",
+      "type": "f",
+      "definition_sha256": "5f67a7f86788aeb97ddecad56ff7aef505dee55848b0aa94f97e383c05b4f329"
+    },
+    {
+      "schema": "public",
+      "table": "inventory",
+      "name": "inventory_location_id_fkey",
+      "type": "f",
+      "definition_sha256": "55693828af846b835d4d619f6588a429fb9a2779425860bea08273231680e68d"
+    },
+    {
+      "schema": "public",
+      "table": "inventory",
+      "name": "inventory_pkey",
+      "type": "p",
+      "definition_sha256": "78ad03ce57748002e823d2b3bd114571c40b19848abdcbb17c316bce79bb9e24"
+    },
+    {
+      "schema": "public",
+      "table": "inventory",
+      "name": "inventory_product_id_fkey",
+      "type": "f",
+      "definition_sha256": "906bccd6b9cf91823aa41cf680558208e18e37f71bc7105e4b89c323a7cb4b5a"
+    },
+    {
+      "schema": "public",
+      "table": "inventory",
+      "name": "inventory_quantity_pieces_check",
+      "type": "c",
+      "definition_sha256": "c35cb157ca490407c071cb147593111fc18c920a06c53f90c06fa97d1fcab988"
+    },
+    {
+      "schema": "public",
+      "table": "invoice_sequences",
+      "name": "invoice_sequences_pkey",
+      "type": "p",
+      "definition_sha256": "1f79d461b56d5715746037134fb9babeb00b2903422eeef5d0bb2f7e15bcffd8"
+    },
+    {
+      "schema": "public",
+      "table": "locations",
+      "name": "locations_kind_check",
+      "type": "c",
+      "definition_sha256": "3bad9aee56fc69bedf5a6d8a32bc9adc298cffbb91de135909b345d9e2650a9a"
+    },
+    {
+      "schema": "public",
+      "table": "locations",
+      "name": "locations_pkey",
+      "type": "p",
+      "definition_sha256": "8c8464f42472e42ee190fc91ca8db79b5351d3a4609040516578d229c56f6fa5"
+    },
+    {
+      "schema": "public",
+      "table": "payments",
+      "name": "payments_account_id_fkey",
+      "type": "f",
+      "definition_sha256": "f4b96b9dac7dba4ec31ca2d1c8de4589ed1196d63209d22144f95e69557ecb08"
+    },
+    {
+      "schema": "public",
+      "table": "payments",
+      "name": "payments_amount_cents_check",
+      "type": "c",
+      "definition_sha256": "d36d7b529d8b2d4d2cd2a3bd820c3649eb670713bee9e33e329b7646fcdf88a2"
+    },
+    {
+      "schema": "public",
+      "table": "payments",
+      "name": "payments_customer_id_fkey",
+      "type": "f",
+      "definition_sha256": "823884b7293847c24184c8dc8adccdcfa930f5df8424b16a22f0d39ca4e1ac2f"
+    },
+    {
+      "schema": "public",
+      "table": "payments",
+      "name": "payments_customer_receipt_id_fkey",
+      "type": "f",
+      "definition_sha256": "c8c1369e0766d4096ac774d02021159b285d1ad5d7e9891e14f03422eed8e580"
+    },
+    {
+      "schema": "public",
+      "table": "payments",
+      "name": "payments_pkey",
+      "type": "p",
+      "definition_sha256": "8c8464f42472e42ee190fc91ca8db79b5351d3a4609040516578d229c56f6fa5"
+    },
+    {
+      "schema": "public",
+      "table": "payments",
+      "name": "payments_recorded_by_fkey",
+      "type": "f",
+      "definition_sha256": "5e0441c422e037880ad9acd0e63c592a529225a0c418748356b33b27ba2d1c1e"
+    },
+    {
+      "schema": "public",
+      "table": "payments",
+      "name": "payments_sale_id_fkey",
+      "type": "f",
+      "definition_sha256": "90768fd9857af240b3e7f5cd6f2233a3c64ff428b771736c112464e7d88e1cdd"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_bank_presets",
+      "name": "pos_document_bank_presets_details_check",
+      "type": "c",
+      "definition_sha256": "8bc1abeb5f2b1173690531e3231f64e950a7be71663eb1e12a3a90f488db83cd"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_bank_presets",
+      "name": "pos_document_bank_presets_issuer_company_check",
+      "type": "c",
+      "definition_sha256": "672924b530332d7973a34a8946d954724f8a1838cdd3974884205a86427217ac"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_bank_presets",
+      "name": "pos_document_bank_presets_issuer_company_preset_name_key",
+      "type": "u",
+      "definition_sha256": "00b3f7130bc7de4f16dae1834dc5f936d274c1e8538002ab1a805d8da100949e"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_bank_presets",
+      "name": "pos_document_bank_presets_pkey",
+      "type": "p",
+      "definition_sha256": "8c8464f42472e42ee190fc91ca8db79b5351d3a4609040516578d229c56f6fa5"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_bank_presets",
+      "name": "pos_document_bank_presets_preset_name_check",
+      "type": "c",
+      "definition_sha256": "23febc3d9ed98305793d10565e38d92f81db6666177100d0bdb0330583a6d294"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_branding",
+      "name": "pos_document_branding_issuer_company_check",
+      "type": "c",
+      "definition_sha256": "672924b530332d7973a34a8946d954724f8a1838cdd3974884205a86427217ac"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_branding",
+      "name": "pos_document_branding_pkey",
+      "type": "p",
+      "definition_sha256": "98e5d7638dda2254901ba7b9277660086a29aa44c5941aef5b747f0db07a43ce"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_branding",
+      "name": "pos_document_branding_updated_by_fkey",
+      "type": "f",
+      "definition_sha256": "cbf5e96bf6a90cf9c47626287f1a74273453949fa887f7bcc150b90230b2797d"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_company_sequences",
+      "name": "pos_document_company_sequences_doc_type_check",
+      "type": "c",
+      "definition_sha256": "791bc07b67f58b5139607363037016e0fd44b037187982f544474562778cb6db"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_company_sequences",
+      "name": "pos_document_company_sequences_issuer_company_check",
+      "type": "c",
+      "definition_sha256": "672924b530332d7973a34a8946d954724f8a1838cdd3974884205a86427217ac"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_company_sequences",
+      "name": "pos_document_company_sequences_next_no_check",
+      "type": "c",
+      "definition_sha256": "d6ceb40c89f90bd15732a9c4598b89c14b6653883426582d5db2cad2aeb2ad93"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_company_sequences",
+      "name": "pos_document_company_sequences_pkey",
+      "type": "p",
+      "definition_sha256": "e523a8618c03d89099df097bf9f6120846ea7cccc7b46865632ea22b18b7d69f"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_drafts",
+      "name": "pos_document_drafts_created_by_fkey",
+      "type": "f",
+      "definition_sha256": "1c619bdbec08d4293ba3900b58125022a8a52f35f1bd0b9dedcaa0ddeca4f911"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_drafts",
+      "name": "pos_document_drafts_doc_type_check",
+      "type": "c",
+      "definition_sha256": "791bc07b67f58b5139607363037016e0fd44b037187982f544474562778cb6db"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_drafts",
+      "name": "pos_document_drafts_document_no_key",
+      "type": "u",
+      "definition_sha256": "0f186c792d96e4412eea396710aeaedb383eae9a3e002583daf36a2bca0bee58"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_drafts",
+      "name": "pos_document_drafts_pkey",
+      "type": "p",
+      "definition_sha256": "8c8464f42472e42ee190fc91ca8db79b5351d3a4609040516578d229c56f6fa5"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_drafts",
+      "name": "pos_document_drafts_status_check",
+      "type": "c",
+      "definition_sha256": "4af56a5a5eb45938b8f2e4fd18207d15c5d04683d45ae141f632124374f2d600"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_drafts",
+      "name": "pos_document_drafts_updated_by_fkey",
+      "type": "f",
+      "definition_sha256": "cbf5e96bf6a90cf9c47626287f1a74273453949fa887f7bcc150b90230b2797d"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_drafts",
+      "name": "pos_document_issuer_valid",
+      "type": "c",
+      "definition_sha256": "672924b530332d7973a34a8946d954724f8a1838cdd3974884205a86427217ac"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_sequences",
+      "name": "pos_document_sequences_pkey",
+      "type": "p",
+      "definition_sha256": "235286d59f6b532aeb1f5b002ea98d62a93155bfd389ac4b0b981f703f39e664"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_term_presets",
+      "name": "pos_document_term_presets_details_check",
+      "type": "c",
+      "definition_sha256": "8bc1abeb5f2b1173690531e3231f64e950a7be71663eb1e12a3a90f488db83cd"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_term_presets",
+      "name": "pos_document_term_presets_issuer_company_check",
+      "type": "c",
+      "definition_sha256": "38a74373b047835ed66defbc0e3779d7be06c9584f307da4c5aa90e67f1ae4d9"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_term_presets",
+      "name": "pos_document_term_presets_issuer_company_preset_name_key",
+      "type": "u",
+      "definition_sha256": "00b3f7130bc7de4f16dae1834dc5f936d274c1e8538002ab1a805d8da100949e"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_term_presets",
+      "name": "pos_document_term_presets_pkey",
+      "type": "p",
+      "definition_sha256": "8c8464f42472e42ee190fc91ca8db79b5351d3a4609040516578d229c56f6fa5"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_term_presets",
+      "name": "pos_document_term_presets_preset_name_check",
+      "type": "c",
+      "definition_sha256": "23febc3d9ed98305793d10565e38d92f81db6666177100d0bdb0330583a6d294"
+    },
+    {
+      "schema": "public",
+      "table": "products",
+      "name": "products_pieces_per_pack_check",
+      "type": "c",
+      "definition_sha256": "bebb2fc316cc81ce766c7681d40864fde4c386522807062f64f37333422a46ae"
+    },
+    {
+      "schema": "public",
+      "table": "products",
+      "name": "products_pkey",
+      "type": "p",
+      "definition_sha256": "8c8464f42472e42ee190fc91ca8db79b5351d3a4609040516578d229c56f6fa5"
+    },
+    {
+      "schema": "public",
+      "table": "profiles",
+      "name": "profiles_check",
+      "type": "c",
+      "definition_sha256": "5928ab64d9686bd1d25e514084ff18c29bcce66105837580506644c0a31b61f6"
+    },
+    {
+      "schema": "public",
+      "table": "profiles",
+      "name": "profiles_pkey",
+      "type": "p",
+      "definition_sha256": "44756d887704fc88d8d0adc5c0c431103c555b4f8e6a4ddef6f7a7f6b4110606"
+    },
+    {
+      "schema": "public",
+      "table": "profiles",
+      "name": "profiles_role_check",
+      "type": "c",
+      "definition_sha256": "63b235adc9a2a16da8383daa9226fab2a88916e6a2300d512c8ed3077e956806"
+    },
+    {
+      "schema": "public",
+      "table": "profiles",
+      "name": "profiles_shop_id_fkey",
+      "type": "f",
+      "definition_sha256": "5f67a7f86788aeb97ddecad56ff7aef505dee55848b0aa94f97e383c05b4f329"
+    },
+    {
+      "schema": "public",
+      "table": "profiles",
+      "name": "profiles_user_id_fkey",
+      "type": "f",
+      "definition_sha256": "7dffc1fe5c72443147ef9227e966626cdc6e5997f36e90bcc553577512766d2a"
+    },
+    {
+      "schema": "public",
+      "table": "receipt_allocations",
+      "name": "receipt_allocations_amount_cents_check",
+      "type": "c",
+      "definition_sha256": "d36d7b529d8b2d4d2cd2a3bd820c3649eb670713bee9e33e329b7646fcdf88a2"
+    },
+    {
+      "schema": "public",
+      "table": "receipt_allocations",
+      "name": "receipt_allocations_pkey",
+      "type": "p",
+      "definition_sha256": "8c8464f42472e42ee190fc91ca8db79b5351d3a4609040516578d229c56f6fa5"
+    },
+    {
+      "schema": "public",
+      "table": "receipt_allocations",
+      "name": "receipt_allocations_receipt_id_fkey",
+      "type": "f",
+      "definition_sha256": "451312833058ecae754b11e309062a588a36adfa2f35b2b84460f6f1737a5d92"
+    },
+    {
+      "schema": "public",
+      "table": "receipt_allocations",
+      "name": "receipt_allocations_receipt_id_sale_id_key",
+      "type": "u",
+      "definition_sha256": "cc75891028d0f25968beaf3448d7e11ef15cc8d82588a8541859c439603b7440"
+    },
+    {
+      "schema": "public",
+      "table": "receipt_allocations",
+      "name": "receipt_allocations_recorded_by_fkey",
+      "type": "f",
+      "definition_sha256": "5e0441c422e037880ad9acd0e63c592a529225a0c418748356b33b27ba2d1c1e"
+    },
+    {
+      "schema": "public",
+      "table": "receipt_allocations",
+      "name": "receipt_allocations_sale_id_fkey",
+      "type": "f",
+      "definition_sha256": "90768fd9857af240b3e7f5cd6f2233a3c64ff428b771736c112464e7d88e1cdd"
+    },
+    {
+      "schema": "public",
+      "table": "sale_items",
+      "name": "sale_items_check",
+      "type": "c",
+      "definition_sha256": "1d81b98348735dec1e83ab0ad743680ae08fa6fecf54c8aeda416f5c0c9a945b"
+    },
+    {
+      "schema": "public",
+      "table": "sale_items",
+      "name": "sale_items_pkey",
+      "type": "p",
+      "definition_sha256": "8c8464f42472e42ee190fc91ca8db79b5351d3a4609040516578d229c56f6fa5"
+    },
+    {
+      "schema": "public",
+      "table": "sale_items",
+      "name": "sale_items_product_id_fkey",
+      "type": "f",
+      "definition_sha256": "906bccd6b9cf91823aa41cf680558208e18e37f71bc7105e4b89c323a7cb4b5a"
+    },
+    {
+      "schema": "public",
+      "table": "sale_items",
+      "name": "sale_items_quantity_pieces_check",
+      "type": "c",
+      "definition_sha256": "f248b5ebd489a19f6144b0a7e753965547902020f2b90471a26de214aa43aa0e"
+    },
+    {
+      "schema": "public",
+      "table": "sale_items",
+      "name": "sale_items_sale_id_fkey",
+      "type": "f",
+      "definition_sha256": "90768fd9857af240b3e7f5cd6f2233a3c64ff428b771736c112464e7d88e1cdd"
+    },
+    {
+      "schema": "public",
+      "table": "sale_items",
+      "name": "sale_items_units_check",
+      "type": "c",
+      "definition_sha256": "2040e01902dc017c76b3ea9f7e3c1628201997c20095e6dc4e5221e9a066ba4c"
+    },
+    {
+      "schema": "public",
+      "table": "sales",
+      "name": "sales_created_by_fkey",
+      "type": "f",
+      "definition_sha256": "1c619bdbec08d4293ba3900b58125022a8a52f35f1bd0b9dedcaa0ddeca4f911"
+    },
+    {
+      "schema": "public",
+      "table": "sales",
+      "name": "sales_customer_id_fkey",
+      "type": "f",
+      "definition_sha256": "823884b7293847c24184c8dc8adccdcfa930f5df8424b16a22f0d39ca4e1ac2f"
+    },
+    {
+      "schema": "public",
+      "table": "sales",
+      "name": "sales_pickup_mode_check",
+      "type": "c",
+      "definition_sha256": "fa57c3b06ca135854b435ef4f814a9a4b3b3e5d04311d4ef54e05eb04ea59262"
+    },
+    {
+      "schema": "public",
+      "table": "sales",
+      "name": "sales_pkey",
+      "type": "p",
+      "definition_sha256": "8c8464f42472e42ee190fc91ca8db79b5351d3a4609040516578d229c56f6fa5"
+    },
+    {
+      "schema": "public",
+      "table": "sales",
+      "name": "sales_request_key_key",
+      "type": "u",
+      "definition_sha256": "771d45aed45d39927774bff4bc344c7a7baed3a2cc5b39d5d300935ac13f7164"
+    },
+    {
+      "schema": "public",
+      "table": "sales",
+      "name": "sales_shop_id_fkey",
+      "type": "f",
+      "definition_sha256": "5f67a7f86788aeb97ddecad56ff7aef505dee55848b0aa94f97e383c05b4f329"
+    },
+    {
+      "schema": "public",
+      "table": "stock_movements",
+      "name": "stock_movements_location_id_fkey",
+      "type": "f",
+      "definition_sha256": "55693828af846b835d4d619f6588a429fb9a2779425860bea08273231680e68d"
+    },
+    {
+      "schema": "public",
+      "table": "stock_movements",
+      "name": "stock_movements_pkey",
+      "type": "p",
+      "definition_sha256": "8c8464f42472e42ee190fc91ca8db79b5351d3a4609040516578d229c56f6fa5"
+    },
+    {
+      "schema": "public",
+      "table": "stock_movements",
+      "name": "stock_movements_product_id_fkey",
+      "type": "f",
+      "definition_sha256": "906bccd6b9cf91823aa41cf680558208e18e37f71bc7105e4b89c323a7cb4b5a"
+    },
+    {
+      "schema": "public",
+      "table": "stock_movements",
+      "name": "stock_movements_recorded_by_fkey",
+      "type": "f",
+      "definition_sha256": "5e0441c422e037880ad9acd0e63c592a529225a0c418748356b33b27ba2d1c1e"
+    },
+    {
+      "schema": "public",
+      "table": "tranche_dispatch_items",
+      "name": "tranche_dispatch_items_dispatch_id_fkey",
+      "type": "f",
+      "definition_sha256": "4af222e380394054836916858bc3ae58bc028d379352b3581af892543acbef28"
+    },
+    {
+      "schema": "public",
+      "table": "tranche_dispatch_items",
+      "name": "tranche_dispatch_items_pkey",
+      "type": "p",
+      "definition_sha256": "d81589f9fccfa53a763a89065f3c57fbc4cbd325847189ef6e91fdf2d6e6026a"
+    },
+    {
+      "schema": "public",
+      "table": "tranche_dispatch_items",
+      "name": "tranche_dispatch_items_quantity_pieces_check",
+      "type": "c",
+      "definition_sha256": "f248b5ebd489a19f6144b0a7e753965547902020f2b90471a26de214aa43aa0e"
+    },
+    {
+      "schema": "public",
+      "table": "tranche_dispatch_items",
+      "name": "tranche_dispatch_items_sale_item_id_fkey",
+      "type": "f",
+      "definition_sha256": "25f277a17cd652a43b8c2cbff237b9b0d89f6a6d1aa6196bb09f4f7cc5d9d498"
+    },
+    {
+      "schema": "public",
+      "table": "tranche_dispatches",
+      "name": "tranche_dispatches_from_location_fkey",
+      "type": "f",
+      "definition_sha256": "e5c2b95ee8e2fb070130c64a738223f0c8638cb71be664092216cc83e3266292"
+    },
+    {
+      "schema": "public",
+      "table": "tranche_dispatches",
+      "name": "tranche_dispatches_pkey",
+      "type": "p",
+      "definition_sha256": "8c8464f42472e42ee190fc91ca8db79b5351d3a4609040516578d229c56f6fa5"
+    },
+    {
+      "schema": "public",
+      "table": "tranche_dispatches",
+      "name": "tranche_dispatches_recorded_by_fkey",
+      "type": "f",
+      "definition_sha256": "5e0441c422e037880ad9acd0e63c592a529225a0c418748356b33b27ba2d1c1e"
+    },
+    {
+      "schema": "public",
+      "table": "tranche_dispatches",
+      "name": "tranche_dispatches_sale_id_fkey",
+      "type": "f",
+      "definition_sha256": "90768fd9857af240b3e7f5cd6f2233a3c64ff428b771736c112464e7d88e1cdd"
+    },
+    {
+      "schema": "public",
+      "table": "tranche_dispatches",
+      "name": "tranche_dispatches_shop_id_fkey",
+      "type": "f",
+      "definition_sha256": "5f67a7f86788aeb97ddecad56ff7aef505dee55848b0aa94f97e383c05b4f329"
+    }
+  ],
+  "triggers": [
+    {
+      "schema": "public",
+      "table": "pos_document_bank_presets",
+      "name": "pos_doc_bank_presets_touch",
+      "definition_sha256": "f817efec758f0e91d7c529118a0241887522a20d606f5cf70407adb0974dff68"
+    },
+    {
+      "schema": "public",
+      "table": "sales",
+      "name": "trg_pos_issue_invoice",
+      "definition_sha256": "d7fb47cf7765993d2171e335e51217b335c4f804fadc5722d889fad07a324dce"
+    },
+    {
+      "schema": "storage",
+      "table": "buckets",
+      "name": "enforce_bucket_name_length_trigger",
+      "definition_sha256": "580a7c83d8d39b8d3a8e6d12cc2e8074fc35c08434cfe0b30c74a435396fa3db"
+    },
+    {
+      "schema": "storage",
+      "table": "buckets",
+      "name": "enforce_versioning_status_transition",
+      "definition_sha256": "5a438d2fb7bc61cb8dd1c32eb66c4a7d352c1b06319de6e49c1be360a7153fdd"
+    },
+    {
+      "schema": "storage",
+      "table": "buckets",
+      "name": "protect_active_lifecycle_states",
+      "definition_sha256": "5bb16b0265c6b832bd991837482753d3ca315761680e0cd7ac00c54010a14cc5"
+    },
+    {
+      "schema": "storage",
+      "table": "buckets",
+      "name": "protect_bucket_control_insert",
+      "definition_sha256": "9c4f45c4c979edd35a555fbc3f8fff288f6e51798a873c5979609f81357eff48"
+    },
+    {
+      "schema": "storage",
+      "table": "buckets",
+      "name": "protect_bucket_control_update",
+      "definition_sha256": "fff25903becd8ef98f74225ea9a56c4b05b44eee251bd4dccb884bbb97ce245d"
+    },
+    {
+      "schema": "storage",
+      "table": "buckets",
+      "name": "protect_bucket_control_update_role",
+      "definition_sha256": "2fcecce16bd2112f9f7a1abe081d62c44e51bc04f948f8e7a2dee96e10be572f"
+    },
+    {
+      "schema": "storage",
+      "table": "buckets",
+      "name": "protect_buckets_delete",
+      "definition_sha256": "9177b20f0ce99604e60dbeef1f9f05ff05dfc8df075fea756e18b91fa5e8c494"
+    },
+    {
+      "schema": "storage",
+      "table": "buckets",
+      "name": "wake_lifecycle_on_policy_write",
+      "definition_sha256": "5bb8976c591dc1e3028a4bce48a2e9bb2bbfc4019f4d3d428c191b5e1462d83a"
+    },
+    {
+      "schema": "storage",
+      "table": "buckets",
+      "name": "wake_lifecycle_on_versioning_enable",
+      "definition_sha256": "2476dbdb0a67157c72c1a2f5c256f6d7c55ee3a974efe7302d268fc32583ee46"
+    },
+    {
+      "schema": "storage",
+      "table": "objects",
+      "name": "protect_objects_delete",
+      "definition_sha256": "b6dfbee7d5d339f311f34633772872a6474e88b17450da06310aadad83531d9a"
+    },
+    {
+      "schema": "storage",
+      "table": "objects",
+      "name": "update_objects_updated_at",
+      "definition_sha256": "95588c3979662033900b6913b10e0aab15cf1f8ab0d1ccc477fec1aef79ca393"
+    }
+  ],
+  "table_permissions": [
+    {
+      "schema": "private",
+      "table": "pos_doc_branding_pre_repair_20261223",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": false,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "private",
+      "table": "pos_doc_cross_company_bank_backup_20261225",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": false,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "private",
+      "table": "pos_doc_letterheads_before_reset_20261225",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": false,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "private",
+      "table": "pos_doc_stamp_backup_before_semira_repair_20261224",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": false,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "private",
+      "table": "pos_document_nova_duplicate_pdf_backup_20261225",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": false,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "private",
+      "table": "pos_pin_credentials",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": false,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "account_transactions",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": true,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "accounts",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": true,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "audit_logs",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": true,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "customer_receipts",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": true,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "customers",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": true,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "daily_closes",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": true,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "inventory",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": true,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "invoice_sequences",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": false,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "locations",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": true,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "payments",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": true,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_bank_presets",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": true,
+      "auth_insert": true,
+      "auth_update": true,
+      "auth_delete": true
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_branding",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": true,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_company_sequences",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": false,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_drafts",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": true,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_sequences",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": false,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_term_presets",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": false,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "products",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": true,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "profiles",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": true,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "receipt_allocations",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": true,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "sale_items",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": true,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "sales",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": true,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "stock_movements",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": true,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "tranche_dispatch_items",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": true,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    },
+    {
+      "schema": "public",
+      "table": "tranche_dispatches",
+      "anon_select": false,
+      "anon_insert": false,
+      "auth_select": true,
+      "auth_insert": false,
+      "auth_update": false,
+      "auth_delete": false
+    }
+  ],
+  "storage_policies": [
+    {
+      "table": "objects",
+      "name": "gp_proof_delete_orphan",
+      "cmd": "DELETE",
+      "definition_sha256": "15b6b0662f4921590fe3733e5f757801bf6ab29e9139a804409c1354267f614c"
+    },
+    {
+      "table": "objects",
+      "name": "gp_proof_read",
+      "cmd": "SELECT",
+      "definition_sha256": "9a903aafca78f590e8c73ef7adb79723db28914a02e168837345fcfc1889a506"
+    },
+    {
+      "table": "objects",
+      "name": "gp_proof_upload",
+      "cmd": "INSERT",
+      "definition_sha256": "763a14b37236ba883a5bb37cf95a668cdb40d57b45052ea12ddc6a8cdeb69c4d"
+    }
+  ],
+  "extensions": [
+    {
+      "name": "pg_stat_statements",
+      "version": "1.11",
+      "schema": "extensions"
+    },
+    {
+      "name": "pgcrypto",
+      "version": "1.3",
+      "schema": "extensions"
+    },
+    {
+      "name": "plpgsql",
+      "version": "1.0",
+      "schema": "pg_catalog"
+    },
+    {
+      "name": "supabase_vault",
+      "version": "0.3.2",
+      "schema": "vault"
+    },
+    {
+      "name": "uuid-ossp",
+      "version": "1.1",
+      "schema": "extensions"
+    }
+  ]
+}
