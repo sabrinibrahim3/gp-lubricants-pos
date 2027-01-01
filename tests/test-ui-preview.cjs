@@ -63,7 +63,11 @@ for(const f of ['app/js/main.js','app/js/mock.js','app/js/accounting.js','app/js
 
 const accounting=fs.readFileSync('app/js/accounting.js','utf8');
 assert.ok(!/fetch\(|localStorage|sessionStorage|createClient|\.rpc\(/.test(accounting));
-const a=new Function(accounting.replace(/^export /gm,'')+';return {summary,movementLines,inPeriod,accountCatalog,creditAllowed,saleQuantityPieces};')();
+const a=new Function(accounting.replace(/^export /gm,'')+';return {summary,movementLines,inPeriod,accountCatalog,creditAllowed,saleQuantityPieces,BANKS,EXTERNAL_COMPANIES};')();
+assert.ok(!a.BANKS.includes('Nova'),'Nova must never be classified as bank');
+assert.ok(!a.accountCatalog.some(x=>x.bank==='Nova'||x.id.includes('Nova')),'Nova must not appear among bank accounts');
+assert.deepEqual(a.EXTERNAL_COMPANIES,[{name:'Nova',associatedWith:'Aman',category:'external_company'}]);
+assert.match(ui,/External companies — not banks/);
 const rec={
  stockReceipts:[{date:'2026-12-31',productId:1,product:'15W40 4×4L carton',qty:1000}],
  sales:[{date:'2026-12-31',productId:1,product:'15W40 4×4L carton',qty:500,total:50000000,paid:30000000,remainder:20000000,account:'Shop 1 Cash',ref:'TEST-S1',customer:'Test only'}],
