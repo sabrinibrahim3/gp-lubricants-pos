@@ -96,3 +96,13 @@
 - Existing 36 migration statements were found through read-only Supabase catalog access. Draft branch `stage-0b-baseline-prep` contains 22 exact operational migrations squashed into a CI-only baseline candidate; 14 later document-builder migrations intentionally excluded.
 - Isolated CI uses PostgreSQL 17 and runs 37 additional pgTAP assertions, including six source function fingerprints. Results must be reviewed; Stage 0b is not complete until successful replay, explained differences, and owner/Claude sign-off.
 - No live Supabase SQL writes, credential resets, approved January balances or production deployments.
+
+## Stage 1 migration 01 — draft isolated implementation (2027-01-01)
+
+- **Baseline Stage 0b:** PR #9 approved after full scoped SHA-256 parity and merged as commit `4518b54f578207497d5e6fbe4421afe9f4fff338`.
+- **Stage 1 PR A (migration 01 only):** branch `stage-1-identity` adds `public.user_locations`, `profiles.home_location`, transition-compatible roles and `private.pos_can_post(location)`, with dedicated pgTAP P1/P3 and helper-only P7 checks.
+- Existing `admin`/`employee` logins and the former posting RPCs are preserved; **the new roles cannot use legacy posting functions until follow-up Stage 1 migrations integrate authorization**. This is intentionally a backend-only PR; no frontend or hosted database writes.
+- Full P7 restriction of all `public.pos_*` and `private.*` functions is **deferred to Stage 1 migration 04**; current historical `private.pos_issue_invoice()` anon grant remains tracked as an open finding.
+- `gp-pos-test` must be created and approved separately before test project migrations or authenticated browser testing. Source `fjlkhqjsxtobsajtsegc` remains read-only. Opening balances are **not approved**.
+
+- Stage 1 migration 01 rebased onto the current approved main after interface-plan PR #12 merged; the previous draft PR #11 is superseded by its fresh-base PR.
