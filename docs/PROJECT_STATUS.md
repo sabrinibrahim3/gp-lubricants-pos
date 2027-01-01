@@ -83,3 +83,10 @@
 - A browser navigation/refresh warning now appears when there are unsaved session records; there is still no persistence or authenticated ledger.
 - **C4 and C5 pending owner review:** Decide if public preview can show bank holder labels; verify Nova classification, GL-5 product packaging and Bi-Fluid `0.25ml` text against source before approving master data.
 - This is strictly a UI-test fix. **Stage 0b schema-only export is not complete; opening balances remain unauthorized.**
+
+## Stage 0b — connector-based read-only schema inventory (2027-01-01)
+
+- Direct metadata queries against existing dev Supabase project `fjlkhqjsxtobsajtsegc` succeeded without database writes or GitHub database credentials. Findings documented in `docs/STAGE_0B_READONLY_INVENTORY.md`.
+- Verified PostgreSQL 17.12, 24 public and 6 private tables, 33 database functions, 24/24 public tables RLS enabled, 20 public schema policies, 13 noninternal triggers (scoped), private dispatch-proof storage bucket, active PIN Edge Function.
+- **Stage 0b is PARTIAL, not complete:** schema-only DDL and exact production baseline migration are still missing. Original GitHub schema export failed due to unconfigured `SUPABASE_DEV_DB_URL`; connector read-only metadata access does not create or fill that GitHub secret.
+- No dev/prod changes, opening balances, migrations or Tally imports. Exact next step: safely acquire reviewed DDL, reconcile architecture exclusions, and test a baseline migration in ephemeral CI before production integration.
