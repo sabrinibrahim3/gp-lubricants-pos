@@ -90,3 +90,9 @@
 - Verified PostgreSQL 17.12, 24 public and 6 private tables, 33 database functions, 24/24 public tables RLS enabled, 20 public schema policies, 13 noninternal triggers (scoped), private dispatch-proof storage bucket, active PIN Edge Function.
 - **Stage 0b is PARTIAL, not complete:** schema-only DDL and exact production baseline migration are still missing. Original GitHub schema export failed due to unconfigured `SUPABASE_DEV_DB_URL`; connector read-only metadata access does not create or fill that GitHub secret.
 - No dev/prod changes, opening balances, migrations or Tally imports. Exact next step: safely acquire reviewed DDL, reconcile architecture exclusions, and test a baseline migration in ephemeral CI before production integration.
+
+## Stage 0b reconstruction candidate — 2027-01-01
+
+- Existing 36 migration statements were found through read-only Supabase catalog access. Draft branch `stage-0b-baseline-prep` contains 22 exact operational migrations squashed into a CI-only baseline candidate; 14 later document-builder migrations intentionally excluded.
+- Isolated CI uses PostgreSQL 17 and runs 37 additional pgTAP assertions, including six source function fingerprints. Results must be reviewed; Stage 0b is not complete until successful replay, explained differences, and owner/Claude sign-off.
+- No live Supabase SQL writes, credential resets, approved January balances or production deployments.

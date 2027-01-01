@@ -1,0 +1,848 @@
+{
+  "source": "Read-only dev Supabase metadata; no SQL bodies, private rows or credentials",
+  "project_ref": "fjlkhqjsxtobsajtsegc",
+  "captured_on": "2027-01-01",
+  "stage0b_status": "PARTIAL — baseline replay and fingerprint comparison pending",
+  "server_version": "17.12",
+  "migration_sources": [
+    {
+      "version": "20261210191846",
+      "name": "initialize_gp_pos_v8_secure_schema",
+      "bytes": 6133,
+      "sha256": "b930790e932cdd6c86e846dfe1cfc6b65c060955a31395c88777c5d8bc7175b9"
+    },
+    {
+      "version": "20261210193803",
+      "name": "pos_v8_role_based_read_and_safe_writes",
+      "bytes": 7347,
+      "sha256": "3de11e4d5f07b1dca39cc52b5592b62a7e39d66a42310826690878810ccf8068"
+    },
+    {
+      "version": "20261210193842",
+      "name": "pos_v8_atomic_sales_dispatch_and_cash",
+      "bytes": 12634,
+      "sha256": "02983947a8e5f54eca02a5d59225e87b4e9cd0ea00f45f6b804d9214a2211111"
+    },
+    {
+      "version": "20261210194832",
+      "name": "pos_v8_reject_missing_roles",
+      "bytes": 15122,
+      "sha256": "ac7efb544e46b430c6c39ab7f6af2fa6638822959ae66ef1cff3a91d9164a4e4"
+    },
+    {
+      "version": "20261210200046",
+      "name": "pos_v8_pin_login_private_verifier",
+      "bytes": 2841,
+      "sha256": "90a599ca0f48708659b40a354c63c356cbbdede24335d8dcf1786bfc4fdcebca"
+    },
+    {
+      "version": "20261210202846",
+      "name": "pos_v8_product_and_stock_transfer_transactions",
+      "bytes": 3013,
+      "sha256": "df8d5f155fb4d9a3177f8a54948f1facd284543d9a196dda75cd5d81741eb39c"
+    },
+    {
+      "version": "20261210202930",
+      "name": "pos_v8_realtime_shared_records",
+      "bytes": 390,
+      "sha256": "aed96511e20ff0a42d70c33daf09e1d54f730d1320c2f3915934fc44d1ff9a90"
+    },
+    {
+      "version": "20261210203730",
+      "name": "pos_v8_receipt_void_and_account_adjust",
+      "bytes": 3468,
+      "sha256": "63b18bdb3e58f1fed59e69301e2a3fc3b7299041c748f15a43687fe5bfebe172"
+    },
+    {
+      "version": "20261210205822",
+      "name": "pos_v8_tolerate_local_sale_dates",
+      "bytes": 5849,
+      "sha256": "322b7100aef221e8e10819fcc2e1465eac14104d2b38c55034c4c4535f7899bd"
+    },
+    {
+      "version": "20261210205927",
+      "name": "pos_v8_correct_local_sale_timezone",
+      "bytes": 5851,
+      "sha256": "23fba18a3b8473176054c8301c6a8aa54f84a4805d84bf4f50a92ef069851bf1"
+    },
+    {
+      "version": "20261210210142",
+      "name": "pos_v8_restore_shop_customer_repayments_and_admin_pin_change",
+      "bytes": 3927,
+      "sha256": "3ee7b15f2cc9f07d891bbdbf9034d7267432544174bf437cf30d39f98158f806"
+    },
+    {
+      "version": "20261210210159",
+      "name": "pos_v8_shop_own_customer_repayments_visible",
+      "bytes": 331,
+      "sha256": "62a8115a85c7c60ef978777c7e9ea33d65a2c247004f7253986e4e39a074c02f"
+    },
+    {
+      "version": "20261210210210",
+      "name": "pos_v8_admin_pin_change_count_failed_attempts",
+      "bytes": 2041,
+      "sha256": "ee18ce1fee308f8fa5bf342a913455e7f4b161f17d1ee2a92600adcc6aaaf1a7"
+    },
+    {
+      "version": "20261220142954",
+      "name": "gp_pos_daily_cash_closing_20261220",
+      "bytes": 2691,
+      "sha256": "482a7afe7ceeef393c0bb70a38d09d1764aecca8320990f38b8130ec2f5d1337"
+    },
+    {
+      "version": "20261220143006",
+      "name": "fix_gp_pos_cash_close_actor_20261220",
+      "bytes": 1565,
+      "sha256": "6332b63a1015012682e2717652234a03f20cd56c8d82161b665ec6aa16769721"
+    },
+    {
+      "version": "20261220143217",
+      "name": "gp_pos_void_reason_audit_20261220",
+      "bytes": 2599,
+      "sha256": "7f39f9b3b1461e584e33a2f5deae3f8038eb27bed35f4b183a8dff9b4b3e8d64"
+    },
+    {
+      "version": "20261220152029",
+      "name": "gp_pos_invoice_numbers_and_dispatch_proof_20261220",
+      "bytes": 2986,
+      "sha256": "d6c47c1bf6239ed142f0bc1e5b93995b28b975a650242cfc9672187f3a20303a"
+    },
+    {
+      "version": "20261220152045",
+      "name": "gp_pos_verified_dispatch_required_image_and_fields_20261220",
+      "bytes": 3478,
+      "sha256": "83d25ae5cf3643bf4aef0215876d28b06dcfce7a37599c51e5c28d1c62235a2a"
+    },
+    {
+      "version": "20261220152106",
+      "name": "gp_pos_employee_cross_location_stock_read_20261220",
+      "bytes": 186,
+      "sha256": "0c14e446976986fe0caed81461dcec560b52752c3e1f56950b5dabda786d17d0"
+    },
+    {
+      "version": "20261220152444",
+      "name": "gp_pos_unique_dispatch_photo_proof_20261220",
+      "bytes": 134,
+      "sha256": "919a6b5780e31d44f25535549bc085d944404f64b4e077fae5912455a645cc3c"
+    },
+    {
+      "version": "20261222203549",
+      "name": "gp_pos_v819_customer_receipts_and_allocations_20261223",
+      "bytes": 8605,
+      "sha256": "f3d9158746e493e01896039f0928d50c37340c3999a1945ef355c6fd417c1a95"
+    },
+    {
+      "version": "20261222204005",
+      "name": "gp_pos_retire_legacy_unallocated_repayment_rpc_v819",
+      "bytes": 109,
+      "sha256": "acce9ce87f47817aac91b94e7b3996eb9d7e6e2ae0f328e9529994f6e7229c27"
+    },
+    {
+      "version": "20261223124147",
+      "name": "gp_pos_admin_document_drafts_and_numbering_20261223",
+      "bytes": 3710,
+      "sha256": "77927ccd035f8272db4eb6ff94ea50a405f0292fcae08894e1194993e08de376"
+    },
+    {
+      "version": "20261223130844",
+      "name": "gp_pos_two_issuing_companies_separate_document_sequences_20261223",
+      "bytes": 3871,
+      "sha256": "b4377cd9b24ea23d1e56913ab6a9e43a31a2d14b71d32964fce7bac770995fa5"
+    },
+    {
+      "version": "20261223130910",
+      "name": "gp_pos_admin_issuer_brand_assets_private_20261223",
+      "bytes": 3130,
+      "sha256": "4d63eb31caa86c0a7f7c66780b2391bc48efb25daecd9ae47c5ee7aa73ea71ec"
+    },
+    {
+      "version": "20261223142046",
+      "name": "gp_pos_four_company_document_templates_20261223",
+      "bytes": 4829,
+      "sha256": "59214ff9fe40ac61f81d1af4c671c433d8d1f54306e79c49065713fc5d7f7a1e"
+    },
+    {
+      "version": "20261223195343",
+      "name": "repair_gp_bahr_nova_document_brand_profiles_20261223",
+      "bytes": 1581,
+      "sha256": "46659482cee1056f247b4ee7b1e51dfa47ff65d90fdc30a844d2f81ea278a051"
+    },
+    {
+      "version": "20261223200418",
+      "name": "document_company_specific_reusable_admin_bank_presets_20261224",
+      "bytes": 1491,
+      "sha256": "23f7cbe1f49fa54eb85de2d2cccbe2bf5e33f3d3454e4b6187927f08337ce625"
+    },
+    {
+      "version": "20261223202543",
+      "name": "original_300dpi_pdf_company_letterheads_admin_storage_20261224",
+      "bytes": 1103,
+      "sha256": "701a3d6bfedb0f756fe7770b262b0410df38455167aa80123a0e410b93c165ab"
+    },
+    {
+      "version": "20261223204210",
+      "name": "gp_docs_reliable_company_bank_preset_rpc_20261224",
+      "bytes": 2268,
+      "sha256": "c91440487ce038e1b3b3e13166f0ca078022502fb97e37cdee70625ef8725a52"
+    },
+    {
+      "version": "20261223204411",
+      "name": "documents_three_new_issuers_only_keep_legacy_gp_20261224",
+      "bytes": 1742,
+      "sha256": "64eb341d41dffcb4b19d68c2a9a85dcb3aeed9d214510ec8513fc41545f29135"
+    },
+    {
+      "version": "20261223204520",
+      "name": "correct_semira_stored_seal_remove_from_nova_20261224",
+      "bytes": 924,
+      "sha256": "924d506bbad594bd8df7a785fb2a52a9170c0d5c0bfde4eeb7c90d8cb408244a"
+    },
+    {
+      "version": "20261225180445",
+      "name": "gp_document_20261225_company_terms_library",
+      "bytes": 2218,
+      "sha256": "ff4c66da973475b87c6535521335c5c2f7ca22a6cff7a05bc64048652482f253"
+    },
+    {
+      "version": "20261225180711",
+      "name": "correct_nova_original_pdf_identical_to_semira_preserve_backup_20261225",
+      "bytes": 770,
+      "sha256": "7d3cbdb56f89080cb1a1f630d4d8a2860b7441fd5b5454b8bf350d2553bddbfc"
+    },
+    {
+      "version": "20261225184710",
+      "name": "backup_and_reset_three_company_letterheads_for_fresh_upload_20261225",
+      "bytes": 494,
+      "sha256": "fd57589594e67983271998d15beb6d2d76036c09cee5cc75ff90b9ccb1f38f26"
+    },
+    {
+      "version": "20261225191038",
+      "name": "repair_bahr_bank_presets_mislabeled_as_semira_20261225",
+      "bytes": 969,
+      "sha256": "08de8270db1ca071a353d6afad9ed7743940f2ed3207c3732936cbfea3f6a1ca"
+    }
+  ],
+  "functions": [
+    {
+      "schema": "private",
+      "name": "pos_issue_invoice",
+      "identity_args": "",
+      "definition_sha256": "405b969c48c6e6c337b81064b7d5e67b6ab394da9aee2118c97020499c44c7b5",
+      "security_definer": true,
+      "anon_execute": true,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "private",
+      "name": "pos_role",
+      "identity_args": "",
+      "definition_sha256": "543d04fa338161ddfec1e7b00c9b23a29b904f30fa7e3c014d322ed90fc5b0d2",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "private",
+      "name": "pos_shop",
+      "identity_args": "",
+      "definition_sha256": "1ab285bf6fc33ef0d16f7b8e69bdabb847fc1cce95f81411224a99ba01439ccd",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_account_adjust",
+      "identity_args": "p_account text, p_amount bigint, p_reason text",
+      "definition_sha256": "deda887caec77ea403625b0f7401e3416a48e48ec7448d53116c21432702813c",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_account_out",
+      "identity_args": "p_account text, p_amount bigint, p_reason text, p_reference text, p_date date, p_kind text",
+      "definition_sha256": "7193335bf86fe78fa65c3af9ecfb5efa5925fd4d8ec1454c59025eceb818a640",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_allocate_customer_receipt",
+      "identity_args": "p_receipt uuid, p_allocations jsonb",
+      "definition_sha256": "2d06c66f440e23ebd237d3595e2e1cb1f758ddd6dafa3b5da9de5e0ff85c538b",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_change_pin",
+      "identity_args": "p_target text, p_current_admin_pin text, p_new_pin text",
+      "definition_sha256": "e1bb4b6faa3f64a7bff3ed72fe0151facb8e58b7441e588021a638ddd84abf6f",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_close_day",
+      "identity_args": "p_shop text, p_date date, p_counted_cash_cents bigint, p_reason text",
+      "definition_sha256": "dec680bc70d4e790fee6a53d8fa8bd3c25ddbcdbd984d1bcd0c3b53fd53207e0",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_complete_sale",
+      "identity_args": "p_request uuid, p_shop text, p_customer text, p_walk_name text, p_mode text, p_items jsonb, p_payments jsonb, p_vat boolean, p_withholding boolean, p_sale_date date",
+      "definition_sha256": "34381655f437e82d9e4d641dab90930d2ba2696b8114ff5bf032689549a93cb6",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_customer_payment",
+      "identity_args": "p_customer text, p_account text, p_amount bigint, p_reference text",
+      "definition_sha256": "cef8f05f77655777c1590907b0c8b43797ad99037005162d2e9069bc117e20f5",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": false
+    },
+    {
+      "schema": "public",
+      "name": "pos_customer_save",
+      "identity_args": "p_id text, p_name text, p_type text, p_limit bigint",
+      "definition_sha256": "db69aff94f1b8c6b6581694455fad825bed9cf0e906511b778fbecf2e4e9e7c5",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_dispatch",
+      "identity_args": "p_sale text, p_location text, p_employee text, p_items jsonb, p_waybill text",
+      "definition_sha256": "3416789660aa3eb080d0d086bf52d422cd9615ac4e0ea994f6514ee04ad26821",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": false
+    },
+    {
+      "schema": "public",
+      "name": "pos_dispatch_verified",
+      "identity_args": "p_sale text, p_location text, p_employee text, p_items jsonb, p_waybill text, p_driver text, p_plate text, p_proof_path text",
+      "definition_sha256": "1f72d1f48618dfb9607509a8c97c4c98119a88c612e4ec96156594dc56e3e855",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_doc_bank_preset_delete",
+      "identity_args": "p_id uuid, p_company text",
+      "definition_sha256": "2bc88be5b9eee620cb90fd807b1d43c494915b66ba6ba73994a674e949f864c5",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_doc_bank_preset_list",
+      "identity_args": "p_company text",
+      "definition_sha256": "5a84e12e32416482381d6e51f3898fd4bf5ef26e97fc41dedaec3518b7eb6b6d",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_doc_bank_preset_save",
+      "identity_args": "p_company text, p_name text, p_details text",
+      "definition_sha256": "e23bfb616a4721d6087d93389c298038a4f11a53b8620e7a502caa0853abcf00",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_doc_bank_presets_touch",
+      "identity_args": "",
+      "definition_sha256": "fd94401b154fe5ee35f6eb40b0bbe086179516c006858e339ddb4c13d49d9f23",
+      "security_definer": false,
+      "anon_execute": true,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_doc_term_presets",
+      "identity_args": "p_action text, p_company text, p_name text, p_details text, p_id uuid",
+      "definition_sha256": "fd15afca3be75414e628feab700765154a8ba3849a585eecd0a9072e648949e6",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_document_branding_save",
+      "identity_args": "p_company text, p_branding jsonb",
+      "definition_sha256": "dc6d4fac4852233f818e871f2cfab863dfa7e85a8766e939d4aca39cc6bdd280",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_document_create",
+      "identity_args": "p_type text, p_payload jsonb",
+      "definition_sha256": "907399cab01ccfa9a5fa3c7e075017fb3a7576cb7afda37560707d7b942a9b91",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": false
+    },
+    {
+      "schema": "public",
+      "name": "pos_document_create",
+      "identity_args": "p_type text, p_payload jsonb, p_company text",
+      "definition_sha256": "64eb341d41dffcb4b19d68c2a9a85dcb3aeed9d214510ec8513fc41545f29135",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_document_pdf_letterhead_save",
+      "identity_args": "p_company text, p_pdf text",
+      "definition_sha256": "1a8b19a8eca3712d6b062014735b9b337724468c8404f5ed236a4ddac18ac9c4",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_document_save",
+      "identity_args": "p_id uuid, p_version bigint, p_payload jsonb, p_status text",
+      "definition_sha256": "4118887c57c5b0fabb39aed3451c766c2be6b3378b421eac173d8b8ddb2f13a8",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_petty_expense",
+      "identity_args": "p_shop text, p_amount bigint, p_reason text",
+      "definition_sha256": "26cff80276a61cf5819ba73a710c2f33477601ab79f8adb6cca04d29525c3486",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_pin_attach",
+      "identity_args": "p_role text, p_user uuid",
+      "definition_sha256": "c52333d52031ad63ab931ff7ec84688c3a84bae911342b55b49fcc2f298c0b3f",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": false
+    },
+    {
+      "schema": "public",
+      "name": "pos_pin_verify",
+      "identity_args": "p_role text, p_pin text",
+      "definition_sha256": "9b54477344a29d874d6661b7846db58d7b64fc6a300c6caae79163f24dc25a45",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": false
+    },
+    {
+      "schema": "public",
+      "name": "pos_product_save",
+      "identity_args": "p_id text, p_category text, p_name text, p_pack text, p_per integer, p_carton bigint, p_piece bigint",
+      "definition_sha256": "99d93feea7d2c71df507c8b16d4938df304ad57df7df45e9c0e1902753ad2ae5",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_record_customer_receipt",
+      "identity_args": "p_request uuid, p_customer text, p_account text, p_amount bigint, p_date date, p_reference text, p_allocations jsonb",
+      "definition_sha256": "b544e435cfed1ab50105e0583da3c2c6027ad9b0e1cf9d0b02adc2c843065c11",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_stock_adjust",
+      "identity_args": "p_product text, p_location text, p_delta bigint, p_reason text",
+      "definition_sha256": "3c1b347e064a39aae28d29d8c3b06ec7ad407eb221048fb316efe56bac5a26ab",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_stock_transfer",
+      "identity_args": "p_product text, p_from text, p_to text, p_qty bigint, p_reason text",
+      "definition_sha256": "11e5548426a6060e9bdee49def9bca0ab87b4b0e9d85eca0704585281b287f32",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_transfer",
+      "identity_args": "p_from text, p_to text, p_amount bigint, p_note text",
+      "definition_sha256": "12a066697a45a8ddd8345365331e6f6ff2b21b3327c41738ec7985a7ed1650a3",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "pos_void_sale",
+      "identity_args": "p_sale text",
+      "definition_sha256": "6d32f62dfbd7d352865b7e137272174d1541f65654328e0f1aaff6ba1fa88d48",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": false
+    },
+    {
+      "schema": "public",
+      "name": "pos_void_sale_reason",
+      "identity_args": "p_sale text, p_reason text",
+      "definition_sha256": "4f861cd79c11c53cd3c793b0a69ebdd27632456560af52fa16d69008d626cc44",
+      "security_definer": true,
+      "anon_execute": false,
+      "authenticated_execute": true
+    }
+  ],
+  "policies": [
+    {
+      "schema": "public",
+      "table": "account_transactions",
+      "name": "account_transactions_read",
+      "command": "SELECT",
+      "definition_sha256": "f9ef91bbbafdeeb6440a4c703d3641fd8aa1753cf108bf3b9bfbadd51660dc6b"
+    },
+    {
+      "schema": "public",
+      "table": "accounts",
+      "name": "accounts_read",
+      "command": "SELECT",
+      "definition_sha256": "f09919e90da33c3f0b12134ec8ad7aa20b7c7da7d9c4c9e91049fa90098c9377"
+    },
+    {
+      "schema": "public",
+      "table": "audit_logs",
+      "name": "audit_read",
+      "command": "SELECT",
+      "definition_sha256": "4f4270f1f781797793e9466d159e41f262cdfa3e70bd056bd21ca63069c4f36d"
+    },
+    {
+      "schema": "public",
+      "table": "customer_receipts",
+      "name": "customer_receipts_read",
+      "command": "SELECT",
+      "definition_sha256": "d07e49d121db70475f67530aa7edfa304237abe5b9d81c2849497504e62b2747"
+    },
+    {
+      "schema": "public",
+      "table": "customers",
+      "name": "customers_read",
+      "command": "SELECT",
+      "definition_sha256": "1eb8db219e0ea5d5f2c7e6cbd7a5cee094522f6980f6e74d0d20d9586672a9f1"
+    },
+    {
+      "schema": "public",
+      "table": "daily_closes",
+      "name": "daily_closes_read",
+      "command": "SELECT",
+      "definition_sha256": "f09919e90da33c3f0b12134ec8ad7aa20b7c7da7d9c4c9e91049fa90098c9377"
+    },
+    {
+      "schema": "public",
+      "table": "inventory",
+      "name": "inventory_read",
+      "command": "SELECT",
+      "definition_sha256": "1eb8db219e0ea5d5f2c7e6cbd7a5cee094522f6980f6e74d0d20d9586672a9f1"
+    },
+    {
+      "schema": "public",
+      "table": "locations",
+      "name": "locations_read",
+      "command": "SELECT",
+      "definition_sha256": "1eb8db219e0ea5d5f2c7e6cbd7a5cee094522f6980f6e74d0d20d9586672a9f1"
+    },
+    {
+      "schema": "public",
+      "table": "payments",
+      "name": "payments_read",
+      "command": "SELECT",
+      "definition_sha256": "fe971b113eb0c1f87c8fd88edf492a625ece9850a94e6deb9147d6c6f9b25736"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_bank_presets",
+      "name": "doc_bank_presets_admin",
+      "command": "ALL",
+      "definition_sha256": "3604c1c62ae54af3a226a7cf5e44f708da3256d23c6567f2d705850669919c49"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_branding",
+      "name": "pos_document_branding_admin_read",
+      "command": "SELECT",
+      "definition_sha256": "4f4270f1f781797793e9466d159e41f262cdfa3e70bd056bd21ca63069c4f36d"
+    },
+    {
+      "schema": "public",
+      "table": "pos_document_drafts",
+      "name": "pos_admin_docs_read",
+      "command": "SELECT",
+      "definition_sha256": "4f4270f1f781797793e9466d159e41f262cdfa3e70bd056bd21ca63069c4f36d"
+    },
+    {
+      "schema": "public",
+      "table": "products",
+      "name": "products_read",
+      "command": "SELECT",
+      "definition_sha256": "1eb8db219e0ea5d5f2c7e6cbd7a5cee094522f6980f6e74d0d20d9586672a9f1"
+    },
+    {
+      "schema": "public",
+      "table": "profiles",
+      "name": "profiles_read_self",
+      "command": "SELECT",
+      "definition_sha256": "1857b637d32e622bb6e37796e6b547f9e275340cb9986895af4cad72861fdbec"
+    },
+    {
+      "schema": "public",
+      "table": "receipt_allocations",
+      "name": "receipt_allocations_read",
+      "command": "SELECT",
+      "definition_sha256": "5955b91dd679cecb0009a2694c6e37d22cdb4c0eb75ab6ba6e840ab9e463a291"
+    },
+    {
+      "schema": "public",
+      "table": "sale_items",
+      "name": "sale_items_read",
+      "command": "SELECT",
+      "definition_sha256": "22e3089893ade148d6dcc1b25378ea5f8f60f798fb880a71f2b22d048270f014"
+    },
+    {
+      "schema": "public",
+      "table": "sales",
+      "name": "sales_read",
+      "command": "SELECT",
+      "definition_sha256": "f09919e90da33c3f0b12134ec8ad7aa20b7c7da7d9c4c9e91049fa90098c9377"
+    },
+    {
+      "schema": "public",
+      "table": "stock_movements",
+      "name": "stock_movements_read",
+      "command": "SELECT",
+      "definition_sha256": "c43bc289777338b9e2266dd46a6b0e4670a45b8585126e7a6081fc92fd0c3465"
+    },
+    {
+      "schema": "public",
+      "table": "tranche_dispatch_items",
+      "name": "tranche_items_read",
+      "command": "SELECT",
+      "definition_sha256": "3c980e334ab9ea54197e4bb31432ace724c8a6fb8121660116b25241e29bdfbd"
+    },
+    {
+      "schema": "public",
+      "table": "tranche_dispatches",
+      "name": "tranche_read",
+      "command": "SELECT",
+      "definition_sha256": "f09919e90da33c3f0b12134ec8ad7aa20b7c7da7d9c4c9e91049fa90098c9377"
+    }
+  ],
+  "tables": [
+    {
+      "schema": "private",
+      "name": "pos_doc_branding_pre_repair_20261223",
+      "rls": false,
+      "column_signature_sha256": "2885677e6cbbe617da6876c0946fdded1e18ccbe9fa91b27ba6fcfb65875cb1c"
+    },
+    {
+      "schema": "private",
+      "name": "pos_doc_cross_company_bank_backup_20261225",
+      "rls": false,
+      "column_signature_sha256": "089329e778cc69eb08bc5f64675a67f9d80f00e194357f28329211b69f3d8b02"
+    },
+    {
+      "schema": "private",
+      "name": "pos_doc_letterheads_before_reset_20261225",
+      "rls": false,
+      "column_signature_sha256": "35a2be9abda2553e3c51525eaa19b23ee086b3e76f18139d24b3a688c04b27c1"
+    },
+    {
+      "schema": "private",
+      "name": "pos_doc_stamp_backup_before_semira_repair_20261224",
+      "rls": false,
+      "column_signature_sha256": "81d3291561daa43d832754c1aac752fca9317fe83bc664490a2ad9cc5a84e4f9"
+    },
+    {
+      "schema": "private",
+      "name": "pos_document_nova_duplicate_pdf_backup_20261225",
+      "rls": false,
+      "column_signature_sha256": "5124dfe0af1fc5cc971b1d50b7c1560dad07b02be462d0b8c7aeb72779d84d1f"
+    },
+    {
+      "schema": "private",
+      "name": "pos_pin_credentials",
+      "rls": false,
+      "column_signature_sha256": "6561e4dab38ac33c2ddfde5d9ea9e03bb7c4b7d529a8a26dd2dc7b5773e8ac0e"
+    },
+    {
+      "schema": "public",
+      "name": "account_transactions",
+      "rls": true,
+      "column_signature_sha256": "10690ca8242a5032fcb3b27552f592a562a91e3e9979edca23727e6316820b04"
+    },
+    {
+      "schema": "public",
+      "name": "accounts",
+      "rls": true,
+      "column_signature_sha256": "a255c4b64feea6fd34c7988648518359c2508c11a9e9f2659fa5a46ee4977b21"
+    },
+    {
+      "schema": "public",
+      "name": "audit_logs",
+      "rls": true,
+      "column_signature_sha256": "e7c22b8cd18f8c2c2b955b909c823433fffff99513e2c1945b560582205274e2"
+    },
+    {
+      "schema": "public",
+      "name": "customer_receipts",
+      "rls": true,
+      "column_signature_sha256": "f82e7516666de2ba96c680fed6a200020e0c3a7654d66eda55a42de589ac8911"
+    },
+    {
+      "schema": "public",
+      "name": "customers",
+      "rls": true,
+      "column_signature_sha256": "fdd905020abe4bed3da04ceeeaca8078d570100ede3f18c56cc6ffdf2859d4c5"
+    },
+    {
+      "schema": "public",
+      "name": "daily_closes",
+      "rls": true,
+      "column_signature_sha256": "7fefe91afe8c64737a6e711ecae5daea300b129d2f202e08d9764a97c2165eb5"
+    },
+    {
+      "schema": "public",
+      "name": "inventory",
+      "rls": true,
+      "column_signature_sha256": "17bbfdba5d792b47a0f876e8dab884f69bbe0bc5cd26cb4dcc7277cf6e76c92d"
+    },
+    {
+      "schema": "public",
+      "name": "invoice_sequences",
+      "rls": true,
+      "column_signature_sha256": "4f94899ba6068b51855419725bf6ed302ab8b6621c64ab277ac9358cac4fcff9"
+    },
+    {
+      "schema": "public",
+      "name": "locations",
+      "rls": true,
+      "column_signature_sha256": "ddb71a4634b33ad60d1e3912236927d71bcb48e6899b34bf17eb4c76a66e8aca"
+    },
+    {
+      "schema": "public",
+      "name": "payments",
+      "rls": true,
+      "column_signature_sha256": "be3482143d929b3186528a2367b8ebcf3874e85acf6242fd079bdd675a3004c3"
+    },
+    {
+      "schema": "public",
+      "name": "pos_document_bank_presets",
+      "rls": true,
+      "column_signature_sha256": "cd8581d5d3b2ac6a9acbbfb6e7d69db9c2b779787f0813f371d42a89abccf640"
+    },
+    {
+      "schema": "public",
+      "name": "pos_document_branding",
+      "rls": true,
+      "column_signature_sha256": "473c6bf91a59f24f9966924b5e90159f9725a377ce0b418c5d7c16f82cc4cdb0"
+    },
+    {
+      "schema": "public",
+      "name": "pos_document_company_sequences",
+      "rls": true,
+      "column_signature_sha256": "171c6941db12222ad57ff9dc9d3be8f885adee1526aa68e64ce8520d489a8ee2"
+    },
+    {
+      "schema": "public",
+      "name": "pos_document_drafts",
+      "rls": true,
+      "column_signature_sha256": "1839fbb58d315b5884329193a52698fed0220ce827f520173a5cc3fe65bd972d"
+    },
+    {
+      "schema": "public",
+      "name": "pos_document_sequences",
+      "rls": true,
+      "column_signature_sha256": "4a41fc194545a6eadc126b0ef702ce89888e4ecef87b545ba2fa18b78ff396fb"
+    },
+    {
+      "schema": "public",
+      "name": "pos_document_term_presets",
+      "rls": true,
+      "column_signature_sha256": "fbc15771b0e755abd2a767fd8fae10afae34a674b9950efdbcc5ade912beb12a"
+    },
+    {
+      "schema": "public",
+      "name": "products",
+      "rls": true,
+      "column_signature_sha256": "0dd397ef7e0f38f58270c356eff18e17aeec2e9c0f550512464171599dc360d8"
+    },
+    {
+      "schema": "public",
+      "name": "profiles",
+      "rls": true,
+      "column_signature_sha256": "1fbdbfac66bbd88d53276abc5e93d0d2883279fc23edd4ffc840a0ff7fee2b48"
+    },
+    {
+      "schema": "public",
+      "name": "receipt_allocations",
+      "rls": true,
+      "column_signature_sha256": "b1224e79d17be2100dab86f01c3b329848f93a65326103df00edd776b5e848bb"
+    },
+    {
+      "schema": "public",
+      "name": "sale_items",
+      "rls": true,
+      "column_signature_sha256": "37e411908a81085fdb1283da78a9af9b89fdc9a272b0b67d1b7c8f4783ac43ad"
+    },
+    {
+      "schema": "public",
+      "name": "sales",
+      "rls": true,
+      "column_signature_sha256": "d31c24f8d89f7956926d2c04c66a9702c107fe310e1e2c0c1b825d5441e42a18"
+    },
+    {
+      "schema": "public",
+      "name": "stock_movements",
+      "rls": true,
+      "column_signature_sha256": "d33debe29e153044b1f572b110e0398d34d1f14581143f4a6fe9230a3d9353ab"
+    },
+    {
+      "schema": "public",
+      "name": "tranche_dispatch_items",
+      "rls": true,
+      "column_signature_sha256": "cc794b2239425020d7bf022764ec4f0be8e1d49cea240a0dfbae5365704fa937"
+    },
+    {
+      "schema": "public",
+      "name": "tranche_dispatches",
+      "rls": true,
+      "column_signature_sha256": "678d20ecf76d33712fc5a778c5b3db2018f8723c95e8909921805e883233f776"
+    }
+  ]
+}
