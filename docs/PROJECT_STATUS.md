@@ -83,3 +83,8 @@
 - A browser navigation/refresh warning now appears when there are unsaved session records; there is still no persistence or authenticated ledger.
 - **C4 and C5 pending owner review:** Decide if public preview can show bank holder labels; verify Nova classification, GL-5 product packaging and Bi-Fluid `0.25ml` text against source before approving master data.
 - This is strictly a UI-test fix. **Stage 0b schema-only export is not complete; opening balances remain unauthorized.**
+
+## Owner classification — Nova (2027-01-01)
+- Owner confirmed **Nova is a separate external company associated with Aman, not a bank**. Keep Nova out of `BANKS`, cash/bank account lists, deposit destination selectors and bank balance reporting.
+- Show under External companies for Admin review; do not fabricate its opening balance, customer ledger, or bank account. Any money movements require owner-approved counterparty classification and authenticated backend posting.
+- User's schema-only workflow run #53178378512 failed in the confirmation step because the input was `EXPOART_SCHEMA_ONLY` (typo) rather than `EXPORT_SCHEMA_ONLY`. Database connection was not attempted; Stage 0b remains incomplete.

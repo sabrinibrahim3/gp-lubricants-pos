@@ -1,12 +1,14 @@
 // Browser-session arithmetic only. Not an accounting ledger or source of truth.
 // Real posting and authorized opening balances must come from the verified backend.
-export const BANKS=['CBE','Awash','Abyssinia','Dashen','Cooperative Oromia','Nova'];
+export const BANKS=['CBE','Awash','Abyssinia','Dashen','Cooperative Oromia'];
+// Separate legal counterparty, associated with Aman: NEVER include in cash/bank balances.
+export const EXTERNAL_COMPANIES=Object.freeze([{name:'Nova',associatedWith:'Aman',category:'external_company'}]);
 export const HOLDERS=['Semira Umer','Aman','Bilal','Hamid'];
 export const accountCatalog=[
  {id:'Deposits in Transit',label:'Deposits in Transit — awaiting bank verification',holder:'Reconciliation',bank:null,kind:'transit'},
  ...['Shop 1','Shop 2'].flatMap(shop=>[{id:shop+' Cash',label:shop+' — Sales Cash',holder:shop,bank:null,kind:'cash'},{id:shop+' Petty Cash',label:shop+' — Petty Cash',holder:shop,bank:null,kind:'petty'}]),
  ...[
- ['Semira Umer','CBE'],['Semira Umer','Abyssinia'],['Semira Umer','Nova'],
+ ['Semira Umer','CBE'],['Semira Umer','Abyssinia'],
  ['Semira Umer','Awash'],['Semira Umer','Dashen'],['Semira Umer','Cooperative Oromia'],
  ['Aman','CBE'],['Aman','Awash'],['Aman','Abyssinia'],
  ['Bilal','CBE'],['Bilal','Awash'],['Bilal','Abyssinia'],
