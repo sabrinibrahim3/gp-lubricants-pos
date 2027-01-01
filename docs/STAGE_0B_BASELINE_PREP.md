@@ -33,3 +33,12 @@ Without exact, reviewed DDL and successful replay, neither source fingerprints n
 ## Safety gate
 
 Do not merge any change that silently applies old migrations to the connected source project. Do not include private PIN hash rows, credentials, live bank/customer/sales data, document branding payloads or unreviewed raw private functions in the public repository.
+
+## Operational replay candidate now included (unmerged)
+
+- `supabase/migrations/20261228000000_baseline.sql` concatenates **22 exact migration statements** from the 2026-12-10 to 2026-12-22 source history, in their original chronological order, with source labels preserved. The SQL was not invented or manually rewritten.
+- Source safety review scanned the entire 91 KB SQL payload for embedded PostgreSQL credentials, Supabase secret keys, PIN/bcrypt hashes, imports of auth user data, Storage object rows, host file access and role manipulation; **no matching patterns were detected**. It contains schema/function definitions and historical static setup rows for shops and account identifiers, but no business balances or customer records.
+- Later **14 document-builder migrations are excluded**, as approved in the architecture; this intentionally is not a byte-for-byte replay of the entire source database. Their legacy tables remain untouched in the hosted database.
+- `supabase/tests/001_gp_operational_baseline.test.sql` is a 37-assertion pgTAP test checking the 18 operational public tables, private PIN table presence (not data), RLS, important constraints, function existence and 6 source function hashes.
+- **CI replay and fingerprint match must pass before this PR can be approved.** Old `pos_pin_credentials` migration recreates an empty role-only verifier table in CI, not real PIN hashes.
+- This draft must be reviewed for privilege exposure before merging to the public repository's default branch. The current source project receives **zero database changes**.
