@@ -62,3 +62,6 @@ for(const marker of ['flowMore','data-label="Money In"','data-label="Money Out"'
 }
 if(!html.includes('owner-actions{grid-template-columns:repeat(3'))throw Error('Owner desktop navigation not expanded');
 console.log('V8.19.16 mobile transaction cards, paginated ledger, full exports and filtered account queries verified');
+
+// Stage 0b read-only metadata manifest integrity (not a database replay).
+require('./test-stage0b-manifest.cjs');
